@@ -26,11 +26,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publicar:
+  # Dos trabajos separados, como la plantilla oficial de GitHub: así el
+  # archivo subido ya está registrado cuando el segundo lo busca (en un
+  # solo trabajo, a veces fallaba con "No artifacts named github-pages").
+  construir:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,5 +54,12 @@ jobs:
         with:
           path: web
 
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
       - id: despliegue
         uses: actions/deploy-pages@v5
