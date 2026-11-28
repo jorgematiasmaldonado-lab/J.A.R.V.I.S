@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--
+  J.A.R.V.I.S. · Política de privacidad
+  Autor: Maldonado Jorge Matias · JMM Gestiones & Tecnología
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="author" content="Maldonado Jorge Matias">
+<title>J.A.R.V.I.S. · Privacidad</title>
+<link rel="icon" href="icons/icono.svg" type="image/svg+xml">
+<style>
+  body { margin: 0; background: #020617; color: #cffafe; font: 16px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { color: #67e8f9; letter-spacing: .3em; font-size: 1.4rem; }
+  h2 { color: #a5f3fc; font-size: 1.05rem; margin-top: 2rem; }
+  a { color: #67e8f9; }
+  p, li { color: #cffafe; }
+  .pie { margin-top: 3rem; font-size: .8rem; color: #0891b2; }
+</style>
+</head>
+<body>
+<main>
+  <h1>J.A.R.V.I.S.</h1>
+  <p><strong>Política de privacidad</strong> · Última actualización: 28/11/2026</p>
+
+  <h2>Qué es</h2>
+  <p>J.A.R.V.I.S. es un asistente personal de uso <strong>exclusivo de su autor</strong>, Maldonado Jorge Matias. No tiene registro público ni otros usuarios: solo una cuenta autorizada puede ingresar, con código por email y verificación en dos pasos.</p>
+
+  <h2>Datos de Google Calendar</h2>
+  <ul>
+    <li>Con el permiso <code>calendar.events</code>, J.A.R.V.I.S. <strong>lee</strong> los eventos del calendario del dueño para informarle su agenda y avisarle las reuniones, y <strong>crea</strong> eventos solo cuando el dueño se lo pide.</li>
+    <li>No se accede a ningún otro dato de la cuenta de Google (correo, contactos, archivos).</li>
+    <li>El permiso de acceso se guarda cifrado en la base de datos del propio dueño (Supabase Vault) y se puede revocar en cualquier momento desde la app (Ajustes → Conexiones → Desconectar) o desde <a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</li>
+    <li>Los datos del calendario <strong>no se venden, no se comparten con terceros y no se usan para publicidad</strong>. Para redactar respuestas, títulos y horarios pueden enviarse al modelo de lenguaje Gemini (Google) con los nombres de personas reemplazados por códigos.</li>
+    <li>El uso de la información recibida de las APIs de Google cumple con la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer">Política de Datos del Usuario de los Servicios de las APIs de Google</a>, incluidos los requisitos de Uso Limitado.</li>
+  </ul>
+
+  <h2>Otros datos</h2>
+  <p>Conversaciones, recuerdos, tareas y recordatorios se guardan en la base de datos privada del dueño, protegida con seguridad a nivel de fila. Se pueden ver, editar y borrar desde la app.</p>
+
+  <h2>Contacto</h2>
+  <p>Por consultas sobre esta política, escribir al correo de asistencia indicado en la pantalla de autorización de Google.</p>
+
+  <p class="pie">Desarrollado por Maldonado Jorge Matias · JMM Gestiones &amp; Tecnología</p>
+</main>
+</body>
+</html>
