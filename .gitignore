@@ -26,3 +26,9 @@ node_modules/
 
 # Paquetes descargados por error
 *.whl
+
+# Video publicitario: cuadros y archivos generados
+publicidad/cuadros/
+publicidad/*.mp4
+publicidad/*.wav
+publicidad/jmm.png

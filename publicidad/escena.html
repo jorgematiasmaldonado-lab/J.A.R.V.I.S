@@ -1,0 +1,289 @@
+<!-- J.A.R.V.I.S. · Reel publicitario · Autor: Maldonado Jorge Matias -->
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<!-- J.A.R.V.I.S. · Reel publicitario (1080x1920) · Autor: Maldonado Jorge Matias -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #020617; }
+  body { font-family: "Inter", sans-serif; color: #e0f7ff; position: relative; }
+  .abs { position: absolute; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  #fondo { inset: 0; background:
+      radial-gradient(circle at 50% 38%, rgba(11,42,61,.95) 0%, rgba(2,6,23,1) 62%);
+  }
+  #grilla { inset: 0; background-image:
+      linear-gradient(rgba(34,211,238,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,211,238,.06) 1px, transparent 1px);
+    background-size: 60px 60px; }
+  #vineta { inset: 0; background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(0,0,0,.65) 100%); }
+  .hud { color: #22d3ee; font-family: "JetBrains Mono", monospace; font-size: 22px; letter-spacing: .25em; }
+  .titulo { font-family: "Inter Display", "Inter", sans-serif; font-weight: 200; color: #f0fdff;
+            letter-spacing: .32em; text-shadow: 0 0 30px rgba(34,211,238,.55); white-space: nowrap; }
+  .sub { font-family: "JetBrains Mono", monospace; color: #22d3ee; letter-spacing: .3em; font-weight: 700; text-align: center; }
+  .frase { font-family: "Inter", sans-serif; font-weight: 300; color: #cffafe; text-align: center; }
+  .cap { left: 70px; right: 70px; text-align: left; }
+  .cap .k { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 26px; color: #22d3ee; letter-spacing: .3em; }
+  .cap .t { font-family: "Inter Display", "Inter", sans-serif; font-weight: 600; font-size: 64px; line-height: 1.08; color: #f0fdff; margin-top: 14px; }
+  .cap .d { font-family: "Inter", sans-serif; font-weight: 300; font-size: 34px; line-height: 1.35; color: #a5f3fc; margin-top: 18px; }
+  .burbuja { padding: 26px 32px; border-radius: 30px; font-size: 36px; line-height: 1.35; max-width: 760px; }
+  .yo { background: rgba(8,51,68,.75); border: 2px solid #155e75; border-bottom-right-radius: 6px; right: 90px; color: #e0f7ff; }
+  .jv { background: rgba(15,23,42,.92); border: 2px solid rgba(34,211,238,.45); border-bottom-left-radius: 6px; left: 90px; color: #a5f3fc; }
+  .tg { left: 80px; right: 80px; background: rgba(17,24,39,.96); border: 2px solid #334155; border-radius: 28px; padding: 26px 30px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .tg .app { font-size: 24px; color: #94a3b8; display: flex; gap: 12px; align-items: center; }
+  .tg .app b { color: #e2e8f0; font-weight: 600; }
+  .tg .msg { font-size: 34px; color: #f1f5f9; margin-top: 12px; line-height: 1.35; }
+  .tg .btn { margin-top: 18px; border-radius: 16px; background: rgba(34,211,238,.15); border: 2px solid rgba(34,211,238,.5);
+             color: #67e8f9; font-size: 30px; text-align: center; padding: 14px; font-weight: 600; }
+  .tarjeta { left: 90px; right: 90px; background: rgba(69,26,3,.55); border: 2px solid rgba(245,158,11,.75); border-radius: 26px; padding: 26px 30px; }
+  .tarjeta .r { font-family: "JetBrains Mono", monospace; color: #fcd34d; font-size: 22px; letter-spacing: .2em; }
+  .tarjeta .x { color: #fef3c7; font-size: 34px; margin-top: 10px; }
+  .tarjeta .bs { display: flex; gap: 20px; margin-top: 20px; }
+  .tarjeta .bs div { flex: 1; text-align: center; border-radius: 14px; padding: 14px; font-size: 30px; font-weight: 700; }
+  .check { left: 110px; right: 90px; font-size: 40px; color: #e0f7ff; display: flex; gap: 26px; align-items: center; }
+  .check i { font-style: normal; width: 58px; height: 58px; border-radius: 50%; border: 3px solid #22d3ee; color: #22d3ee;
+             display: flex; align-items: center; justify-content: center; font-size: 32px; flex: none; }
+  .nodo { width: 260px; height: 92px; margin-left: -130px; margin-top: -46px; border: 2px solid rgba(34,211,238,.7); border-radius: 18px;
+          background: rgba(2,6,23,.85); color: #a5f3fc; font-family: "JetBrains Mono", monospace; font-size: 24px; font-weight: 700;
+          letter-spacing: .12em; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .chip { font-family: "JetBrains Mono", monospace; font-size: 24px; color: #67e8f9; border: 1.5px solid rgba(34,211,238,.5);
+          border-radius: 999px; padding: 10px 22px; background: rgba(8,51,68,.55); white-space: nowrap; }
+  .insignia { font-family: "JetBrains Mono", monospace; font-size: 22px; letter-spacing: .25em; color: #fcd34d; border: 2px solid rgba(252,211,77,.6);
+              border-radius: 999px; padding: 8px 20px; }
+  .fase { left: 110px; right: 110px; height: 78px; display: flex; align-items: center; gap: 22px; font-size: 32px; }
+  .fase .n { font-family: "JetBrains Mono", monospace; font-size: 22px; color: #22d3ee; width: 120px; letter-spacing: .1em; }
+  .fase .b { flex: 1; height: 12px; border-radius: 6px; background: rgba(34,211,238,.12); position: relative; overflow: hidden; }
+  .fase .b span { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #0891b2, #67e8f9); border-radius: 6px; }
+  .fase .l { width: 400px; color: #cffafe; font-size: 28px; }
+  .onda span { display: inline-block; width: 12px; margin: 0 6px; border-radius: 6px; background: #22d3ee; vertical-align: middle; }
+</style></head>
+<body>
+<div id="fondo" class="abs"></div>
+<div id="grilla" class="abs"></div>
+
+<!-- Reactor (SVG propio) -->
+<svg id="reactor" class="abs" width="900" height="900" viewBox="-450 -450 900 900" style="left:90px; top:330px">
+  <defs>
+    <radialGradient id="nucleo" r="50%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#cffafe"/>
+      <stop offset=".45" stop-color="#22d3ee"/><stop offset=".75" stop-color="#0891b2" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#0891b2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="brillo" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <g id="anilloA"><circle r="300" fill="none" stroke="#22d3ee" stroke-opacity=".55" stroke-width="4" stroke-dasharray="14 12"/></g>
+  <circle r="280" fill="none" stroke="#22d3ee" stroke-opacity=".25" stroke-width="2"/>
+  <g id="anilloB"><circle r="245" fill="none" stroke="#22d3ee" stroke-width="7" stroke-dasharray="420 120 300 700" stroke-linecap="round"/></g>
+  <g id="anilloC"><circle r="205" fill="none" stroke="#a5f3fc" stroke-opacity=".7" stroke-width="2" stroke-dasharray="900 388"/></g>
+  <g id="marcas"></g>
+  <circle id="halo" r="170" fill="#22d3ee" opacity=".55" filter="url(#brillo)"/>
+  <circle id="nucleoC" r="160" fill="url(#nucleo)"/>
+</svg>
+<div id="vineta" class="abs"></div>
+
+<!-- Capa de contenido -->
+<div id="capas"></div>
+
+<script>
+// ---------------------------------------------------------------------
+// Utilidades de animación (todo depende solo de t: render determinístico)
+// ---------------------------------------------------------------------
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lin = (t, a, b) => cl((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);                 // ease-out
+const eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const ventana = (t, a, b, f = .5) => Math.min(eo(lin(t, a, a + f)), 1 - lin(t, b - f, b)); // entra y sale
+const $ = (id) => document.getElementById(id);
+const capas = $("capas");
+
+function el(html, estilo = "", clase = "abs") {
+  const d = document.createElement("div");
+  d.className = clase; d.innerHTML = html; d.setAttribute("style", estilo);
+  capas.appendChild(d); return d;
+}
+function tipeo(texto, t, a, cps = 38) {
+  const n = Math.floor(cl((t - a) * cps, 0, texto.length));
+  return texto.slice(0, n) + (n < texto.length && t >= a ? "▍" : "");
+}
+function ondas(t, activa, n = 17) {
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    const h = activa ? 14 + 70 * Math.abs(Math.sin(t * 9 + i * 1.7) * Math.sin(t * 3.1 + i)) : 10;
+    s += `<span style="height:${h.toFixed(1)}px"></span>`;
+  }
+  return s;
+}
+
+// Marcas del reactor
+(() => {
+  const g = $("marcas"); let s = "";
+  for (let i = 0; i < 36; i++) {
+    const a = i * 10 * Math.PI / 180, r1 = 182, r2 = i % 3 ? 192 : 200;
+    s += `<line x1="${(Math.cos(a) * r1).toFixed(1)}" y1="${(Math.sin(a) * r1).toFixed(1)}" x2="${(Math.cos(a) * r2).toFixed(1)}" y2="${(Math.sin(a) * r2).toFixed(1)}" stroke="#a5f3fc" stroke-opacity=".6" stroke-width="2"/>`;
+  }
+  g.innerHTML = s;
+})();
+
+// ---------------------------------------------------------------------
+// Reactor: posición, escala y estado según la escena
+// ---------------------------------------------------------------------
+function reactor(t) {
+  const r = $("reactor");
+  // Ruta: centro grande (0-8) → arriba chico (8-33) → centro (33-40 orquesta) → arriba (cierre)
+  const claves = [
+    [0, 960, 1], [7.4, 960, 1], [8.4, 330, .42], [32.6, 330, .42], [33.4, 960, .36], [39.4, 960, .36], [40.3, 760, .78], [99, 760, .78],
+  ];
+  let y = 960, s = 1;
+  for (let i = 0; i < claves.length - 1; i++) {
+    const [ta, ya, sa] = claves[i], [tb, yb, sb] = claves[i + 1];
+    if (t >= ta && t <= tb) { const k = eio(lin(t, ta, tb)); y = ya + (yb - ya) * k; s = sa + (sb - sa) * k; }
+  }
+  if (t > 99) { y = 760; s = .78; }
+  const arranque = eo(lin(t, .3, 3.2));
+  r.style.top = (y - 450) + "px";
+  r.style.transform = `scale(${(s * (0.6 + 0.4 * arranque)).toFixed(4)})`;
+  r.style.opacity = arranque.toFixed(3);
+  const pulso = 1 + .05 * Math.sin(t * 5) + (t > 10 && t < 14 ? .08 * Math.abs(Math.sin(t * 11)) : 0);
+  $("anilloA").setAttribute("transform", `rotate(${(t * 14).toFixed(2)})`);
+  $("anilloB").setAttribute("transform", `rotate(${(-t * 40).toFixed(2)})`);
+  $("anilloC").setAttribute("transform", `rotate(${(t * 24).toFixed(2)})`);
+  $("marcas").setAttribute("transform", `rotate(${(-t * 6).toFixed(2)})`);
+  $("nucleoC").setAttribute("r", (160 * pulso * (0.3 + 0.7 * arranque)).toFixed(2));
+  $("halo").setAttribute("opacity", (.35 + .25 * Math.sin(t * 2.2) ** 2).toFixed(3));
+}
+
+// ---------------------------------------------------------------------
+// Escenas
+// ---------------------------------------------------------------------
+const DUR = 46;
+function render(t) {
+  capas.innerHTML = "";
+  reactor(t);
+  $("grilla").style.opacity = (0.4 + 0.6 * eo(lin(t, 0, 2))).toFixed(3);
+  $("grilla").style.backgroundPosition = `0 ${(t * 12).toFixed(1)}px`;
+
+  // HUD permanente (esquinas)
+  const hud = eo(lin(t, .6, 1.6));
+  const hudAbajo = hud * (1 - lin(t, 40.2, 40.8)); // en el cierre se oculta (deja lugar al logo)
+  el(`J.A.R.V.I.S. · v2.0`, `left:60px; top:60px; opacity:${hud}`, "abs hud");
+  el(`● EN LÍNEA`, `right:60px; top:60px; opacity:${hud}; color:${Math.floor(t * 2) % 2 ? "#22d3ee" : "#67e8f9"}`, "abs hud");
+  el(`SISTEMA ${String(Math.floor(t * 23.7) % 1000).padStart(3, "0")} · SEGURO`, `left:60px; bottom:60px; opacity:${hudAbajo * .7}; font-size:18px`, "abs hud");
+  el(`JMM · GESTIONES &amp; TECNOLOGÍA`, `right:60px; bottom:60px; opacity:${hudAbajo * .7}; font-size:18px`, "abs hud");
+
+  // ---- 1. Arranque (0 – 3.6) ----
+  if (t < 3.8) {
+    const o = 1 - lin(t, 3.2, 3.8);
+    el(tipeo("INICIANDO SISTEMAS…", t, .4, 22), `left:0; right:0; top:1560px; text-align:center; opacity:${o}; font-size:28px`, "abs hud");
+    const p = eo(lin(t, .6, 3.0));
+    el(`<div style="height:6px; width:${(p * 100).toFixed(1)}%; background:#22d3ee; box-shadow:0 0 16px #22d3ee"></div>`,
+       `left:290px; width:500px; top:1620px; height:6px; background:rgba(34,211,238,.15); opacity:${o}`);
+    el(`${Math.floor(p * 100)}%`, `left:0; right:0; top:1650px; text-align:center; opacity:${o}; font-size:22px`, "abs hud");
+  }
+
+  // ---- 2. Título + guiño (3.6 – 8.2) ----
+  if (t > 3.4 && t < 8.4) {
+    const o = ventana(t, 3.6, 8.3, .5);
+    const letras = "J.A.R.V.I.S.";
+    const n = Math.floor(cl((t - 3.7) * 14, 0, letras.length));
+    el(letras.slice(0, n), `left:0; right:0; top:1460px; text-align:center; font-size:112px; opacity:${o}`, "abs titulo");
+    el("SU ASISTENTE PERSONAL<br>DE INTELIGENCIA ARTIFICIAL", `left:0; right:0; top:1620px; font-size:30px; line-height:1.7; opacity:${o * eo(lin(t, 4.6, 5.3))}`, "abs sub");
+    el("Lo que en el cine era ciencia ficción…", `left:0; right:0; top:170px; font-size:44px; opacity:${ventana(t, 5.2, 8.3, .5)}`, "abs frase");
+    el("…hoy trabaja para usted.", `left:0; right:0; top:240px; font-size:44px; font-weight:600; color:#67e8f9; opacity:${ventana(t, 6.4, 8.3, .4)}`, "abs frase");
+  }
+
+  // ---- 3. Voz y agenda (8.4 – 15.2) ----
+  if (t > 8.2 && t < 15.4) {
+    const o = ventana(t, 8.4, 15.3, .5);
+    el(`<div class="k">HABLE. JARVIS RESPONDE.</div><div class="t">Su día, organizado<br>con una pregunta.</div>`, `top:660px; opacity:${o}`, "abs cap");
+    const y1 = 1060 + 40 * (1 - eo(lin(t, 9.0, 9.5)));
+    el("Jarvis, ¿qué tengo hoy?", `top:${y1}px; opacity:${o * eo(lin(t, 9.0, 9.5))}`, "abs burbuja yo");
+    const resp = "Buen día, señor. A las 9:00 tiene reunión con el jefe en el cuartel. Le aviso una hora antes.";
+    if (t > 10.3) el(tipeo(resp, t, 10.4, 34), `top:1220px; opacity:${o}`, "abs burbuja jv");
+    const hablando = t > 10.4 && t < 13.2;
+    el(ondas(t, hablando), `left:0; right:0; top:1600px; height:100px; text-align:center; opacity:${o * .9}`, "abs onda");
+    el(hablando ? "RESPONDIENDO" : (t < 10.4 && t > 9.4 ? "PROCESANDO" : "EN LÍNEA"), `left:0; right:0; top:1720px; text-align:center; opacity:${o}`, "abs hud");
+  }
+
+  // ---- 4. Recordatorios que insisten + Telegram + Calendar (15.4 – 21.6) ----
+  if (t > 15.2 && t < 21.8) {
+    const o = ventana(t, 15.4, 21.7, .5);
+    el(`<div class="k">AGENDA · TELEGRAM</div><div class="t">Recordatorios que<br>no lo dejan olvidar.</div><div class="d">Si no confirma, insiste cada 5 minutos.<br>Con Google Calendar y Telegram.</div>`, `top:660px; opacity:${o}`, "abs cap");
+    const n1 = eo(lin(t, 16.3, 16.8)), n2 = eo(lin(t, 18.2, 18.7));
+    el(`<div class="app">✈️ <b>J.A.R.V.I.S.</b> · ahora</div><div class="msg">⏰ En 15 minutos: «Reunión con el jefe» (en el cuartel).</div><div class="btn">✅ Entendido</div>`,
+       `top:${1120 - 60 * (1 - n1)}px; opacity:${o * n1}`, "abs tg");
+    el(`<div class="app">✈️ <b>J.A.R.V.I.S.</b> · ahora</div><div class="msg">⏰ Insisto, señor: «Reunión con el jefe».</div><div class="btn" style="background:${t > 20 ? "rgba(34,211,238,.45)" : "rgba(34,211,238,.15)"}">${t > 20 ? "✅ Confirmado" : "✅ Entendido"}</div>`,
+       `top:${1420 - 60 * (1 - n2)}px; opacity:${o * n2}`, "abs tg");
+  }
+
+  // ---- 5. Memoria (21.8 – 27.6) ----
+  if (t > 21.6 && t < 27.8) {
+    const o = ventana(t, 21.8, 27.7, .5);
+    el(`<div class="k">MEMORIA</div><div class="t">Recuerda lo importante.<br>Olvida cuando usted<br>se lo pide.</div>`, `top:640px; opacity:${o}`, "abs cap");
+    const a = eo(lin(t, 22.5, 23.0)), b = eo(lin(t, 23.4, 23.9)), c = eo(lin(t, 24.6, 25.1)), d = eo(lin(t, 25.4, 25.9));
+    el("Mi jefe se llama Gómez.", `top:1060px; opacity:${o * a}`, "abs burbuja yo");
+    el("Tomo nota, señor.", `top:1190px; opacity:${o * b}`, "abs burbuja jv");
+    el("¿Quién me supervisa?", `top:1320px; opacity:${o * c}`, "abs burbuja yo");
+    el("Gómez, señor. Lo tengo presente.", `top:1450px; opacity:${o * d}`, "abs burbuja jv");
+    el(`<div class="r">REQUIERE SU CONFIRMACIÓN</div><div class="x">Olvidar 1 recuerdo</div><div class="bs"><div style="background:#f59e0b; color:#111">Confirmar</div><div style="border:2px solid #b45309; color:#fcd34d">Cancelar</div></div>`,
+       `top:${1600 - 40 * (1 - eo(lin(t, 26.0, 26.5)))}px; opacity:${o * eo(lin(t, 26.0, 26.5))}`, "abs tarjeta");
+  }
+
+  // ---- 6. Seguridad (27.8 – 33.4) ----
+  if (t > 27.6 && t < 33.6) {
+    const o = ventana(t, 27.8, 33.5, .5);
+    el(`<div class="k">SEGURIDAD</div><div class="t">Sus datos,<br>solo suyos.</div>`, `top:660px; opacity:${o}`, "abs cap");
+    const items = [
+      ["🔐", "Verificación en dos pasos"],
+      ["🛡", "Datos cifrados, con acceso solo suyo"],
+      ["🔑", "Ninguna clave en el teléfono"],
+      ["👤", ""],
+    ];
+    items.forEach(([ic, tx], i) => {
+      const k = eo(lin(t, 28.4 + i * .55, 28.9 + i * .55));
+      let texto = tx;
+      if (i === 3) { // nombre que se convierte en código
+        const m = lin(t, 31.2, 31.9);
+        texto = `La IA nunca ve los nombres: <span class="mono" style="color:${m > .5 ? "#67e8f9" : "#fef3c7"}">${m > .5 ? "[PERSONA_3]" : "Gómez"}</span>`;
+      }
+      el(`<i>${ic}</i><span>${texto}</span>`, `top:${1010 + i * 150 + 30 * (1 - k)}px; opacity:${o * k}`, "abs check");
+    });
+  }
+
+  // ---- 7. Orquestador + hoja de ruta (33.4 – 40.4) ----
+  if (t > 33.2 && t < 40.6) {
+    const o = ventana(t, 33.4, 40.5, .5);
+    el(`<div class="k">LO QUE VIENE</div><div class="t" style="font-size:56px">Un cerebro.<br>Muchos especialistas.</div>`, `top:150px; opacity:${o}`, "abs cap");
+    el("EN DESARROLLO", `left:70px; top:460px; opacity:${o}`, "abs insignia");
+    const nodos = ["AGENDA", "PROYECTOS", "PERSONAL", "INVESTIGADOR", "COMUNICACIONES", "MEMORIA"];
+    const cx = 540, cy = 960, R = 330;
+    let lineas = "";
+    nodos.forEach((n, i) => {
+      const ang = -Math.PI / 2 + i * (2 * Math.PI / nodos.length);
+      const k = eo(lin(t, 34.2 + i * .25, 34.8 + i * .25));
+      const x = cx + Math.cos(ang) * R * (0.6 + .4 * k), y = cy + Math.sin(ang) * R * (0.6 + .4 * k);
+      lineas += `<line x1="${cx}" y1="${cy}" x2="${(cx + (x - cx) * k).toFixed(1)}" y2="${(cy + (y - cy) * k).toFixed(1)}" stroke="#22d3ee" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="8 8" stroke-dashoffset="${(-t * 40).toFixed(1)}"/>`;
+      el(n, `left:${x.toFixed(1)}px; top:${y.toFixed(1)}px; opacity:${o * k}`, "abs nodo");
+    });
+    el(`<svg width="1080" height="1920" style="position:absolute;left:0;top:0">${lineas}</svg>`, `left:0; top:0; opacity:${o}`);
+    const chips = ["resumen-matutino", "informe-proyecto", "consulta-licencias", "redactar-whatsapp"];
+    chips.forEach((c, i) => {
+      const k = eo(lin(t, 36.4 + i * .3, 36.9 + i * .3));
+      el(`⚡ ${c}`, `left:${i % 2 ? 560 : 90}px; top:${1420 + Math.floor(i / 2) * 90 + 20 * (1 - k)}px; opacity:${o * k}`, "abs chip");
+    });
+    el("Skills: rutinas que Jarvis aprende de usted", `left:0; right:0; top:1630px; font-size:32px; opacity:${o * eo(lin(t, 37.6, 38.2))}`, "abs frase");
+  }
+
+  // ---- 8. Cierre (40.4 – 46) ----
+  if (t > 40.2) {
+    const o = eo(lin(t, 40.4, 41.2)) * (1 - lin(t, 45.4, 46));
+    el("J.A.R.V.I.S.", `left:0; right:0; top:1190px; text-align:center; font-size:104px; opacity:${o}`, "abs titulo");
+    el("Todo proyecto merece su J.A.R.V.I.S.", `left:0; right:0; top:1340px; font-size:42px; opacity:${o * eo(lin(t, 41.2, 41.9))}`, "abs frase");
+    el(`<img src="jmm.png" style="width:440px">`, `left:320px; top:1470px; opacity:${o * eo(lin(t, 42.0, 42.8))}`);
+    el("Desarrollado por Maldonado Jorge Matias", `left:0; right:0; top:1760px; font-size:24px; color:#67e8f9; letter-spacing:.15em; opacity:${o * eo(lin(t, 42.6, 43.3))}`, "abs frase mono");
+    el("Personaje y marcas de cine pertenecen a sus dueños. Proyecto independiente.", `left:0; right:0; top:1830px; font-size:16px; color:#0e7490; opacity:${o * .9}`, "abs frase");
+  }
+}
+window.render = render;
+window.DURACION = DUR;
+render(0);
+</script>
+</body></html>
