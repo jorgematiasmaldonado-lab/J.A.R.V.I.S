@@ -118,6 +118,7 @@
     <button class="pestana" role="tab" data-panel="panelHoy" aria-selected="false">HOY</button>
     <button class="pestana" role="tab" data-panel="panelMemoria" aria-selected="false">MEMORIA</button>
     <button class="pestana" role="tab" data-panel="panelActividad" aria-selected="false">ACTIVIDAD</button>
+    <button class="pestana" role="tab" data-panel="panelCerebro" aria-selected="false">CEREBRO</button>
   </nav>
 
   <!-- Avisos de recordatorios dentro de la app -->
@@ -248,6 +249,35 @@
         </form>
         <div id="seudLista" class="space-y-2"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- ========== Panel: Cerebro (solo lectura) ========== -->
+  <section id="panelCerebro" class="flex-1 min-h-0 flex flex-col" role="tabpanel" hidden>
+    <div class="px-4 pt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] tracking-widest text-cyan-600">
+      <span>RECUERDOS <b id="cbRecuerdos" class="text-cyan-200">–</b></span>
+      <span>NOMBRES PROTEGIDOS <b id="cbNombres" class="text-cyan-200">–</b></span>
+      <span>RECORDATORIOS <b id="cbRecordatorios" class="text-cyan-200">–</b></span>
+      <span>TAREAS <b id="cbTareas" class="text-cyan-200">–</b></span>
+      <span class="flex items-center gap-1">GEMINI HOY
+        <span class="inline-block w-16 h-1.5 rounded bg-cyan-950 overflow-hidden"><span id="cbEnergia" class="block h-full bg-cyan-400" style="width:0"></span></span>
+        <b id="cbEnergiaTexto" class="text-cyan-200">–</b></span>
+      <span id="cbGoogle" class="text-slate-500">● CALENDAR</span>
+      <span id="cbTelegram" class="text-slate-500">● TELEGRAM</span>
+    </div>
+    <div id="cerebroLienzo" class="flex-1 min-h-0 relative">
+      <canvas id="canvasCerebro" class="absolute inset-0 w-full h-full" role="img" aria-label="Visualización en vivo del funcionamiento de Jarvis"></canvas>
+      <button id="btnCerebroCompleta" class="absolute top-2 right-2 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-300 bg-slate-950/60" aria-label="Pantalla completa">⛶</button>
+    </div>
+    <div class="px-4 pb-3 space-y-2" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))">
+      <div id="consolaCerebro" class="h-[6.6rem] overflow-hidden bg-slate-950/70 border border-cyan-900 rounded-lg px-3 py-2 text-[11px] leading-4 text-cyan-300" aria-live="polite"></div>
+      <form id="formCerebro" class="flex gap-2">
+        <input id="txtCerebro" maxlength="2000" autocomplete="off" placeholder="Pregúntele algo y mire cómo piensa…" aria-label="Mensaje para Jarvis"
+               class="flex-1 min-w-0 bg-slate-900 border border-cyan-800 rounded-lg px-3 py-2 text-sm text-cyan-100 outline-none focus:border-cyan-400">
+        <button type="button" id="micCerebro" class="border border-cyan-700 rounded-lg px-3 text-cyan-300" aria-label="Hablar">🎙</button>
+        <button class="bg-cyan-600 text-slate-950 font-bold rounded-lg px-3" aria-label="Enviar">➤</button>
+      </form>
+      <button id="btnRepetir" class="w-full border border-cyan-800 rounded-lg py-1.5 text-xs text-cyan-300 tracking-widest disabled:opacity-50">▶ REPETIR MIS ÚLTIMAS CONSULTAS</button>
     </div>
   </section>
 

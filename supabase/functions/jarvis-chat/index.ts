@@ -10,6 +10,7 @@
 //   event: estado        data: { "texto": "CONSULTANDO SENSORES" }
 //   event: texto         data: { "t": "pedacito de respuesta" }
 //   event: confirmacion  data: { "id", "resumen", "detalle", "vence" }
+//   event: traza         data: { "tipo": "herramienta", "nombre": "obtener_clima" }  (solo metadatos)
 //   event: fin           data: { "texto": "respuesta completa", "aviso": null }
 //   event: error         data: { "mensaje": "…" }
 //
@@ -113,6 +114,8 @@ async function atender(req: Request): Promise<Response> {
           onTexto: (t) => enviar("texto", { t }),
           // Las acciones sensibles aparecen en la app como tarjeta Confirmar / Cancelar
           onConfirmacion: (accion) => enviar("confirmacion", accion),
+          // Pantalla Cerebro: pasos internos, solo metadatos (sin contenido)
+          onTraza: (tipo, datos) => enviar("traza", { tipo, ...(datos ?? {}) }),
         });
         enviar("fin", r);
       } catch (e) {

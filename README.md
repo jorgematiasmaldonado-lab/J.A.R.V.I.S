@@ -49,6 +49,7 @@ web/                         lo que se publica en GitHub Pages
   js/ui.js · app.js          interfaz, tarjetas de confirmación y flujo principal
   js/paneles.js              pantallas Memoria (perfil, recuerdos, nombres) y Actividad
   js/organizacion.js         pantalla Hoy, conexiones (Google, Telegram) y avisos en la app
+  js/cerebro.js              pantalla Cerebro: visualización en vivo (canvas, solo lectura)
   manifest.webmanifest · sw.js · icons/ · img/
 supabase/
   migrations/                esquema, RLS y funciones SQL
@@ -240,6 +241,17 @@ Para revocar el acceso en cualquier momento: Ajustes → Conexiones → **Descon
 
 `pg_cron` revisa **cada minuto dentro de la base** si hay recordatorios vencidos, un resumen pendiente o si pasaron 15 minutos desde la última sincronización del calendario. Solo en ese caso llama a la función `jarvis-cron`, con un secreto que se genera dentro de la base (nadie lo copia a mano). El workflow *Backend* le indica la dirección del proyecto en el paso *Configurar el reloj*.
 
+## Cerebro (Fase 2.5)
+
+Pestaña **CEREBRO** (o **mantener apretado el reactor** para abrirlo en pantalla completa): una visualización en vivo de cómo piensa Jarvis, con datos reales y **solo de lectura**.
+
+- **En vivo:** al preguntarle algo desde esa pantalla (o por voz), se ve cada paso real: el núcleo se pone rojo al escuchar, el escudo de privacidad protege los datos, se encienden la memoria y la herramienta usada, los paquetes viajan a Gemini y la consola muestra las funciones y sus tiempos.
+- **Repetir mis últimas consultas:** reproduce las consultas registradas en *Actividad* (también las de Telegram).
+- **Tablero:** recuerdos, nombres protegidos, recordatorios, tareas, consumo de Gemini del día y conexiones.
+- **Mapa de memoria:** cada punto es un recuerdo real; los parecidos quedan juntos (proyección en 2D de sus vectores, calculada en el navegador). Colores: violeta = personas, cian = proyectos, dorado = preferencias, blanco = datos.
+
+**Privacidad:** la pantalla nunca muestra el texto de los mensajes ni nombres de personas: solo nombres de funciones, cantidades y tiempos. No escribe nada en la base. Se pausa sola cuando no está a la vista.
+
 ## Pruebas manuales
 
 **En la compu (Chrome o Edge):**
@@ -282,6 +294,12 @@ Para revocar el acceso en cualquier momento: Ajustes → Conexiones → **Descon
 - [ ] **Hoy → Generar ahora** → llega el resumen por Telegram.
 - [ ] Por Telegram: "Borrá la tarea de los repuestos" → llegan botones **Confirmar / Cancelar**.
 - [ ] Mandarle un audio por Telegram → explica que use el dictado del teclado.
+
+**Cerebro (Fase 2.5):**
+- [ ] Pestaña **CEREBRO**: el tablero muestra números reales y el mapa tiene un punto por recuerdo.
+- [ ] Escribir "¿Cómo está el clima?" en la barra del cerebro → se ve el recorrido y la consola lista `obtener_clima()` con su tiempo.
+- [ ] **Repetir mis últimas consultas** → reproduce también una consulta hecha por Telegram.
+- [ ] Mantener apretado el reactor en la pestaña Chat → abre el cerebro en pantalla completa.
 
 **Seguridad:**
 - [ ] En *Actions → Backend*, el paso "Verificar que nada sea público" está en verde.

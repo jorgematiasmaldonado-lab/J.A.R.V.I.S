@@ -10,6 +10,7 @@ import * as api from "./api.js";
 import * as voz from "./voz.js";
 import { cargarActividad, cargarMemoria } from "./paneles.js";
 import { cargarConexiones, cargarHoy, conectarVoz, retornoDeGoogle, revisarAvisos } from "./organizacion.js";
+import * as cerebro from "./cerebro.js";
 import {
   $, abrirModal, agregarMsg, bajarChat, cerrarModal, limpiarChat, llenarVoces, mensajeLogin, mostrarPasoLogin,
   mostrarVista, saludo, setEstado, tarjetaConfirmacion,
@@ -191,7 +192,8 @@ function mostrarPanel(id) {
     b.classList.toggle("activa", activa);
     b.setAttribute("aria-selected", String(activa));
   }
-  for (const p of ["panelChat", "panelHoy", "panelMemoria", "panelActividad"]) $(p).hidden = p !== id;
+  for (const p of ["panelChat", "panelHoy", "panelMemoria", "panelActividad", "panelCerebro"]) $(p).hidden = p !== id;
+  if (id === "panelCerebro") cerebro.abrir(); else cerebro.cerrar();
   if (id === "panelHoy") cargarHoy();
   if (id === "panelMemoria") cargarMemoria();
   if (id === "panelActividad") cargarActividad();
@@ -235,6 +237,8 @@ async function procesar(texto) {
   voz.empezarRespuesta();
   agregarMsg("user", texto);
   setEstado("pensando", "PROCESANDO");
+  const inicioConsulta = Date.now();
+  cerebro.mensajeEnviado("WEB");
 
   const burbuja = agregarMsg("jarvis", "");
   burbuja.classList.add("escribiendo");
@@ -247,6 +251,7 @@ async function procesar(texto) {
       ubicacion: ubicacion ?? undefined,
       onEstado: (t) => { if (!voz.hablando) setEstado("pensando", t); },
       onConfirmacion: (a) => tarjetas.push(a),
+      onTraza: (d) => cerebro.traza(d),
       onTexto: (d) => {
         recibido += d;
         burbuja.textContent = recibido;
@@ -257,8 +262,10 @@ async function procesar(texto) {
     if (!recibido.trim()) voz.agregarTexto(res.texto + " ");
     burbuja.textContent = res.texto;
     if (res.aviso) agregarMsg("sistema", res.aviso);
+    cerebro.respuestaLista(Date.now() - inicioConsulta);
   } catch (err) {
     codigoError = err.codigo;
+    cerebro.fallo();
     const msg = `Disculpe, ${ajustes.nombre_trato}, ${err.message}.`;
     voz.empezarRespuesta();
     voz.agregarTexto(msg + " ");
@@ -284,8 +291,8 @@ voz.conectar({
     if (!ocupado) setEstado("", ESTADO_REPOSO());
     if (voz.manosLibres && !ocupado) setTimeout(voz.escuchar, 400);
   },
-  onEscuchando: (manos) => setEstado("escuchando", manos ? 'ESPERANDO "JARVIS"' : "ESCUCHANDO"),
-  onFinEscucha: () => { if (!ocupado && !voz.hablando) setEstado("", ESTADO_REPOSO()); },
+  onEscuchando: (manos) => { setEstado("escuchando", manos ? 'ESPERANDO "JARVIS"' : "ESCUCHANDO"); cerebro.escuchar(true); },
+  onFinEscucha: () => { cerebro.escuchar(false); if (!ocupado && !voz.hablando) setEstado("", ESTADO_REPOSO()); },
   onInterino: (t) => { $("interim").textContent = t; },
   onOido: (t) => {
     if (t === null) { // dijo solo "Jarvis"
@@ -305,7 +312,22 @@ voz.conectar({
   },
 });
 
+// Mantener apretado el reactor (o clic derecho) abre el cerebro en pantalla completa
+let pulsacionLarga = false, temporizadorLargo = 0;
+$("reactor").addEventListener("pointerdown", () => {
+  pulsacionLarga = false;
+  temporizadorLargo = setTimeout(() => {
+    pulsacionLarga = true;
+    navigator.vibrate?.(30);
+    mostrarPanel("panelCerebro");
+    cerebro.pantallaCompleta();
+  }, 650);
+});
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("reactor").addEventListener(ev, () => clearTimeout(temporizadorLargo));
+$("reactor").addEventListener("contextmenu", (e) => { e.preventDefault(); });
+
 $("reactor").onclick = () => {
+  if (pulsacionLarga) { pulsacionLarga = false; return; } // fue una pulsación larga: no escuchar
   voz.callar();
   if (voz.escuchandoAhora() && !voz.manosLibres) { voz.pararEscucha(); setEstado("", ESTADO_REPOSO()); return; }
   voz.escuchar();
@@ -321,6 +343,19 @@ $("form").onsubmit = (e) => {
   const t = $("txt").value;
   $("txt").value = "";
   procesar(t);
+};
+
+// Desde la pantalla Cerebro también se puede hablar o escribir, para verlo pensar
+$("formCerebro").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("txtCerebro").value;
+  $("txtCerebro").value = "";
+  procesar(t);
+};
+$("micCerebro").onclick = () => {
+  voz.callar();
+  if (voz.escuchandoAhora() && !voz.manosLibres) { voz.pararEscucha(); return; }
+  voz.escuchar();
 };
 
 // =====================================================================

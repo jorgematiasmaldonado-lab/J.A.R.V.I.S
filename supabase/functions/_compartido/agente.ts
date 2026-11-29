@@ -37,6 +37,11 @@ export interface OpcionesAgente {
   antesDeLlamar?: () => Promise<void>;
   onEstado?: (texto: string) => void;
   onTexto?: (delta: string) => void;
+  /**
+   * Pasos internos para la pantalla Cerebro. SOLO metadatos (nombres de
+   * funciones, cantidades, tiempos): nunca el contenido del mensaje.
+   */
+  onTraza?: (tipo: string, datos?: Record<string, unknown>) => void;
 }
 
 export interface ResultadoAgente {
@@ -62,6 +67,7 @@ export async function ejecutarAgente(op: OpcionesAgente): Promise<ResultadoAgent
     contenidos.push({ role: m.rol, parts: [{ text: seud.ocultar(m.contenido) }] });
   }
   contenidos.push({ role: "user", parts: [{ text: seud.ocultar(op.mensaje) }] });
+  op.onTraza?.("seudonimizar", { datos: seud.reemplazos });
 
   const herramientasUsadas: string[] = [];
   let llamadasLlm = 0;
@@ -69,6 +75,7 @@ export async function ejecutarAgente(op: OpcionesAgente): Promise<ResultadoAgent
 
   for (let paso = 1; paso <= MAX_PASOS; paso++) {
     await op.antesDeLlamar?.();
+    op.onTraza?.("modelo", { paso });
     llamadasLlm++;
 
     // El texto se revela de a pedazos a medida que llega
@@ -90,6 +97,7 @@ export async function ejecutarAgente(op: OpcionesAgente): Promise<ResultadoAgent
 
     if (!res.llamadas.length) {
       const texto = acumulado.trim() || seud.revelar(res.texto);
+      op.onTraza?.("revelar", {});
       return { texto, pasos: paso, llamadasLlm, herramientasUsadas };
     }
 
@@ -100,7 +108,10 @@ export async function ejecutarAgente(op: OpcionesAgente): Promise<ResultadoAgent
       herramientasUsadas.push(ll.nombre);
       // Los argumentos pueden traer códigos: se revelan para que la herramienta trabaje con datos reales
       const args = revelarObjeto(seud, ll.args ?? {}) as Record<string, unknown>;
+      op.onTraza?.("herramienta", { nombre: ll.nombre });
+      const inicioH = Date.now();
       const resultado = await op.ejecutar(ll.nombre, args);
+      op.onTraza?.("herramienta_fin", { nombre: ll.nombre, ms: Date.now() - inicioH, ok: !("error" in resultado) });
       // …y el resultado se vuelve a seudonimizar antes de dárselo al modelo
       respuestas.push({
         functionResponse: { name: ll.nombre, response: seud.ocultarObjeto(resultado), ...(ll.id ? { id: ll.id } : {}) },

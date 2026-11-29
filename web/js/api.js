@@ -87,6 +87,7 @@ export async function consultar(mensaje, op = {}) {
       if (evento === "texto") op.onTexto?.(d.t ?? "");
       else if (evento === "estado") op.onEstado?.(d.texto ?? "");
       else if (evento === "confirmacion") op.onConfirmacion?.(d);
+      else if (evento === "traza") op.onTraza?.(d);
       else if (evento === "fin") final = { texto: d.texto ?? "", aviso: d.aviso ?? null };
       else if (evento === "error") throw new ErrorApi(d.mensaje ?? "tuve un inconveniente", "servidor", 200);
     }
@@ -291,3 +292,45 @@ export const telegramCodigo = () => llamarAcciones({ accion: "telegram_codigo" }
 export const telegramDesvincular = () => llamarAcciones({ accion: "telegram_desvincular" });
 export const googleIniciar = () => llamarFuncion("jarvis-google", { accion: "iniciar" });
 export const googleDesconectar = () => llamarFuncion("jarvis-google", { accion: "desconectar" });
+
+// =====================================================================
+// Pantalla Cerebro (solo lectura)
+// =====================================================================
+
+async function contar(tabla, filtro = (q) => q) {
+  const { count, error } = await filtro(sb.from(tabla).select("id", { count: "exact", head: true }));
+  return error ? null : count;
+}
+
+/** Números reales para el tablero del cerebro. Solo consultas de lectura. */
+export async function estadoCerebro() {
+  const [recuerdos, nombres, recordatorios, tareas, uso] = await Promise.all([
+    contar("memorias"),
+    contar("seudonimos"),
+    contar("recordatorios", (q) => q.in("estado", ["pendiente", "avisado"])),
+    contar("tareas", (q) => q.eq("estado", "pendiente")),
+    sb.from("uso_contadores").select("clave, cuenta").like("clave", "llm:dia:%").order("clave", { ascending: false }).limit(1),
+  ]);
+  const hoy = new Date();
+  const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+  const fila = uso.data?.[0];
+  return { recuerdos, nombres, recordatorios, tareas, llmHoy: fila && fila.clave.endsWith(iso) ? fila.cuenta : 0 };
+}
+
+/** Últimas consultas (solo metadatos de la auditoría) para la repetición. */
+export async function consultasRecientes(cantidad = 6) {
+  const { data, error } = await sb.from("actividad").select("creado, canal, ok, parametros")
+    .eq("tipo", "chat").eq("ok", true).order("id", { ascending: false }).limit(cantidad);
+  errorDb(error, "leer la actividad");
+  return (data ?? []).reverse();
+}
+
+/** Vectores de los recuerdos (sin el texto) para el mapa de memoria. */
+export async function vectoresMemoria() {
+  const { data, error } = await sb.from("memorias").select("categoria, embedding").not("embedding", "is", null).limit(400);
+  errorDb(error, "leer la memoria");
+  return (data ?? []).map((m) => ({
+    categoria: m.categoria,
+    v: typeof m.embedding === "string" ? JSON.parse(m.embedding) : m.embedding,
+  })).filter((m) => Array.isArray(m.v) && m.v.length);
+}

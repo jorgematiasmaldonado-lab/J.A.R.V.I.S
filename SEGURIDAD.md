@@ -1,7 +1,7 @@
 # Seguridad · J.A.R.V.I.S.
 
 **Autor:** Maldonado Jorge Matias
-**Revisiones:** Fase 0 · 27/11/2026 — Fase 1 · 28/11/2026 — Fase 2 · 28/11/2026
+**Revisiones:** Fase 0 · 27/11/2026 — Fase 1 · 28/11/2026 — Fase 2 · 28/11/2026 — Fase 2.5 · 29/11/2026
 
 ## Modelo de amenazas (resumen)
 
@@ -61,6 +61,15 @@
 - En Telegram no hay verificación en dos pasos de Jarvis: la seguridad depende de **tu cuenta de Telegram** (activá su verificación en dos pasos). Los mensajes con bots no tienen cifrado de extremo a extremo.
 - La app de Google queda **publicada sin verificar** (uso personal). Si alguna vez se quisiera ofrecer a terceros, habría que verificarla.
 - Un desconocido que escribe al bot genera una fila de auditoría por mensaje; si alguien abusara, se puede ver en *Actividad* y desvincular/cambiar el bot. (Límite por remitente: Fase 5.)
+
+## Revisión Fase 2.5 (pantalla Cerebro)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Filtrar contenido por la visualización** | El servidor emite trazas con **solo metadatos** (tipo de paso, nombre de función, cantidades, milisegundos). | Prueba Deno: ninguna traza contiene el texto ni nombres |
+| **Inyección por una traza** | La consola se escribe con `textContent` y los nombres de funciones se filtran a `[a-z_]`. | Prueba E2E con un nombre malicioso |
+| **Escrituras accidentales** | La pantalla solo hace consultas de lectura. | Prueba E2E: cero escrituras durante todo el recorrido |
+| **Datos de memoria** | El mapa usa los vectores, nunca el texto de los recuerdos. | Código de `vectoresMemoria()` |
 
 ## Riesgos que quedan (y cuándo se atienden)
 

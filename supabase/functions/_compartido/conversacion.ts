@@ -70,6 +70,8 @@ export interface OpcionesConversacion {
   onEstado?: (texto: string) => void;
   onTexto?: (delta: string) => void;
   onConfirmacion?: (accion: AccionPendiente) => void;
+  /** Pasos internos (solo metadatos) para la pantalla Cerebro. */
+  onTraza?: (tipo: string, datos?: Record<string, unknown>) => void;
 }
 
 /** Corre la conversación. Lanza ErrorConversacion("modelo") con un mensaje apto para mostrar. */
@@ -102,6 +104,7 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
         console.error("Sin recuerdos para este mensaje:", (e as Error).message);
       }
     }
+    op.onTraza?.("memoria", { recuerdos: recuerdos.length, activa: !!emb });
     const perfil = await leerPerfil(userId);
 
     const resultado = await ejecutarAgente({
@@ -121,6 +124,7 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
       },
       onEstado: op.onEstado,
       onTexto: op.onTexto,
+      onTraza: op.onTraza,
     });
 
     const texto = resultado.texto || `Hecho, ${ajustes.nombre_trato}.`;

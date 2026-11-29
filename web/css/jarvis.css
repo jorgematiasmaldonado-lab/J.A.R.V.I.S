@@ -67,3 +67,9 @@ body {
 .pestana:hover { color: #67e8f9; }
 .pestana.activa { color: #a5f3fc; border-color: #155e75; background: rgba(8, 51, 68, .5); }
 .pestana:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+
+/* ---------------- Cerebro (Fase 2.5) ---------------- */
+#panelCerebro:fullscreen { background: radial-gradient(circle at 50% 40%, #0b2a3d 0%, #020617 65%); padding-top: env(safe-area-inset-top); }
+#consolaCerebro { font-family: "JetBrains Mono", ui-monospace, monospace; }
+/* En celulares angostos las pestañas se achican un poco para que entren las cinco */
+@media (max-width: 420px) { .pestana { letter-spacing: .12em; padding: .35rem .45rem; font-size: .62rem; } }

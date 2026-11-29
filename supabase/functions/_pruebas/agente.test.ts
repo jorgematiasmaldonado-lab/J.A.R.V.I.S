@@ -125,3 +125,24 @@ Deno.test("si el control de cupo lanza, no se llama al modelo", async () => {
   );
   assertEquals(modelo.recibido.length, 0);
 });
+
+Deno.test("trazas para la pantalla Cerebro: pasos en orden y sin contenido", async () => {
+  const modelo = new ModeloFalso([
+    () => ({ partes: [{ functionCall: { name: "obtener_clima", args: {} } }], texto: "", llamadas: [{ nombre: "obtener_clima", args: {} }] }),
+    () => texto("Veintiocho grados, señor."),
+  ]);
+  const trazas: [string, Record<string, unknown> | undefined][] = [];
+  await ejecutarAgente({
+    proveedor: modelo, seud: new Seudonimizador(PERSONAL), sistema: "s", historial: [],
+    mensaje: "¿Qué clima hace donde está Carlos Díaz?", herramientas: [],
+    ejecutar: () => Promise.resolve({ temperatura: 28 }), estadoDe: () => "",
+    onTraza: (t, d) => trazas.push([t, d]),
+  });
+  assertEquals(trazas.map(([t]) => t), ["seudonimizar", "modelo", "herramienta", "herramienta_fin", "modelo", "revelar"]);
+  assertEquals(trazas[0][1], { datos: 1 });
+  assertEquals(trazas[2][1], { nombre: "obtener_clima" });
+  assertEquals(trazas[3][1]?.ok, true);
+  // Ninguna traza lleva texto del usuario ni nombres
+  const todo = JSON.stringify(trazas);
+  for (const dato of ["Carlos", "Díaz", "clima hace", "Veintiocho"]) assert(!todo.includes(dato), `"${dato}" apareció en las trazas`);
+});

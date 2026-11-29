@@ -211,6 +211,7 @@ async function atender(req: Request): Promise<Response> {
           google_configurado: !!(Deno.env.get("GOOGLE_CLIENT_ID") && Deno.env.get("GOOGLE_CLIENT_SECRET") && Deno.env.get("APP_URL")),
           telegram: !!aj.telegram_chat_id,
           telegram_configurado: telegramConfigurado(),
+          limite_llm_dia: config.limiteLlmDia,
         });
       }
       case "telegram_codigo": {
