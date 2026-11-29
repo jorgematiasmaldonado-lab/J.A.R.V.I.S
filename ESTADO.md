@@ -10,17 +10,18 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**50 %** · **Fase 2.5 — Cerebro: terminada y probada** (falta desplegarla). Próxima: Fase 3.
+**50 %** · **Fase 2.5 — Cerebro: terminada, desplegada y con estilo nuevo.** Próxima: Fase 3.
 
 ## Último trabajo hecho
+- Cerebro con estilo HUD holográfico: líneas finas, esfera de alambre, anillos graduados y barrido de radar.
+- Más definición: el dibujo usa la densidad real de la pantalla, hasta tres veces en celulares.
 - Pantalla Cerebro: visualización en vivo de cómo piensa Jarvis, con datos reales y solo de lectura.
 - El servidor emite trazas con solo metadatos: funciones, cantidades y tiempos, nunca el contenido.
 - Mapa de memoria con los vectores reales de los recuerdos, calculado en el navegador.
 - Repetición de las últimas consultas, incluidas las de Telegram.
-- Video publicitario vertical y animación del núcleo cognitivo con el logo de JMM.
 
 ## Pendientes
-- [ ] Aprobar el despliegue del backend (trazas del Cerebro).
+- [x] Aprobar el despliegue del backend (trazas del Cerebro).
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
 

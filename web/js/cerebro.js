@@ -82,24 +82,49 @@ function proyectar(p, t) {
 // ---------------- Diseño (celular vertical o compu horizontal) ----------------
 function disenar() {
   const vertical = H > W * 1.05;
-  const cx = W / 2, cy = vertical ? H * .44 : H * .41;
-  const R = vertical ? Math.min(W, H) * .17 : Math.min(W * .12, H * .2);
-  const nw = cl(W * (vertical ? .26 : .12), 80, 150), nh = vertical ? 32 : 40;
+  const cx = W / 2, cy = vertical ? H * .43 : H * .4;
+  const R = vertical ? Math.min(W, H) * .15 : Math.min(W * .11, H * .19);
+  const nw = cl(W * (vertical ? .26 : .12), 80, 150), nh = vertical ? 30 : 40;
   const canales = {}, servicios = {};
   CANALES.forEach(([n], i) => {
     canales[n] = vertical ? { x: W * (.18 + .32 * i), y: nh * .5 + 8 } : { x: nw / 2 + 14, y: H * (.28 + .2 * i) };
   });
   SERVICIOS.forEach(([n], i) => {
-    servicios[n] = vertical ? { x: W * (.18 + .32 * i), y: H * .78 } : { x: W - nw / 2 - 14, y: H * (.28 + .2 * i) };
+    servicios[n] = vertical ? { x: W * (.18 + .32 * i), y: H * .765 } : { x: W - nw / 2 - 14, y: H * (.28 + .2 * i) };
   });
-  const rx = vertical ? W * .36 : Math.min(W * .3, R * 3);
+  const rx = vertical ? W * .37 : Math.min(W * .32, R * 3.7);
   L = {
-    vertical, cx, cy, R, nw, nh, canales, servicios, rx, ry: rx * (vertical ? .32 : .26), escudo: R * 1.32,
-    nwH: vertical ? cl(W * .22, 70, 110) : cl(W * .09, 90, 132),
-    fuente: vertical ? 10 : 13,
-    mapa: vertical ? { x: W * .06, y: H * .86, w: W * .88, h: H * .12 } : { x: W * .3, y: H * .76, w: W * .4, h: H * .15 },
+    vertical, cx, cy, R, nw, nh, canales, servicios, rx, ry: R * (vertical ? 1.85 : 1.3), escudo: R * 1.28,
+    nwH: vertical ? cl(W * .21, 70, 104) : cl(W * .085, 88, 124),
+    fuente: vertical ? 10.5 : 12.5,
+    mapa: vertical ? { x: W * .06, y: H * .865, w: W * .88, h: H * .115 } : { x: W * .3, y: H * .81, w: W * .4, h: H * .11 },
   };
-  crearEsfera(W < 600 ? 140 : 210);
+  crearEsfera(W < 600 ? 130 : 190);
+  crearFondo();
+}
+
+// Fondo fijo (grilla de puntos y marcos de esquina), se dibuja una sola vez por tamaño
+let fondo = null;
+function crearFondo() {
+  const dpr = canvas.width / W;
+  fondo = document.createElement("canvas");
+  fondo.width = canvas.width; fondo.height = canvas.height;
+  const f = fondo.getContext("2d");
+  f.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const paso = L.vertical ? 22 : 26;
+  f.fillStyle = rgba(CIAN, .1);
+  for (let y = paso / 2; y < H; y += paso) for (let x = paso / 2; x < W; x += paso) f.fillRect(x - .5, y - .5, 1, 1);
+  // cruces cada 4 celdas
+  f.strokeStyle = rgba(CIAN, .14); f.lineWidth = .8;
+  for (let y = paso / 2; y < H; y += paso * 4) for (let x = paso / 2; x < W; x += paso * 4) {
+    f.beginPath(); f.moveTo(x - 3, y); f.lineTo(x + 3, y); f.moveTo(x, y - 3); f.lineTo(x, y + 3); f.stroke();
+  }
+  // marcos de esquina
+  const m = 6, l = 18;
+  f.strokeStyle = rgba(CIAN2, .55); f.lineWidth = 1.2;
+  for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
+    f.beginPath(); f.moveTo(x, y + sy * l); f.lineTo(x, y); f.lineTo(x + sx * l, y); f.stroke();
+  }
 }
 
 function posHerramienta(i, t) {
@@ -339,144 +364,319 @@ async function cargarTablero() {
   } catch { /* el tablero es opcional */ }
 }
 
-// ---------------- Dibujo ----------------
+// ---------------- Dibujo (estilo HUD holográfico: líneas finas y nítidas) ----------------
 function brillo(x, y, r, color, a) {
   if (a <= 0 || r <= 0) return;
   const gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, rgba(color, a)); gr.addColorStop(1, rgba(color, 0));
   g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
 }
-function linea(x1, y1, x2, y2, color, a, ancho = 1.5, guiones = null, desfase = 0) {
+/** Punto nítido con un halo chico (más definido que un brillo grande). */
+function punto(x, y, r, color, a) {
+  if (a <= 0) return;
+  g.fillStyle = rgba(color, a * .22); g.beginPath(); g.arc(x, y, r * 2.6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = rgba(color, a); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+}
+function linea(x1, y1, x2, y2, color, a, ancho = 1, guiones = null, desfase = 0) {
   g.save(); g.strokeStyle = rgba(color, a); g.lineWidth = ancho;
   if (guiones) { g.setLineDash(guiones); g.lineDashOffset = desfase; }
   g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore();
 }
-function texto(s, x, y, size, color, a = 1, peso = 700) {
-  g.save(); g.globalAlpha = a; g.fillStyle = rgba(color, 1); g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `${peso} ${size}px ${MONO}`; g.fillText(s, x, y); g.restore();
+function texto(s, x, y, size, color, a = 1, peso = 700, espacio = 1.5, alinear = "center") {
+  g.save(); g.globalAlpha = a; g.fillStyle = rgba(color, 1); g.textAlign = alinear; g.textBaseline = "middle";
+  g.font = `${peso} ${size}px ${MONO}`;
+  if ("letterSpacing" in g) { g.letterSpacing = `${espacio}px`; if (alinear === "center") x += espacio / 2; }
+  g.fillText(s, x, y); g.restore();
 }
 function activo(nombre, t) {
   let k = 0;
   for (const a of activaciones) if (a.nombre === nombre && t >= a.desde && t <= a.hasta) k = Math.max(k, Math.min((t - a.desde) / .2, 1, (a.hasta - t) / .4));
   return cl(k);
 }
-function nodo(x, y, etiqueta, sub, a, act, ancho = L.nw) {
+/** Contorno de panel con esquinas cortadas. */
+function contorno(x, y, w, h, c) {
+  const x0 = x - w / 2, y0 = y - h / 2, x1 = x + w / 2, y1 = y + h / 2;
+  g.beginPath();
+  g.moveTo(x0 + c, y0); g.lineTo(x1, y0); g.lineTo(x1, y1 - c);
+  g.lineTo(x1 - c, y1); g.lineTo(x0, y1); g.lineTo(x0, y0 + c); g.closePath();
+}
+function nodo(x, y, etiqueta, sub, a, act, ancho = L.nw, escala = 1) {
+  const w = ancho * escala, h = L.nh * escala, c = Math.min(9, h * .32);
   g.save(); g.globalAlpha = a;
-  if (act > 0) brillo(x, y, ancho * .7, CIAN, .35 * act);
-  g.fillStyle = "rgba(2,8,23,.88)"; g.strokeStyle = rgba(CIAN, .5 + .5 * act); g.lineWidth = 1.5 + 1.5 * act;
-  g.beginPath(); g.roundRect(x - ancho / 2, y - L.nh / 2, ancho, L.nh, 8); g.fill(); g.stroke(); g.restore();
-  texto(etiqueta, x, y - (sub ? L.fuente * .45 : 0), L.fuente, act > .3 ? BLANCO : CIAN, a);
-  if (sub) texto(sub, x, y + L.fuente * .75, L.fuente * .72, CIAN, a * .75, 400);
+  if (act > 0) brillo(x, y, w * .65, CIAN, .3 * act);
+  contorno(x, y, w, h, c);
+  const fondoNodo = g.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+  fondoNodo.addColorStop(0, `rgba(8,40,60,${.75 + .2 * act})`); fondoNodo.addColorStop(1, "rgba(2,8,20,.92)");
+  g.fillStyle = fondoNodo; g.fill();
+  g.strokeStyle = rgba(act > .3 ? CIAN2 : CIAN, .55 + .45 * act); g.lineWidth = 1; g.stroke();
+  // barra de acento y marca de esquina
+  g.fillStyle = rgba(act > .3 ? ORO : CIAN2, .95);
+  g.fillRect(x - w / 2 + 4, y - h * .22, 2, h * .44);
+  g.strokeStyle = rgba(act > .3 ? ORO2 : CIAN2, .9); g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(x + w / 2 - 8, y - h / 2 - 2.5); g.lineTo(x + w / 2 + 2.5, y - h / 2 - 2.5); g.lineTo(x + w / 2 + 2.5, y - h / 2 + 6); g.stroke();
+  g.beginPath(); g.moveTo(x - w / 2 + 8, y + h / 2 + 2.5); g.lineTo(x - w / 2 - 2.5, y + h / 2 + 2.5); g.lineTo(x - w / 2 - 2.5, y + h / 2 - 6); g.stroke();
+  g.restore();
+  const f = L.fuente * Math.min(1, escala);
+  texto(etiqueta, x + 2, y - (sub ? f * .45 : 0), f, act > .3 ? BLANCO : CIAN2, a);
+  if (sub) texto(sub, x + 2, y + f * .8, f * .68, CIAN, a * .7, 400, 1.2);
+}
+
+/** Anillos del HUD alrededor del núcleo: graduación, arcos segmentados y barrido de radar. */
+function anillosHud(tg, color, act) {
+  const { cx, cy, R } = L;
+  g.save();
+  // barrido de radar
+  if (g.createConicGradient && !reducido) {
+    const ang = tg * 1.1;
+    const cg = g.createConicGradient(ang, cx, cy);
+    cg.addColorStop(0, rgba(color, .22)); cg.addColorStop(.12, rgba(color, 0)); cg.addColorStop(1, rgba(color, 0));
+    g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, R * 1.5, 0, Math.PI * 2); g.fill();
+    linea(cx, cy, cx + Math.cos(ang) * R * 1.5, cy + Math.sin(ang) * R * 1.5, color, .5, 1);
+  }
+  // anillo fino interior
+  g.strokeStyle = rgba(color, .35); g.lineWidth = 1;
+  g.beginPath(); g.arc(cx, cy, R * 1.08, 0, Math.PI * 2); g.stroke();
+  // graduación (72 marcas, gira lento)
+  const n = 72, r0 = R * 1.47, gir = -tg * .05;
+  g.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = gir + i * Math.PI * 2 / n, largo = i % 6 === 0 ? R * .1 : R * .045;
+    g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    g.lineTo(cx + Math.cos(a) * (r0 - largo), cy + Math.sin(a) * (r0 - largo));
+  }
+  g.strokeStyle = rgba(color, .55); g.lineWidth = 1; g.stroke();
+  g.beginPath(); g.arc(cx, cy, r0, 0, Math.PI * 2); g.strokeStyle = rgba(color, .22); g.stroke();
+  // arcos segmentados que giran en sentido contrario
+  g.lineWidth = 2.2; g.lineCap = "butt";
+  for (let i = 0; i < 3; i++) {
+    const ini = tg * .4 + i * Math.PI * 2 / 3;
+    g.strokeStyle = rgba(i === 0 ? ORO : color, .75);
+    g.beginPath(); g.arc(cx, cy, R * 1.56, ini, ini + .7); g.stroke();
+  }
+  g.lineWidth = 1; g.setLineDash([2, 5]); g.lineDashOffset = -tg * 12;
+  g.strokeStyle = rgba(color, .4); g.beginPath(); g.arc(cx, cy, R * 1.64, 0, Math.PI * 2); g.stroke();
+  g.setLineDash([]);
+  // rótulos de grados (solo en pantallas anchas)
+  if (!L.vertical) {
+    ["000", "090", "180", "270"].forEach((s, i) => {
+      const a = -Math.PI / 2 + i * Math.PI / 2;
+      texto(s, cx + Math.cos(a) * R * 1.78, cy + Math.sin(a) * R * 1.76, L.fuente * .62, color, .55, 400, 1);
+    });
+  }
+  // nivel de actividad: arco que se llena
+  g.lineWidth = 3; g.strokeStyle = rgba(ORO2, .85);
+  g.beginPath(); g.arc(cx, cy, R * 1.16, Math.PI * .8, Math.PI * (.8 + .4 * act)); g.stroke();
+  g.lineWidth = 1; g.strokeStyle = rgba(ORO, .3);
+  g.beginPath(); g.arc(cx, cy, R * 1.16, Math.PI * .8, Math.PI * 1.2); g.stroke();
+  g.restore();
+}
+
+/** Esfera de alambre (meridianos y paralelos) detrás de la red neuronal. */
+function esferaAlambre(tg, color) {
+  g.save(); g.lineWidth = .7;
+  const trazo = (fn, pasos) => {
+    let antes = null;
+    for (let k = 0; k <= pasos; k++) {
+      const p = proyectar(fn(k / pasos), tg);
+      if (antes) {
+        g.strokeStyle = rgba(color, p[2] < 0 ? .22 : .07);
+        g.beginPath(); g.moveTo(antes[0], antes[1]); g.lineTo(p[0], p[1]); g.stroke();
+      }
+      antes = p;
+    }
+  };
+  for (let m = 0; m < 6; m++) {
+    const lon = m * Math.PI / 6;
+    trazo((u) => { const lat = -Math.PI / 2 + u * Math.PI; return [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)]; }, 24);
+  }
+  for (const lat of [-1, -.5, 0, .5, 1]) {
+    trazo((u) => { const lon = u * Math.PI * 2; return [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)]; }, 36);
+  }
+  g.restore();
 }
 
 function dibujar() {
   const t = reloj();
-  g.setTransform(1, 0, 0, 1, 0, 0);
   const dpr = canvas.width / W;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  if (fondo) g.drawImage(fondo, 0, 0);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, W, H);
-  brillo(L.cx, L.cy, Math.max(W, H) * .6, "8,47,73", .7);
+  brillo(L.cx, L.cy, Math.max(W, H) * .55, "8,47,73", .55);
 
   const rojoK = escuchando ? 1 : cl((rojoHasta - t) / .6);
   const act = .35 + .65 * cl((actividadHasta - t) / 1);
   const cNucleo = mezcla(CIAN, ROJO, rojoK);
+  const cClaro = mezcla(CIAN2, ROJO2, rojoK);
   const tg = reducido ? t * .3 : t;
 
-  // Enlaces canales/servicios ↔ escudo
-  for (const [n] of CANALES) { const p = L.canales[n], e = posicion("ESCUDO", n, t); linea(p.x, p.y, e.x, e.y, CIAN, conectado[n] ? .18 : .06, 1.2, [5, 7], -tg * 25); }
-  for (const [n] of SERVICIOS) { const p = L.servicios[n], e = posicion("ESCUDO", n, t); linea(p.x, p.y, e.x, e.y, CIAN, conectado[n] ? .18 : .06, 1.2, [5, 7], tg * 25); }
+  // Enlaces canales/servicios ↔ escudo (con rombo en el extremo)
+  const enlace = (p, e, encendido, sentido) => {
+    linea(p.x, p.y, e.x, e.y, CIAN, encendido ? .3 : .08, 1, [4, 6], sentido * tg * 22);
+    if (encendido) {
+      g.save(); g.translate(e.x, e.y); g.rotate(Math.PI / 4); g.strokeStyle = rgba(CIAN2, .7); g.lineWidth = 1;
+      g.strokeRect(-2.5, -2.5, 5, 5); g.restore();
+    }
+  };
+  for (const [n] of CANALES) enlace(L.canales[n], posicion("ESCUDO", n, t), conectado[n], -1);
+  for (const [n] of SERVICIOS) enlace(L.servicios[n], posicion("ESCUDO", n, t), conectado[n], 1);
 
-  // Órbita y herramientas de atrás
-  g.save(); g.strokeStyle = rgba(CIAN, .18); g.setLineDash([3, 7]); g.beginPath(); g.ellipse(L.cx, L.cy, L.rx, L.ry, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+  // Órbita y herramientas de atrás (más chicas: profundidad)
+  g.save(); g.strokeStyle = rgba(CIAN, .2); g.lineWidth = 1; g.setLineDash([1, 5]);
+  g.beginPath(); g.ellipse(L.cx, L.cy, L.rx, L.ry, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   const herr = HERRAMIENTAS.map((n, i) => ({ n, ...posHerramienta(i, tg) }));
-  const dibujarH = (h) => nodo(h.x, h.y, h.n, "", .45 + .55 * (h.z + 1) / 2, activo(h.n, t), L.nwH);
+  const dibujarH = (h) => nodo(h.x, h.y, h.n, "", .4 + .6 * (h.z + 1) / 2, activo(h.n, t), L.nwH, .82 + .18 * (h.z + 1) / 2);
   herr.filter((h) => h.z < 0).forEach(dibujarH);
 
-  // Escudo hexagonal
+  // HUD alrededor del núcleo
+  anillosHud(tg, cNucleo, act);
+
+  // Escudo: panal de hexágonos finos
   const esc = cl((escudoHasta - t) / .5);
-  const nHex = Math.round(L.escudo / 9);
+  const nHex = Math.max(36, Math.round(L.escudo * 2 * Math.PI / (L.R * .13)));
+  const rh = L.R * .062;
+  g.save(); g.lineWidth = 1;
   for (let k = 0; k < nHex; k++) {
-    const a = k * Math.PI * 2 / nHex + tg * .15, x = L.cx + Math.cos(a) * L.escudo, y = L.cy + Math.sin(a) * L.escudo, r = L.R * .12;
-    g.save(); g.globalAlpha = .2 + .55 * esc + .08 * Math.sin(t * 3 + k);
-    g.strokeStyle = rgba(esc > .2 ? AMBAR : CIAN, .9); g.lineWidth = 1.3; g.beginPath();
-    for (let i = 0; i < 6; i++) { const b = a + i * Math.PI / 3; g[i ? "lineTo" : "moveTo"](x + r * Math.cos(b), y + r * Math.sin(b)); }
-    g.closePath(); g.stroke(); g.restore();
+    const a = k * Math.PI * 2 / nHex + tg * .08, x = L.cx + Math.cos(a) * L.escudo, y = L.cy + Math.sin(a) * L.escudo;
+    const onda = .5 + .5 * Math.sin(t * 2.5 - k * .35);
+    g.strokeStyle = rgba(esc > .15 ? AMBAR : cNucleo, .25 + .25 * onda + .5 * esc);
+    g.beginPath();
+    for (let i = 0; i < 6; i++) { const b = a + i * Math.PI / 3; g[i ? "lineTo" : "moveTo"](x + rh * Math.cos(b), y + rh * Math.sin(b)); }
+    g.closePath(); g.stroke();
+    if (esc > .15 && k % 3 === 0) { g.fillStyle = rgba(AMBAR, .25 * esc); g.fill(); }
   }
+  g.restore();
 
-  // Núcleo neuronal
-  brillo(L.cx, L.cy, L.R * 1.35, cNucleo, .25 + .25 * act + .2 * rojoK);
+  // Núcleo: brillo contenido, alambre y red neuronal nítida
+  brillo(L.cx, L.cy, L.R * 1.15, cNucleo, .16 + .14 * act + .15 * rojoK);
+  esferaAlambre(tg, cNucleo);
   const P = PUNTOS.map((p) => proyectar(p, tg));
-  for (const [i, k, fase] of ARISTAS) {
-    const [x1, y1, z1] = P[i], [x2, y2, z2] = P[k], prof = (2 - (z1 + z2) / 2) / 3;
-    linea(x1, y1, x2, y2, cNucleo, .14 * prof * (.6 + act), 1);
-    if (fase < .3 + .4 * act) {
-      const f = (t * (.4 + act * 1.4) + fase * 7) % 1;
-      brillo(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 4.5, (fase * 13) % 1 < .22 ? ORO2 : mezcla(CIAN2, ROJO2, rojoK), .9 * prof);
+  g.save(); g.globalCompositeOperation = "lighter"; g.lineWidth = .8;
+  for (const adelante of [false, true]) {
+    g.beginPath();
+    for (const [i, k] of ARISTAS) {
+      if ((P[i][2] + P[k][2] < 0) !== adelante) continue;
+      g.moveTo(P[i][0], P[i][1]); g.lineTo(P[k][0], P[k][1]);
     }
+    g.strokeStyle = rgba(cNucleo, adelante ? .2 + .12 * act : .06 + .04 * act); g.stroke();
   }
-  for (const [x, y, z] of P) { const prof = (1 - z) / 2; g.fillStyle = rgba(BLANCO, .25 + .6 * prof); g.beginPath(); g.arc(x, y, 1 + 1.3 * prof, 0, Math.PI * 2); g.fill(); }
-  const pulso = 1 + .06 * Math.sin(t * 4) + .12 * (act - .35) * Math.abs(Math.sin(t * 9));
-  brillo(L.cx, L.cy, L.R * .55 * pulso, mezcla("207,250,254", ROJO2, rojoK), .8);
-  brillo(L.cx, L.cy, L.R * .8 * pulso, ROJO, .35 * rojoK);
-  brillo(L.cx, L.cy, L.R * .26 * pulso, "255,255,255", .9);
+  // pulsos que viajan por las conexiones
+  for (const [i, k, fase] of ARISTAS) {
+    if (fase >= .25 + .4 * act) continue;
+    const [x1, y1, z1] = P[i], [x2, y2, z2] = P[k], prof = (2 - (z1 + z2) / 2) / 3;
+    const f = (t * (.4 + act * 1.4) + fase * 7) % 1;
+    punto(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, 1.3, (fase * 13) % 1 < .22 ? ORO2 : cClaro, .95 * prof);
+  }
+  for (const [x, y, z] of P) {
+    const prof = (1 - z) / 2;
+    g.fillStyle = rgba(BLANCO, .2 + .75 * prof);
+    g.beginPath(); g.arc(x, y, .6 + 1.1 * prof, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+  // centro del reactor
+  const pulso = 1 + .05 * Math.sin(t * 4) + .1 * (act - .35) * Math.abs(Math.sin(t * 9));
+  brillo(L.cx, L.cy, L.R * .5 * pulso, mezcla("207,250,254", ROJO2, rojoK), .6);
+  brillo(L.cx, L.cy, L.R * .75 * pulso, ROJO, .3 * rojoK);
+  g.save();
+  g.strokeStyle = rgba(cClaro, .9); g.lineWidth = 1.2;
+  g.beginPath(); g.arc(L.cx, L.cy, L.R * .2 * pulso, 0, Math.PI * 2); g.stroke();
+  g.setLineDash([3, 3]); g.lineDashOffset = tg * 8;
+  g.beginPath(); g.arc(L.cx, L.cy, L.R * .28, 0, Math.PI * 2); g.stroke();
+  g.restore();
+  punto(L.cx, L.cy, L.R * .09 * pulso, "255,255,255", 1);
 
-  // Detalles dorados
-  g.save(); g.lineCap = "round"; g.shadowColor = rgba(ORO, .9); g.shadowBlur = 10;
-  [[.36, 1.6, .9, 2.5], [.5, -1.1, 1.5, 2], [.64, .7, 2.2, 1.6], [.77, -.45, 1.1, 1.2]].forEach(([r, vel, arco, ancho], i) => {
+  // Detalles dorados (circuitos y arcos, finos)
+  g.save(); g.lineCap = "round"; g.shadowColor = rgba(ORO, .8); g.shadowBlur = 4;
+  [[.4, 1.6, .9, 1.6], [.55, -1.1, 1.4, 1.3], [.7, .7, 2.1, 1.1], [.84, -.45, 1.1, 1]].forEach(([r, vel, arco, ancho], i) => {
     const ini = tg * vel + i * 1.3;
-    g.strokeStyle = rgba(i % 2 ? ORO2 : ORO, .5 + .3 * Math.sin(t * 2 + i)); g.lineWidth = ancho;
+    g.strokeStyle = rgba(i % 2 ? ORO2 : ORO, .55 + .3 * Math.sin(t * 2 + i)); g.lineWidth = ancho;
     g.beginPath(); g.arc(L.cx, L.cy, L.R * r, ini, ini + arco); g.stroke();
     g.beginPath(); g.arc(L.cx, L.cy, L.R * r, ini + Math.PI, ini + Math.PI + arco * .5); g.stroke();
   });
-  g.lineWidth = 1.3;
+  g.lineWidth = 1; g.lineCap = "butt";
   for (const k of CIRCUITOS) {
     const vis = Math.max(0, Math.sin(t * k.vel + k.fase));
     if (vis < .15) continue;
     const a = k.a + tg * .05, r1 = L.R * k.r0, r2 = L.R * (k.r0 + k.largo);
     const x2 = L.cx + Math.cos(a) * r2, y2 = L.cy + Math.sin(a) * r2;
     const x3 = x2 + Math.cos(a + Math.PI / 2) * L.R * k.giro, y3 = y2 + Math.sin(a + Math.PI / 2) * L.R * k.giro;
-    g.strokeStyle = rgba(ORO, .7 * vis); g.beginPath(); g.moveTo(L.cx + Math.cos(a) * r1, L.cy + Math.sin(a) * r1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.stroke();
+    g.strokeStyle = rgba(ORO, .75 * vis); g.beginPath(); g.moveTo(L.cx + Math.cos(a) * r1, L.cy + Math.sin(a) * r1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.stroke();
+    g.fillStyle = rgba(ORO2, vis); g.fillRect(x3 - 1.5, y3 - 1.5, 3, 3);
   }
   g.restore();
   for (const [a, b, c, d] of CHISPAS) {
     const ang = a * 6.283 + tg * (.3 + d), rr = L.R * (.2 + b * .65);
-    brillo(L.cx + Math.cos(ang) * rr, L.cy + Math.sin(ang) * rr * .9, 3.5, ORO2, .8 * (.4 + .6 * Math.abs(Math.sin(t * (1 + c * 3) + d * 6))));
+    punto(L.cx + Math.cos(ang) * rr, L.cy + Math.sin(ang) * rr * .9, 1.1, ORO2, .9 * (.4 + .6 * Math.abs(Math.sin(t * (1 + c * 3) + d * 6))));
   }
-  texto(rojoK > .2 ? (escuchando ? "ESCUCHANDO" : "PROCESANDO") : "NÚCLEO", L.cx, L.cy + L.escudo + L.fuente * 1.6, L.fuente, rojoK > .2 ? ROJO : CIAN2, .85);
+  const estado = rojoK > .2 ? (escuchando ? "ESCUCHANDO" : "PROCESANDO") : L.vertical ? "NÚCLEO" : "EN LÍNEA";
+  const colorEstado = rojoK > .2 ? ROJO : CIAN2;
 
   herr.filter((h) => h.z >= 0).forEach(dibujarH);
+  // En el celular el estado aparece solo al escuchar o procesar, debajo del núcleo y encima de todo
+  if (L.vertical && rojoK > .2) {
+    const y = L.cy + L.R * 1.78, w = estado.length * L.fuente * .9 + 26;
+    g.save(); contorno(L.cx, y, w, L.fuente * 1.9, 5); g.fillStyle = "rgba(2,8,20,.85)"; g.fill();
+    g.strokeStyle = rgba(colorEstado, .45); g.lineWidth = 1; g.stroke(); g.restore();
+    texto(estado, L.cx, y, L.fuente * .9, colorEstado, .95, 700, 2.5);
+  }
 
   // Canales y servicios
   CANALES.forEach(([n, s]) => nodo(L.canales[n].x, L.canales[n].y, n, L.vertical ? "" : (conectado[n] ? s : n === "ANDROID" ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t)));
   SERVICIOS.forEach(([n, s]) => nodo(L.servicios[n].x, L.servicios[n].y, n, L.vertical ? "" : (conectado[n] ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t)));
 
-  // Mapa de memoria
+  // Lecturas del HUD (solo en pantallas anchas, donde hay lugar)
+  if (!L.vertical) {
+    const hora = new Date().toLocaleTimeString("es-AR", { hour12: false });
+    texto(`SYS // NÚCLEO COGNITIVO`, 30, 22, L.fuente * .72, CIAN2, .7, 400, 1.5, "left");
+    texto(`ESTADO   ${estado}`, 30, 38, L.fuente * .72, colorEstado, .9, 700, 1.5, "left");
+    texto(`ACTIVIDAD ${String(Math.round(act * 100)).padStart(3, "0")}%`, 30, 54, L.fuente * .72, ORO2, .7, 400, 1.5, "left");
+    texto(`T ${hora}`, W - 30, H - 22, L.fuente * .72, CIAN2, .7, 400, 1.5, "right");
+  }
+
+  // Mapa de memoria (recuadro de HUD con grilla)
   const M = L.mapa, mk = cl((memoriaHasta - t) / .6);
+  g.save();
+  contorno(M.x + M.w / 2, M.y + M.h / 2, M.w + 12, M.h + 10, 7);
+  g.fillStyle = "rgba(20,10,45,.35)"; g.fill();
+  g.strokeStyle = rgba(VIOLETA, .3 + .4 * mk); g.lineWidth = 1; g.stroke();
+  g.strokeStyle = rgba(VIOLETA, .08); g.beginPath();
+  for (let i = 1; i < 6; i++) { const x = M.x + M.w * i / 6; g.moveTo(x, M.y - 3); g.lineTo(x, M.y + M.h + 3); }
+  for (let i = 1; i < 3; i++) { const y = M.y + M.h * i / 3; g.moveTo(M.x - 4, y); g.lineTo(M.x + M.w + 4, y); }
+  g.stroke(); g.restore();
   if (mapa.length) {
-    mapa.forEach((p, i) => {
-      const x = M.x + p.x * M.w, y = M.y + p.y * M.h + 2 * Math.sin(t * 1.3 + i);
-      if (p.vecino >= 0) { const q = mapa[p.vecino]; linea(x, y, M.x + q.x * M.w, M.y + q.y * M.h, VIOLETA, .12 + .3 * mk, 1); }
-      brillo(x, y, 4 + 6 * mk + 1.5 * Math.sin(t * 2 + i), p.color, .6 + .4 * mk);
-    });
+    const pos = mapa.map((p, i) => [M.x + p.x * M.w, M.y + p.y * M.h + 1.5 * Math.sin(t * 1.3 + i)]);
+    mapa.forEach((p, i) => { if (p.vecino >= 0) linea(pos[i][0], pos[i][1], pos[p.vecino][0], pos[p.vecino][1], VIOLETA, .18 + .35 * mk, .8); });
+    mapa.forEach((p, i) => punto(pos[i][0], pos[i][1], 1.8 + 1.2 * mk, p.color, .75 + .25 * mk));
   } else {
     texto("MEMORIA VACÍA", M.x + M.w / 2, M.y + M.h / 2, L.fuente, VIOLETA, .5, 400);
   }
-  texto(`MEMORIA · ${mapa.length} RECUERDO(S) · 768 D`, M.x + M.w / 2, L.vertical ? M.y - L.fuente * .4 : M.y + M.h + L.fuente * 1.1, L.fuente * .8, VIOLETA, .75, 400);
+  texto(`MEMORIA · ${mapa.length} RECUERDO(S) · 768 D`, M.x + M.w / 2, L.vertical ? M.y - L.fuente * .9 : M.y + M.h + L.fuente * 1.3, L.fuente * .78, VIOLETA, .85, 400, 1.5);
 
-  // Paquetes de datos
+  // Paquetes de datos: haz de luz con estela
   paquetes = paquetes.filter((p) => t <= p.t0 + p.dur + .4);
   activaciones = activaciones.filter((a) => t <= a.hasta);
+  g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
   for (const p of paquetes) {
     if (t < p.t0) continue;
     const k = eio(cl((t - p.t0) / p.dur));
     const a = posicion(p.de, p.a, tg), b = posicion(p.a, p.de, tg);
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 30;
-    const punto = (kk) => [(1 - kk) ** 2 * a.x + 2 * (1 - kk) * kk * mx + kk * kk * b.x, (1 - kk) ** 2 * a.y + 2 * (1 - kk) * kk * my + kk * kk * b.y];
+    const curva = (kk) => [(1 - kk) ** 2 * a.x + 2 * (1 - kk) * kk * mx + kk * kk * b.x, (1 - kk) ** 2 * a.y + 2 * (1 - kk) * kk * my + kk * kk * b.y];
     const vis = t <= p.t0 + p.dur ? 1 : 1 - cl((t - p.t0 - p.dur) / .4);
-    for (let s = 1; s <= 8; s++) { const [x, y] = punto(cl(k - s * .03)); brillo(x, y, 7 - s * .6, p.color, vis * .35 * (1 - s / 9)); }
-    const [x, y] = punto(k);
-    brillo(x, y, 18, p.color, vis * .8); brillo(x, y, 6, BLANCO, vis);
+    // rastro tenue de toda la ruta
+    g.strokeStyle = rgba(p.color, .1 * vis); g.lineWidth = 1; g.beginPath();
+    for (let s = 0; s <= 20; s++) { const [x, y] = curva(s / 20); s ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    // estela
+    for (let s = 0; s < 12; s++) {
+      const [x1, y1] = curva(cl(k - (s + 1) * .018)), [x2, y2] = curva(cl(k - s * .018));
+      g.strokeStyle = rgba(p.color, vis * .9 * (1 - s / 12)); g.lineWidth = 2.6 * (1 - s / 14);
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    }
+    const [x, y] = curva(k);
+    brillo(x, y, 11, p.color, vis * .55); punto(x, y, 2.2, BLANCO, vis);
   }
+  g.restore();
 }
 
 function bucle() {
@@ -488,7 +688,7 @@ function bucle() {
 function ajustarTamano() {
   const caja = canvas.parentElement.getBoundingClientRect();
   W = Math.max(1, caja.width); H = Math.max(1, caja.height);
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = Math.min(devicePixelRatio || 1, 3); // hasta 3×: nítido en celulares de alta densidad
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   disenar();
 }
