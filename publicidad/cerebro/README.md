@@ -2,6 +2,8 @@
 
 **Autor:** Maldonado Jorge Matias
 
+Paleta: cian (normal), rojo (escuchando / alerta, como el reactor de la app) y detalles dorados estilo holograma. Logo de JMM visible. Necesita `jmm.png` (copiarla de `web/img/`) junto a `cerebro.html`.
+
 Visualización de ciencia ficción de la **arquitectura real** de Jarvis: canales, escudo de privacidad (seudonimización), núcleo (agente), herramientas, memoria vectorial, reloj (pg_cron) y servicios externos. Un mensaje recorre todo el circuito.
 
 ```bash
