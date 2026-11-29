@@ -32,3 +32,7 @@ publicidad/cuadros/
 publicidad/*.mp4
 publicidad/*.wav
 publicidad/jmm.png
+publicidad/cerebro/cuadros/
+publicidad/cerebro/*.mp4
+publicidad/cerebro/*.gif
+publicidad/cerebro/*.wav

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<!-- J.A.R.V.I.S. · Núcleo cognitivo (animación 1080x1080) · Autor: Maldonado Jorge Matias -->
+<style>html,body{margin:0;background:#01040f;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1080"></canvas>
+<script>
+const W = 1080, H = 1080, CX = 540, CY = 575, DUR = 20;
+const c = document.getElementById("c"), g = c.getContext("2d");
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lin = (t, a, b) => cl((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const vent = (t, a, b, f = .4) => Math.min(eo(lin(t, a, a + f)), 1 - lin(t, b - f, b));
+const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", AMBAR = "252,211,77", VIOLETA = "167,139,250";
+const rgba = (c, a) => `rgba(${c},${a})`;
+const MONO = '"JetBrains Mono", monospace', SANS = '"Inter", sans-serif';
+
+// Pseudoaleatorio fijo (para que cada cuadro sea idéntico entre renders)
+let semilla = 7;
+const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+
+// ---------------------------------------------------------------------
+// Esfera neuronal: puntos de Fibonacci + conexiones con vecinos
+// ---------------------------------------------------------------------
+const N = 220, PUNTOS = [];
+for (let i = 0; i < N; i++) {
+  const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.39996;
+  const j = 0.88 + rnd() * 0.12;
+  PUNTOS.push([Math.cos(th) * r * j, y * j, Math.sin(th) * r * j]);
+}
+const ARISTAS = [];
+for (let i = 0; i < N; i++) {
+  const d = PUNTOS.map((p, k) => [k, (p[0] - PUNTOS[i][0]) ** 2 + (p[1] - PUNTOS[i][1]) ** 2 + (p[2] - PUNTOS[i][2]) ** 2])
+    .filter(([k]) => k > i).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  for (const [k] of d) ARISTAS.push([i, k, rnd()]);
+}
+const MEMORIA = Array.from({ length: 46 }, () => [rnd(), rnd(), rnd()]);
+
+function proyectar(p, t, R) {
+  const ay = t * 0.35, ax = -0.35 + 0.08 * Math.sin(t * 0.3);
+  let [x, y, z] = p;
+  [x, z] = [x * Math.cos(ay) - z * Math.sin(ay), x * Math.sin(ay) + z * Math.cos(ay)];
+  [y, z] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)];
+  const f = 3.2 / (3.2 + z);
+  return [CX + x * R * f, CY + y * R * f, z];
+}
+
+// ---------------------------------------------------------------------
+// Utilidades de dibujo
+// ---------------------------------------------------------------------
+function brillo(x, y, r, color, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, rgba(color, a)); gr.addColorStop(1, rgba(color, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+}
+function texto(s, x, y, { size = 20, color = CIAN, a = 1, font = MONO, align = "left", peso = 400, esp = 0 } = {}) {
+  g.save(); g.globalAlpha = a; g.fillStyle = rgba(color, 1); g.textAlign = align; g.textBaseline = "middle";
+  g.font = `${peso} ${size}px ${font}`;
+  if (esp) g.letterSpacing = esp + "px";
+  g.fillText(s, x, y); g.restore();
+}
+function hexagono(x, y, r, rot = 0) {
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 3; g[i ? "lineTo" : "moveTo"](x + r * Math.cos(a), y + r * Math.sin(a)); }
+  g.closePath();
+}
+function nodo(x, y, etiqueta, { a = 1, color = CIAN, activo = 0, sub = "", ancho = 150 } = {}) {
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = a;
+  if (activo > 0) brillo(x, y, 90, color, .35 * activo);
+  g.fillStyle = rgba("2,8,23", .88); g.strokeStyle = rgba(color, .55 + .45 * activo); g.lineWidth = 2 + 2 * activo;
+  const w = ancho, h = 46;
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 10); g.fill(); g.stroke();
+  g.restore();
+  texto(etiqueta, x, y - (sub ? 6 : 0), { size: 17, color: activo > .3 ? BLANCO : color, a, align: "center", peso: 700, esp: 2 });
+  if (sub) texto(sub, x, y + 13, { size: 11, color: CIAN, a: a * .8, align: "center", esp: 1 });
+}
+function linea(x1, y1, x2, y2, color, a, ancho = 1.5, guiones = null, desfase = 0) {
+  g.save(); g.strokeStyle = rgba(color, a); g.lineWidth = ancho;
+  if (guiones) { g.setLineDash(guiones); g.lineDashOffset = desfase; }
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore();
+}
+
+// Posiciones fijas
+const IZQ = 95, DER = 985;
+const CANALES = [["WEB", 380, "PWA"], ["TELEGRAM", 575, "BOT"], ["ANDROID", 770, "PRÓXIMAMENTE"]];
+const EXTERNOS = [["GEMINI", 380, "MODELO"], ["CALENDAR", 575, "GOOGLE"], ["OPEN-METEO", 770, "CLIMA"]];
+const HERRAMIENTAS = ["CLIMA", "AGENDA", "TAREAS", "RECORDAR", "MEMORIA", "PROYECTOS"];
+const MEM = { x: 790, y: 960 }, RELOJ = { x: 975, y: 120 };
+
+function posHerramienta(i, t) {
+  const a = i * Math.PI * 2 / HERRAMIENTAS.length + t * 0.22;
+  return { x: CX + Math.cos(a) * 300, y: CY + Math.sin(a) * 105, z: Math.sin(a) };
+}
+
+// ---------------------------------------------------------------------
+// Guion (segundos): un mensaje viaja por el cerebro
+// ---------------------------------------------------------------------
+const LOG = [
+  [2.1, "> telegram.recibir()  chat=dueño ✓"],
+  [3.4, "> seudonimizar()  Gómez → [PERSONA_3]"],
+  [5.2, "> agente.razonar()  paso 1/6"],
+  [6.4, "> buscar_memorias(k=5)  sim=0.91"],
+  [8.2, "> listar_eventos(2026-11-30)"],
+  [10.0, "> gemini.generar()  datos protegidos"],
+  [12.6, "> revelar()  [PERSONA_3] → Gómez"],
+  [14.2, "> telegram.enviar()  ✓"],
+  [16.2, "> reloj.tick()  aviso en 1 h"],
+];
+
+function pos(nombre, t) {
+  if (nombre === "tg") return { x: IZQ + 75, y: 575 };
+  if (nombre === "escudoIzq") return { x: CX - 230, y: CY };
+  if (nombre === "escudoDer") return { x: CX + 230, y: CY };
+  if (nombre === "nucleo") return { x: CX, y: CY };
+  if (nombre === "mem") return { x: MEM.x, y: MEM.y - 20 };
+  if (nombre === "agenda") return posHerramienta(1, t);
+  if (nombre === "cal") return { x: DER - 75, y: 575 };
+  if (nombre === "gemini") return { x: DER - 75, y: 380 };
+  if (nombre === "reloj") return { x: RELOJ.x, y: RELOJ.y };
+}
+
+// Paquetes: [inicio, fin, desde, hasta, color, etiqueta]
+const PAQUETES = [
+  [2.2, 3.4, "tg", "escudoIzq", AMBAR, "¿Qué tengo con Gómez mañana?"],
+  [3.9, 5.0, "escudoIzq", "nucleo", CIAN2, "¿Qué tengo con [PERSONA_3] mañana?"],
+  [6.0, 6.9, "nucleo", "mem", VIOLETA, ""],
+  [7.0, 7.8, "mem", "nucleo", VIOLETA, "[PERSONA_3] es su jefe"],
+  [8.0, 8.7, "nucleo", "agenda", CIAN2, ""],
+  [8.7, 9.3, "agenda", "cal", CIAN2, ""],
+  [9.3, 9.9, "cal", "nucleo", CIAN2, "Reunión 9:00 · cuartel"],
+  [10.0, 10.9, "nucleo", "gemini", CIAN2, "solo códigos ✓"],
+  [11.2, 12.1, "gemini", "nucleo", CIAN2, ""],
+  [12.3, 13.2, "nucleo", "escudoIzq", CIAN2, ""],
+  [13.5, 14.6, "escudoIzq", "tg", AMBAR, "Mañana 9:00, reunión con Gómez, señor."],
+  [16.3, 17.6, "reloj", "tg", AMBAR, "⏰ En 1 hora: reunión"],
+];
+
+const CAPTIONS = [
+  [1.9, 3.8, "ENTRADA", "Un mensaje llega por Telegram"],
+  [3.8, 5.6, "ESCUDO DE PRIVACIDAD", "Los nombres se convierten en códigos"],
+  [5.6, 8.0, "MEMORIA VECTORIAL", "Recuerda por significado, no por palabras"],
+  [8.0, 10.0, "HERRAMIENTAS", "Consulta su agenda real"],
+  [10.0, 12.3, "RAZONAMIENTO", "El modelo nunca ve datos personales"],
+  [12.3, 15.6, "RESPUESTA", "Los datos reales vuelven solo en su servidor"],
+  [15.6, 18.4, "RELOJ", "Y no lo deja olvidar nada"],
+];
+
+// ---------------------------------------------------------------------
+function render(t) {
+  semilla = 99;
+  const ent = eo(lin(t, 0, 1.6)) * (1 - lin(t, DUR - 1.2, DUR)); // fundido de entrada/salida (bucle)
+  g.globalAlpha = 1;
+  g.fillStyle = "#01040f"; g.fillRect(0, 0, W, H);
+  brillo(CX, CY, 620, "8,47,73", .75 * ent);
+
+  // Piso en perspectiva
+  g.save(); g.globalAlpha = .55 * ent;
+  for (let i = -14; i <= 14; i++) linea(CX + i * 18, 860, CX + i * 120, H, CIAN, .12, 1);
+  for (let k = 0; k < 9; k++) { const f = ((k + (t * .6) % 1) / 9) ** 2; const y = 860 + f * (H - 860); linea(0, y, W, y, CIAN, .05 + .12 * f, 1); }
+  g.restore();
+  // Grilla de fondo
+  g.save(); g.globalAlpha = .5 * ent;
+  for (let x = 0; x <= W; x += 54) linea(x, 0, x, 860, CIAN, .035, 1);
+  for (let y = 0; y <= 860; y += 54) linea(0, y, W, y, CIAN, .035, 1);
+  g.restore();
+
+  g.globalAlpha = ent;
+  const actividad = 0.35 + 0.65 * Math.max(vent(t, 5.0, 8.0, .6), vent(t, 9.9, 12.4, .6));
+
+  // Líneas canales/externos ↔ escudo
+  for (const [, y] of CANALES) linea(IZQ + 75, y, CX - 232, CY, CIAN, .16 * ent, 1.5, [6, 8], -t * 30);
+  for (const [, y] of EXTERNOS) linea(DER - 75, y, CX + 232, CY, CIAN, .16 * ent, 1.5, [6, 8], t * 30);
+
+  // Órbita de herramientas (detrás)
+  g.save(); g.globalAlpha = .35 * ent; g.strokeStyle = rgba(CIAN, .35); g.setLineDash([3, 7]);
+  g.beginPath(); g.ellipse(CX, CY, 300, 105, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+  const herr = HERRAMIENTAS.map((n, i) => ({ n, i, ...posHerramienta(i, t) }));
+  const agendaActiva = vent(t, 8.0, 9.9, .3), memActiva = vent(t, 5.9, 8.0, .3);
+  const dibujarHerr = (h) => nodo(h.x, h.y, h.n, {
+    a: ent * (.45 + .55 * (h.z + 1) / 2), ancho: 128,
+    activo: h.n === "AGENDA" ? agendaActiva : h.n === "MEMORIA" ? memActiva : 0,
+  });
+  herr.filter((h) => h.z < 0).forEach(dibujarHerr);
+
+  // Escudo hexagonal giratorio
+  const escudoPulso = Math.max(vent(t, 3.3, 4.2, .25), vent(t, 12.9, 13.8, .25));
+  for (let k = 0; k < 24; k++) {
+    const a = k * Math.PI * 2 / 24 + t * .15;
+    const x = CX + Math.cos(a) * 230, y = CY + Math.sin(a) * 230;
+    g.save(); g.globalAlpha = ent * (.22 + .5 * escudoPulso + .1 * Math.sin(t * 3 + k));
+    g.strokeStyle = rgba(escudoPulso > .2 ? AMBAR : CIAN, .9); g.lineWidth = 1.5;
+    hexagono(x, y, 22, a); g.stroke(); g.restore();
+  }
+  texto("ESCUDO DE PRIVACIDAD", CX, CY - 262, { size: 13, a: ent * .75, align: "center", esp: 4 });
+
+  // Esfera neuronal
+  brillo(CX, CY, 230, CIAN, (.25 + .25 * actividad) * ent);
+  const P = PUNTOS.map((p) => proyectar(p, t, 175));
+  for (const [i, k, fase] of ARISTAS) {
+    const [x1, y1, z1] = P[i], [x2, y2, z2] = P[k];
+    const prof = (2 - (z1 + z2) / 2) / 3;
+    linea(x1, y1, x2, y2, CIAN, ent * .14 * prof * (0.6 + actividad), 1);
+    const f = (t * (0.4 + actividad * 1.4) + fase * 7) % 1;
+    if (fase < .35 + .4 * actividad) {
+      const x = x1 + (x2 - x1) * f, y = y1 + (y2 - y1) * f;
+      brillo(x, y, 6, CIAN2, ent * .9 * prof);
+    }
+  }
+  for (const [x, y, z] of P) {
+    const prof = (1 - z) / 2;
+    g.fillStyle = rgba(BLANCO, ent * (.25 + .6 * prof)); g.beginPath(); g.arc(x, y, 1.2 + 1.6 * prof, 0, Math.PI * 2); g.fill();
+  }
+  const pulso = 1 + .06 * Math.sin(t * 4) + .12 * actividad * Math.abs(Math.sin(t * 9));
+  brillo(CX, CY, 95 * pulso, "207,250,254", .8 * ent);
+  brillo(CX, CY, 45 * pulso, "255,255,255", .9 * ent);
+  texto("NÚCLEO", CX, CY + 210, { size: 14, color: CIAN2, a: ent * .8, align: "center", esp: 6, peso: 700 });
+
+  herr.filter((h) => h.z >= 0).forEach(dibujarHerr);
+
+  // Canales y servicios externos
+  const tgActivo = Math.max(vent(t, 1.9, 2.6, .3), vent(t, 14.4, 15.3, .3), vent(t, 17.4, 18.3, .3));
+  CANALES.forEach(([n, y, s], i) => nodo(IZQ, y, n, { a: ent * (i === 2 ? .55 : 1), sub: s, activo: i === 1 ? tgActivo : 0 }));
+  EXTERNOS.forEach(([n, y, s], i) => nodo(DER, y, n, {
+    a: ent, sub: s, activo: i === 0 ? vent(t, 10.7, 11.4, .3) : i === 1 ? vent(t, 9.1, 9.6, .25) : 0,
+  }));
+  texto("CANALES", IZQ, 320, { size: 13, a: ent * .7, align: "center", esp: 4 });
+  texto("SERVICIOS", DER, 320, { size: 13, a: ent * .7, align: "center", esp: 4 });
+
+  // Memoria vectorial (constelación)
+  MEMORIA.forEach(([a, b, f], i) => {
+    const x = MEM.x - 150 + a * 300, y = MEM.y - 40 + b * 80 + 6 * Math.sin(t * 1.3 + i);
+    const enc = memActiva * (f > .72 ? 1 : 0);
+    if (i > 0) { const [a2, b2] = MEMORIA[i - 1]; linea(x, y, MEM.x - 150 + a2 * 300, MEM.y - 40 + b2 * 80 + 6 * Math.sin(t * 1.3 + i - 1), VIOLETA, ent * (.12 + .3 * memActiva), 1); }
+    brillo(x, y, 10 + 14 * enc, VIOLETA, ent * (.5 + .5 * enc));
+  });
+  texto("MEMORIA VECTORIAL · 768 D", MEM.x, MEM.y + 62, { size: 13, color: VIOLETA, a: ent * .85, align: "center", esp: 3 });
+
+  // Reloj (pg_cron)
+  const relojAct = vent(t, 15.9, 16.8, .3);
+  g.save(); g.globalAlpha = ent;
+  g.strokeStyle = rgba(relojAct > .2 ? AMBAR : CIAN, .7); g.lineWidth = 2;
+  g.beginPath(); g.arc(RELOJ.x, RELOJ.y, 42, 0, Math.PI * 2); g.stroke();
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; linea(RELOJ.x + Math.cos(a) * 34, RELOJ.y + Math.sin(a) * 34, RELOJ.x + Math.cos(a) * 40, RELOJ.y + Math.sin(a) * 40, CIAN, .7, 2); }
+  const ag = (t % 3) / 3 * Math.PI * 2 - Math.PI / 2;
+  linea(RELOJ.x, RELOJ.y, RELOJ.x + Math.cos(ag) * 34, RELOJ.y + Math.sin(ag) * 34, relojAct > .2 ? AMBAR : CIAN2, .95, 2.5);
+  g.restore();
+  if (relojAct > 0) brillo(RELOJ.x, RELOJ.y, 90, AMBAR, .35 * relojAct * ent);
+  texto("RELOJ · pg_cron", RELOJ.x, RELOJ.y + 62, { size: 12, a: ent * .75, align: "center", esp: 2 });
+
+  // Paquetes de datos
+  for (const [a, b, de, a2, color, etiqueta] of PAQUETES) {
+    if (t < a - .05 || t > b + .9) continue;
+    const k = eio(lin(t, a, b));
+    const p1 = pos(de, t), p2 = pos(a2, t);
+    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2 - 40;
+    const x = (1 - k) ** 2 * p1.x + 2 * (1 - k) * k * mx + k * k * p2.x, y = (1 - k) ** 2 * p1.y + 2 * (1 - k) * k * my + k * k * p2.y;
+    const vis = ent * (t <= b ? 1 : 1 - lin(t, b, b + .3));
+    // estela
+    for (let s = 1; s <= 10; s++) {
+      const kk = cl(k - s * .025); const xx = (1 - kk) ** 2 * p1.x + 2 * (1 - kk) * kk * mx + kk * kk * p2.x, yy = (1 - kk) ** 2 * p1.y + 2 * (1 - kk) * kk * my + kk * kk * p2.y;
+      brillo(xx, yy, 10 - s * .6, color, vis * .35 * (1 - s / 11));
+    }
+    brillo(x, y, 26, color, vis * .8); brillo(x, y, 8, BLANCO, vis);
+    if (etiqueta) {
+      const ae = ent * vent(t, a + .1, b + .9, .25);
+      g.save(); g.globalAlpha = ae; g.font = `600 19px ${SANS}`;
+      const w = g.measureText(etiqueta).width + 28; const ex = cl(x, w / 2 + 20, W - w / 2 - 20), ey = y - 44;
+      g.fillStyle = rgba("2,8,23", .9); g.strokeStyle = rgba(color, .8); g.lineWidth = 1.5;
+      g.beginPath(); g.roundRect(ex - w / 2, ey - 19, w, 38, 19); g.fill(); g.stroke(); g.restore();
+      texto(etiqueta, ex, ey + 1, { size: 19, color: BLANCO, a: ae, font: SANS, align: "center", peso: 600 });
+    }
+  }
+
+  // Encabezado y leyenda de la escena
+  texto("J.A.R.V.I.S.", 48, 62, { size: 34, color: BLANCO, a: ent, font: SANS, peso: 200, esp: 12 });
+  texto("NÚCLEO COGNITIVO · ARQUITECTURA REAL", 50, 100, { size: 13, a: ent * .85, esp: 4 });
+  for (const [a, b, k, d] of CAPTIONS) {
+    const o = ent * vent(t, a, b, .35);
+    if (o <= 0) continue;
+    texto(k, CX, 190, { size: 15, color: AMBAR, a: o, align: "center", esp: 6, peso: 700 });
+    texto(d, CX, 226, { size: 30, color: BLANCO, a: o, font: SANS, align: "center", peso: 600 });
+  }
+
+  // Consola de funciones
+  g.save(); g.globalAlpha = ent * .92; g.fillStyle = rgba("2,8,23", .78); g.strokeStyle = rgba(CIAN, .3);
+  g.beginPath(); g.roundRect(28, 880, 440, 172, 12); g.fill(); g.stroke(); g.restore();
+  texto("CONSOLA", 46, 900, { size: 11, a: ent * .7, esp: 4 });
+  const visibles = LOG.filter(([ts]) => t >= ts).slice(-5);
+  visibles.forEach(([ts, s], i) => {
+    const n = Math.floor(cl((t - ts) * 50, 0, s.length));
+    texto(s.slice(0, n) + (n < s.length ? "▍" : ""), 46, 928 + i * 26, { size: 14, color: i === visibles.length - 1 ? CIAN2 : CIAN, a: ent * (.5 + .5 * (i + 1) / visibles.length) });
+  });
+
+  // Líneas de barrido (scanlines) y viñeta
+  g.save(); g.globalAlpha = .06; g.fillStyle = "#000";
+  for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2);
+  g.restore();
+  const v = g.createRadialGradient(CX, CY, 380, CX, CY, 820); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.7)");
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+  texto("JMM · GESTIONES & TECNOLOGÍA", W - 40, 1050, { size: 12, a: ent * .55, align: "right", esp: 3 });
+}
+window.render = render; window.DURACION = DUR;
+document.fonts.load('600 20px "Inter"').then(() => document.fonts.load('400 20px "JetBrains Mono"')).then(() => { window.listo = true; render(0); });
+</script></body></html>
