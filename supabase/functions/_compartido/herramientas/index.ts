@@ -23,6 +23,8 @@ import {
 import { anotarParaClaude, estadoProyecto, listarProyectos } from "./proyectos.ts";
 import { noticias } from "./noticias.ts";
 import { consultarLicencias } from "./licencias.ts";
+import { buscarDocumentos } from "./documentos.ts";
+import { ErrorDocumentos } from "../documentos.ts";
 import { ErrorGitHub } from "../github.ts";
 import { crearEvento, listarEventos } from "./agenda.ts";
 import { ErrorGoogle } from "../google.ts";
@@ -36,13 +38,13 @@ const REGISTRO: Herramienta[] = [
   crearRecordatorio, listarRecordatorios, cancelarRecordatorio,
   listarEventos, crearEvento,
   estadoProyecto, anotarParaClaude, noticias,
-  consultarLicencias,
+  consultarLicencias, buscarDocumentos,
 ];
 
 /** Herramientas cuyos parámetros son datos personales: en la auditoría va solo el tamaño. */
 const PARAMETROS_PRIVADOS = new Set([
   "guardar_memoria", "buscar_memorias", "crear_tarea", "completar_tarea", "crear_proyecto", "crear_recordatorio", "crear_evento",
-  "anotar_para_claude", "consultar_licencias",
+  "anotar_para_claude", "consultar_licencias", "buscar_en_documentos",
 ]);
 const POR_NOMBRE = new Map(REGISTRO.map((h) => [h.nombre, h]));
 
@@ -56,10 +58,10 @@ export function estadoDe(nombre: string): string {
 
 /** Mensaje de error apto para mostrar (los errores internos no se detallan). */
 function mensajeDeError(e: unknown): string {
-  if (e instanceof ErrorMemoria || e instanceof ErrorLLM || e instanceof ErrorValidacion || e instanceof ErrorGoogle || e instanceof ErrorGitHub) return e.message;
+  if (e instanceof ErrorMemoria || e instanceof ErrorLLM || e instanceof ErrorValidacion || e instanceof ErrorGoogle || e instanceof ErrorGitHub || e instanceof ErrorDocumentos) return e.message;
   const msg = (e as Error)?.message ?? "";
   // Los errores de herramientas propias (p. ej. clima) ya vienen redactados para el usuario
-  if (/^(no |el servicio|la ciudad|no tengo|fecha|esa )/i.test(msg)) return msg;
+  if (/^(no |el servicio|la ciudad|no tengo|fecha|esa |alcanzamos|se agotó)/i.test(msg)) return msg;
   console.error("Error en herramienta:", msg);
   return "tuve un problema interno con esa función";
 }

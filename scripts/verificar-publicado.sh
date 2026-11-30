@@ -16,7 +16,7 @@ FALLAS=0
 
 for tabla in dueno ajustes mensajes actividad seudonimos uso_contadores memorias perfil acciones_pendientes \
              proyectos tareas recordatorios eventos_avisos resumenes telegram_vinculos oauth_estados config_privada \
-             licencias_documentos licencias licencias_franjas licencias_vigentes; do
+             licencias_documentos licencias licencias_franjas licencias_vigentes documentos documentos_fragmentos; do
   cuerpo=$(curl -sS -w '\n%{http_code}' "$URL/rest/v1/$tabla?select=*&limit=1" -H "apikey: $CLAVE" -H "Authorization: Bearer $CLAVE")
   codigo=$(echo "$cuerpo" | tail -1)
   datos=$(echo "$cuerpo" | sed '$d')
@@ -62,7 +62,7 @@ codigo=$(curl -sS -o /dev/null -w '%{http_code}' "$URL/functions/v1/jarvis-googl
 if [[ "$codigo" == "400" || "$codigo" == "503" ]]; then echo "✓ jarvis-google rechaza un state inventado (HTTP $codigo)"; else echo "✗ jarvis-google respondió $codigo a un state inventado"; FALLAS=1; fi
 
 # Funciones del servidor que nadie de afuera puede ejecutar
-for rpc in leer_token_google tick_jarvis hay_trabajo_reloj configurar_reloj clave_datos guardar_cronograma borrar_cronograma; do
+for rpc in leer_token_google tick_jarvis hay_trabajo_reloj configurar_reloj clave_datos guardar_cronograma borrar_cronograma buscar_fragmentos; do
   codigo=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/$rpc" -H "apikey: $CLAVE" -H "Authorization: Bearer $CLAVE" -H "Content-Type: application/json" -d '{}')
   if [[ "$codigo" == "401" || "$codigo" == "403" || "$codigo" == "404" ]]; then echo "✓ $rpc no es ejecutable por anónimos (HTTP $codigo)"; else echo "✗ $rpc respondió $codigo a un anónimo"; FALLAS=1; fi
 done

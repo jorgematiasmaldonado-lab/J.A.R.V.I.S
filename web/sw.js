@@ -14,6 +14,7 @@ const ARCHIVOS = [
   "js/adjuntos.js",
   "js/documentos.js",
   "js/lector-cronograma.js",
+  "js/lector-documentos.js",
   "icons/icono.svg", "icons/icono-192.png", "icons/icono-512.png", "img/jmm.png",
 ];
 

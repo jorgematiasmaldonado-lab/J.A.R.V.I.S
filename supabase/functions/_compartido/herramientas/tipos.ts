@@ -81,7 +81,13 @@ export interface AdjuntoProyecto {
   publicacion: { estado: string; fecha: string; url: string | null } | null;
 }
 
-export type Adjunto = AdjuntoFuentes | AdjuntoProyecto;
+/** Fragmentos citados de los reglamentos y manuales del usuario. */
+export interface AdjuntoCitas {
+  tipo: "citas";
+  items: { documento: string; pagina: number; texto: string }[];
+}
+
+export type Adjunto = AdjuntoFuentes | AdjuntoProyecto | AdjuntoCitas;
 
 export interface Herramienta {
   nombre: string;

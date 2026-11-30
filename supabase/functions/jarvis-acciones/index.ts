@@ -17,6 +17,8 @@
 //   nombres_listar / nombre_crear / nombre_borrar   nombres protegidos (cifrados)
 //   licencias_cargar   { archivo, filas[] }  cronograma confirmado por el dueño
 //   licencias_documentos {} · licencias_ver { id } · licencias_borrar { id }
+//   documento_crear { titulo, tipo, archivo, paginas, total } · documento_fragmentos { id, fragmentos[] }
+//   documentos_listar {} · documento_borrar { id }      reglamentos y manuales (Fase 3B-2)
 // Misma seguridad que jarvis-chat: CORS, JWT, email, MFA (aal2), dueño,
 // límites y validación estricta. Todo queda en `actividad`.
 // =====================================================================
@@ -26,6 +28,10 @@ import { aleatorio, Calendario, ErrorGoogle, sha256Hex } from "../_compartido/go
 import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES } from "../_compartido/herramientas/tipos.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
 import { githubConfigurado, revisarToken } from "../_compartido/github.ts";
+import {
+  agregarFragmentos, borrarDocumento as borrarDocumentoLeido, crearDocumento, ErrorDocumentos, type Fragmento,
+  listarDocumentos as listarDocumentosLeidos, MAX_PAGINAS, TIPOS_DOCUMENTO, type TipoDocumento,
+} from "../_compartido/documentos.ts";
 import { borrarSeudonimo, cargarSeudonimos, ErrorSeudonimos, guardarSeudonimo } from "../_compartido/seudonimos.ts";
 import {
   borrarDocumento, ErrorLicencias, type FilaCronograma, guardarCronograma, listarDocumentos, verDocumento,
@@ -145,6 +151,40 @@ const ESQUEMAS: Record<string, Esquema> = {
   licencias_documentos: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   licencias_ver: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
   licencias_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
+  documento_crear: {
+    type: "object",
+    properties: {
+      accion: { type: "string" },
+      titulo: { type: "string", minLength: 2, maxLength: 120 },
+      tipo: { type: "string", enum: [...TIPOS_DOCUMENTO] },
+      archivo: { type: "string", minLength: 1, maxLength: 120 },
+      paginas: { type: "integer", minimum: 1, maximum: MAX_PAGINAS },
+      total: { type: "integer", minimum: 1, maximum: 3000 },
+    },
+    required: ["accion", "titulo", "tipo", "archivo", "paginas", "total"],
+  },
+  documento_fragmentos: {
+    type: "object",
+    properties: {
+      accion: { type: "string" },
+      id: { type: "integer", minimum: 1 },
+      fragmentos: {
+        type: "array", maxItems: 40,
+        items: {
+          type: "object",
+          properties: {
+            orden: { type: "integer", minimum: 0, maximum: 2999 },
+            pagina: { type: "integer", minimum: 1, maximum: MAX_PAGINAS },
+            texto: { type: "string", minLength: 1, maxLength: 2000 },
+          },
+          required: ["orden", "pagina", "texto"],
+        },
+      },
+    },
+    required: ["accion", "id", "fragmentos"],
+  },
+  documentos_listar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
+  documento_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
 };
 
 /** Fechas reales y en orden; guardia en mayúsculas; nombre sin datos prohibidos. */
@@ -202,7 +242,7 @@ async function atender(req: Request): Promise<Response> {
   let p: Record<string, unknown>;
   try {
     const crudo = await req.text();
-    const limite = crudo.includes('"licencias_cargar"') ? TAMANO_MAXIMO_CRONOGRAMA : TAMANO_MAXIMO;
+    const limite = crudo.includes('"licencias_cargar"') || crudo.includes('"documento_fragmentos"') ? TAMANO_MAXIMO_CRONOGRAMA : TAMANO_MAXIMO;
     if (crudo.length > limite) return respuestaJson(req, 413, { error: "mensaje_demasiado_grande" });
     const json = JSON.parse(crudo);
     const esquema = ESQUEMAS[json?.accion];
@@ -353,6 +393,46 @@ async function atender(req: Request): Promise<Response> {
         await registrarActividad(userId, { tipo: "documento", herramienta: "licencias_borrar", canal: "web", ok });
         return respuestaJson(req, ok ? 200 : 404, ok ? { ok } : { error: "no_existe" });
       }
+      case "documento_crear": {
+        if (!crearEmbeddings()) return respuestaJson(req, 503, { error: "configuracion_incompleta", mensaje: "faltan los embeddings (GEMINI_API_KEY)" });
+        const titulo = (p.titulo as string).trim();
+        const m = motivoProhibido(titulo);
+        if (m) return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: `no guardo ese título por seguridad: ${m}` });
+        const r = await crearDocumento(userId, {
+          titulo, tipo: p.tipo as TipoDocumento, archivo: (p.archivo as string).replace(/[^\p{L}\p{N} ._()-]/gu, "_"),
+          paginas: p.paginas as number, total: p.total as number,
+        });
+        await registrarActividad(userId, { tipo: "documento", herramienta: "documento_crear", canal: "web", parametros: { tipo: p.tipo, paginas: p.paginas, fragmentos: p.total } });
+        return respuestaJson(req, 200, r);
+      }
+      case "documento_fragmentos": {
+        const emb = crearEmbeddings();
+        if (!emb) return respuestaJson(req, 503, { error: "configuracion_incompleta" });
+        try {
+          const r = await agregarFragmentos({
+            userId, emb, seud: new Seudonimizador(await cargarSeudonimos(userId)),
+            contarEmb: async (n) => {
+              const c = await consumirCupo(userId, "emb", 60, config.limiteEmbDia, zona, n);
+              if (!c.permitido) throw new ErrorDocumentos("se alcanzó el cupo de vectores por ahora; la carga sigue desde donde quedó");
+            },
+          }, p.id as number, p.fragmentos as Fragmento[]);
+          if (r.estado === "listo") await registrarActividad(userId, { tipo: "documento", herramienta: "documento_listo", canal: "web", parametros: { fragmentos: r.total } });
+          return respuestaJson(req, 200, r);
+        } catch (e) {
+          // Sin cupo (el nuestro o el de Google): la app ofrece seguir más tarde
+          if ((e instanceof ErrorDocumentos && e.message.startsWith("se alcanzó")) || (e instanceof ErrorLLM && e.estado === 429)) {
+            return respuestaJson(req, 429, { error: "cupo", mensaje: e.message });
+          }
+          throw e;
+        }
+      }
+      case "documentos_listar":
+        return respuestaJson(req, 200, { documentos: await listarDocumentosLeidos(userId) });
+      case "documento_borrar": {
+        const ok = await borrarDocumentoLeido(userId, p.id as number);
+        await registrarActividad(userId, { tipo: "documento", herramienta: "documento_borrar", canal: "web", ok });
+        return respuestaJson(req, ok ? 200 : 404, ok ? { ok } : { error: "no_existe" });
+      }
       case "resumen_ahora": {
         const aj = await leerAjustes(userId);
         const texto = await generarResumen(userId, aj, { enviarTelegram: !!aj.telegram_chat_id });
@@ -363,7 +443,7 @@ async function atender(req: Request): Promise<Response> {
     if (e instanceof ErrorSeudonimos) {
       return respuestaJson(req, e.codigo === "configuracion" ? 503 : 422, { error: e.codigo === "configuracion" ? "configuracion_incompleta" : "no_se_pudo", mensaje: e.message });
     }
-    if (e instanceof ErrorLicencias) return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: e.message });
+    if (e instanceof ErrorLicencias || e instanceof ErrorDocumentos) return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: e.message });
     if (e instanceof ErrorMemoria || e instanceof ErrorConfirmacion || e instanceof ErrorLLM || e instanceof ErrorGoogle || e instanceof ErrorTelegram) {
       return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: e.message });
     }

@@ -318,6 +318,30 @@
         <div id="docVersiones" class="space-y-2"></div>
       </div>
       <div id="docVer" class="space-y-2" hidden></div>
+
+      <div class="space-y-2 pt-4 border-t border-cyan-950">
+        <h2 class="text-sm tracking-[.3em] text-cyan-300">REGLAMENTOS Y MANUALES</h2>
+        <p class="text-xs text-cyan-600">Cargue un PDF y pregúntele a Jarvis qué dice: responde citando el documento y la página. El PDF se lee en este dispositivo; se guarda el texto cifrado. No cargue documentos con datos de salud.</p>
+        <form id="formManual" class="space-y-2">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="manTitulo" maxlength="120" placeholder="Título (si lo deja vacío, uso el nombre del archivo)" autocomplete="off"
+                   class="flex-1 min-w-0 bg-slate-950 border border-cyan-800 rounded px-2 py-2 text-sm text-cyan-100 outline-none focus:border-cyan-400">
+            <select id="manTipo" class="bg-slate-950 border border-cyan-800 rounded px-2 py-2 text-xs" aria-label="Tipo de documento">
+              <option value="reglamento">Reglamento</option><option value="manual">Manual</option>
+              <option value="protocolo">Protocolo</option><option value="otro">Otro</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-2 bg-cyan-600 text-slate-950 font-bold rounded px-3 py-2 text-xs cursor-pointer">
+            📚 Elegir PDF y cargar
+            <input id="manArchivo" type="file" accept="application/pdf,.pdf" class="sr-only">
+          </label>
+        </form>
+        <div id="manProgreso" class="space-y-1" hidden>
+          <div class="h-1.5 bg-slate-800 rounded overflow-hidden"><div id="manBarra" class="h-full bg-gradient-to-r from-cyan-500 to-amber-300" style="width:0%"></div></div>
+        </div>
+        <p id="manMsg" class="text-xs min-h-4" role="status" aria-live="polite"></p>
+        <div id="manLista" class="space-y-2"></div>
+      </div>
     </div>
   </section>
 

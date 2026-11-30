@@ -12,6 +12,7 @@
 
 import * as api from "./api.js";
 import { chequeos, leerCronograma } from "./lector-cronograma.js";
+import { leerDocumento } from "./lector-documentos.js";
 import { $, el } from "./ui.js";
 
 const GUARDIAS = ["A", "B", "C", "D", "E"];
@@ -214,6 +215,7 @@ function mostrarCambios(cambios) {
 // Versiones guardadas
 // ---------------------------------------------------------------------
 export async function cargarDocumentos() {
+  cargarManuales();
   const cont = $("docVersiones");
   try {
     const docs = await api.documentosLicencias();
@@ -279,5 +281,131 @@ async function verVersion(d) {
     c.append(tabla);
   } catch (e) {
     c.replaceChildren(el("p", "text-xs text-red-300", e.message));
+  }
+}
+
+// =====================================================================
+// Reglamentos y manuales (Fase 3B-2)
+// El PDF se lee acá; al servidor van los fragmentos de texto por tandas.
+// Si se corta el cupo de vectores, la carga se retoma donde quedó.
+// =====================================================================
+const TANDA = 30;
+const TIPO = { reglamento: "Reglamento", manual: "Manual", protocolo: "Protocolo", otro: "Documento" };
+let pausado = null;      // { id, fragmentos } de una carga cortada por cupo (en esta sesión)
+let continuarId = null;  // documento a completar con el PDF que se elija
+
+function avisoManual(texto, error = false) {
+  const m = $("manMsg");
+  m.textContent = texto;
+  m.className = "text-xs min-h-4 " + (error ? "text-red-300" : "text-cyan-400");
+}
+
+function progreso(listos, total) {
+  $("manProgreso").hidden = false;
+  $("manBarra").style.width = `${Math.round((listos / Math.max(1, total)) * 100)}%`;
+}
+
+async function subir(id, fragmentos, titulo) {
+  for (let i = 0; i < fragmentos.length; i += TANDA) {
+    let r;
+    try {
+      r = await api.enviarFragmentos(id, fragmentos.slice(i, i + TANDA));
+    } catch (e) {
+      if (e.codigo === "cupo") {
+        pausado = { id, fragmentos, titulo };
+        avisoManual(`Pausado: ${e.message}. Toque "Continuar" más tarde (si cierra la app, vuelva a elegir el mismo PDF).`, true);
+        await cargarManuales();
+        return;
+      }
+      throw e;
+    }
+    progreso(r.listos, r.total);
+    avisoManual(`Cargando "${titulo}"… ${r.listos} de ${r.total} fragmentos`);
+    if (r.estado === "listo") {
+      pausado = null;
+      avisoManual(`Listo: "${titulo}" (${r.total} fragmentos).${r.reemplazado ? ` Reemplazó a la versión anterior de "${r.reemplazado}".` : ""} Ya puede preguntarle a Jarvis qué dice.`);
+      $("manProgreso").hidden = true;
+      await cargarManuales();
+      return;
+    }
+  }
+  await cargarManuales();
+}
+
+$("manArchivo").onchange = async (e) => {
+  const archivo = e.target.files?.[0];
+  e.target.value = "";
+  if (!archivo) return;
+  const seguir = continuarId;
+  continuarId = null;
+  try {
+    avisoManual("Leyendo el PDF en este dispositivo…");
+    const { paginas, fragmentos } = await leerDocumento(archivo, (n, t) => { progreso(n, t); avisoManual(`Leyendo página ${n} de ${t}…`); });
+    if (seguir) {
+      const doc = (await api.listarDocumentos()).find((d) => d.id === seguir);
+      if (!doc) throw new Error("ese documento ya no existe");
+      if (doc.fragmentos_total !== fragmentos.length) throw new Error("no es el mismo PDF que se estaba cargando");
+      await subir(seguir, fragmentos, doc.titulo);
+      return;
+    }
+    const titulo = ($("manTitulo").value.trim() || archivo.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ")).slice(0, 120);
+    const r = await api.crearDocumento({ titulo, tipo: $("manTipo").value, archivo: archivo.name.slice(0, 120), paginas, total: fragmentos.length });
+    if (r.reemplaza) avisoManual(`Hay un documento con ese título: se reemplaza al terminar la carga.`);
+    $("manTitulo").value = "";
+    await subir(r.id, fragmentos, titulo);
+  } catch (err) {
+    $("manProgreso").hidden = true;
+    avisoManual(`No pude cargarlo: ${err.message}.`, true);
+    await cargarManuales();
+  }
+};
+
+async function cargarManuales() {
+  const cont = $("manLista");
+  try {
+    const docs = await api.listarDocumentos();
+    cont.replaceChildren();
+    if (!docs.length) {
+      cont.append(el("p", "text-xs text-cyan-700", "Todavía no hay reglamentos ni manuales cargados."));
+      return;
+    }
+    for (const d of docs) {
+      const cargando = d.estado === "cargando";
+      const fila = el("div", `flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border ${cargando ? "border-amber-500/60" : "border-cyan-900"} rounded-lg px-3 py-2`);
+      const info = el("div", "min-w-0");
+      info.append(
+        el("p", "text-sm text-cyan-100 break-words", `${TIPO[d.tipo] ?? "Documento"} · ${d.titulo}`),
+        el("p", "text-[11px] " + (cargando ? "text-amber-300" : "text-cyan-600"),
+          cargando ? `Carga incompleta: ${d.fragmentos_listos} de ${d.fragmentos_total} fragmentos` : `${d.paginas} página(s) · ${d.fragmentos_total} fragmentos · ${new Date(d.creado).toLocaleDateString("es-AR")}`),
+      );
+      const botones = el("div", "flex gap-2");
+      if (cargando) {
+        const seguir = el("button", BOTON, "Continuar");
+        seguir.type = "button";
+        seguir.onclick = async () => {
+          if (pausado?.id === d.id) {
+            seguir.disabled = true;
+            try { await subir(d.id, pausado.fragmentos, d.titulo); } catch (e) { avisoManual(`No pude seguir: ${e.message}.`, true); seguir.disabled = false; }
+          } else {
+            continuarId = d.id;
+            avisoManual(`Elija el mismo PDF de "${d.titulo}" para terminar la carga.`);
+            $("manArchivo").click();
+          }
+        };
+        botones.append(seguir);
+      }
+      const borrar = el("button", BOTON_ROJO, "Borrar");
+      borrar.type = "button";
+      borrar.onclick = async () => {
+        if (!confirm(`¿Borrar "${d.titulo}"? Jarvis ya no podrá citarlo.`)) return;
+        borrar.disabled = true;
+        try { await api.borrarDocumento(d.id); if (pausado?.id === d.id) pausado = null; await cargarManuales(); } catch (e) { alert(e.message); borrar.disabled = false; }
+      };
+      botones.append(borrar);
+      fila.append(info, botones);
+      cont.append(fila);
+    }
+  } catch (e) {
+    cont.replaceChildren(el("p", "text-xs text-red-300", `No pude leer los documentos: ${e.message}`));
   }
 }

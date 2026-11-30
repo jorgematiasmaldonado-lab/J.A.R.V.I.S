@@ -141,6 +141,7 @@ function textoAdjuntos(adjuntos: Adjunto[]): string {
   for (const a of adjuntos) {
     if (a.tipo === "fuentes") for (const f of a.items.slice(0, 6)) l.push(`• ${f.medio}: ${f.url}`);
     else if (a.tipo === "proyecto") l.push(`• ${a.repo}: ${a.url}`);
+    else if (a.tipo === "citas") for (const c of a.items.slice(0, 5)) l.push(`• ${c.documento}, página ${c.pagina}`);
   }
   return l.length ? `\n\nFuentes:\n${[...new Set(l)].join("\n")}` : "";
 }

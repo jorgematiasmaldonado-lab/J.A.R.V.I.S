@@ -215,6 +215,12 @@ export const documentosLicencias = async () => (await llamarAcciones({ accion: "
 export const verLicencias = async (id) => (await llamarAcciones({ accion: "licencias_ver", id })).personas ?? [];
 export const borrarLicencias = (id) => llamarAcciones({ accion: "licencias_borrar", id });
 
+// Reglamentos y manuales (Fase 3B-2): fragmentos de texto, nunca el PDF
+export const crearDocumento = (d) => llamarAcciones({ accion: "documento_crear", ...d });
+export const enviarFragmentos = (id, fragmentos) => llamarAcciones({ accion: "documento_fragmentos", id, fragmentos });
+export const listarDocumentos = async () => (await llamarAcciones({ accion: "documentos_listar" })).documentos ?? [];
+export const borrarDocumento = (id) => llamarAcciones({ accion: "documento_borrar", id });
+
 export async function listarActividad(cantidad = 60) {
   const { data, error } = await sb.from("actividad")
     .select("id, tipo, herramienta, ok, canal, creado, parametros, resultado").order("id", { ascending: false }).limit(cantidad);

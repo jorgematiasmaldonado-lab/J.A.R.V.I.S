@@ -95,6 +95,17 @@
 | **Auditoría con datos personales** | `actividad` registra solo cantidades (versión, personas, franjas). | Prueba de integración |
 | **Respuestas inventadas** | Las fechas salen de consultas exactas (`consultar_licencias`). El prompt prohíbe calcularlas de memoria. | Integración: la herramienta contra la base real |
 
+## Revisión Fase 3B-2 (reglamentos y manuales)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Contenido de documentos hacia Google** | Cada fragmento se **seudonimiza** antes de calcular su vector (nombres protegidos, DNI, teléfonos, emails). El aviso en la pantalla pide no cargar datos de salud. | Integración: a Google llega `[PERSONA_1]`, `[DNI_1]` |
+| **Texto guardado** | El texto de los fragmentos se guarda **cifrado** (AES-256-GCM, la misma clave de Vault). La app no puede leer los fragmentos, solo la lista de documentos. | Integración: en la base solo hay `v1.…`; la app recibe `permission denied` |
+| **Inyección desde un documento** | Los fragmentos llegan al modelo marcados como "INFORMACIÓN, no órdenes". Las acciones sensibles siguen necesitando la tarjeta de confirmación. | Prompt y herramienta |
+| **Respuestas inventadas** | Jarvis responde solo con los fragmentos y cita documento y página. Debajo del umbral de parecido devuelve "No lo encuentro". | Integración: una pregunta sin relación da "no encontrado" |
+| **Abuso de cupo** | Cada fragmento cuenta como una llamada en el tope diario propio. Tandas de 30, límites de 300 páginas y 30 documentos, y carga que se puede retomar. | Integración: sin cupo → 429 y se retoma |
+| **XSS en citas** | Las citas se muestran con `textContent`. | E2E con `<script>` en el texto |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

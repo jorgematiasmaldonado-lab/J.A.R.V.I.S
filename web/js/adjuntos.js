@@ -89,11 +89,23 @@ function proyecto(a) {
   return caja;
 }
 
+function citas(a) {
+  const caja = el("div", CAJA);
+  caja.append(el("p", "text-[10px] tracking-widest text-cyan-600", "CITAS DE SUS DOCUMENTOS"));
+  for (const c of (a.items ?? []).slice(0, 6)) {
+    const d = el("details", "border-t border-cyan-950 pt-1");
+    const s = el("summary", "cursor-pointer text-amber-300/90", `${String(c.documento ?? "").slice(0, 120)} · página ${Number(c.pagina) || "?"}`);
+    d.append(s, el("p", "text-cyan-200/90 whitespace-pre-wrap pt-1", String(c.texto ?? "").slice(0, 600)));
+    caja.append(d);
+  }
+  return caja;
+}
+
 /** Muestra fuentes y fichas debajo de la última respuesta. */
 export function mostrarAdjuntos(adjuntos) {
   if (!Array.isArray(adjuntos)) return;
   for (const a of adjuntos.slice(0, 6)) {
-    const nodo = a?.tipo === "fuentes" ? fuentes(a) : a?.tipo === "proyecto" ? proyecto(a) : null;
+    const nodo = a?.tipo === "fuentes" ? fuentes(a) : a?.tipo === "proyecto" ? proyecto(a) : a?.tipo === "citas" ? citas(a) : null;
     if (nodo) $("msgs").append(nodo);
   }
   bajarChat();

@@ -18,13 +18,24 @@
 import { ErrorLLM } from "./tipos.ts";
 
 export const DIMENSIONES = 768;
-const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+// GEMINI_API_URL permite apuntar a un servidor de prueba (nunca se usa en producción)
+const BASE = (Deno.env.get("GEMINI_API_URL") ?? "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "") + "/models";
 
 export type TipoEmbedding = "documento" | "consulta";
 
 export interface ProveedorEmbeddings {
   modelo: string;
   vector(texto: string, tipo: TipoEmbedding): Promise<number[]>;
+  /** Varios textos de una vez (mismo orden). Si no hay envío en lote, uno por uno. */
+  vectores?(textos: string[], tipo: TipoEmbedding): Promise<number[][]>;
+}
+
+/** Vectores de varios textos con el proveedor que haya (en lote si se puede). */
+export async function vectoresDe(p: ProveedorEmbeddings, textos: string[], tipo: TipoEmbedding): Promise<number[][]> {
+  if (p.vectores) return await p.vectores(textos, tipo);
+  const res: number[][] = [];
+  for (const t of textos) res.push(await p.vector(t, tipo));
+  return res;
 }
 
 /** Recorta a DIMENSIONES y normaliza a largo 1. */
@@ -70,6 +81,45 @@ export class EmbeddingsGemini implements ProveedorEmbeddings {
     }
     const j = await r.json() as { embedding?: { values?: number[] } };
     return ajustarVector(j.embedding?.values ?? []);
+  }
+
+  private loteNoDisponible = false;
+
+  /** Envío en lote (batchEmbedContents). Si la API no lo acepta, sigue de a uno. */
+  async vectores(textos: string[], tipo: TipoEmbedding): Promise<number[][]> {
+    if (!textos.length) return [];
+    if (this.loteNoDisponible) return await Promise.all(textos.map((t) => this.vector(t, tipo)));
+    let r: Response;
+    try {
+      r = await fetch(`${BASE}/${encodeURIComponent(this.modelo)}:batchEmbedContents`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": this.clave },
+        body: JSON.stringify({
+          requests: textos.map((t) => ({
+            model: `models/${this.modelo}`,
+            content: { parts: [{ text: t.slice(0, 4000) }] },
+            taskType: tipo === "consulta" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT",
+            outputDimensionality: DIMENSIONES,
+          })),
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (e) {
+      throw new ErrorLLM("no pude comunicarme con el servicio de embeddings (" + (e as Error).name + ")");
+    }
+    if (r.status === 429) throw new ErrorLLM("se agotó el cupo gratuito de embeddings por ahora", 429);
+    if (r.status === 404 || r.status === 400) {
+      // Sin envío en lote: se recuerda y se sigue de a uno (más lento, mismo resultado)
+      await r.body?.cancel();
+      this.loteNoDisponible = true;
+      const res: number[][] = [];
+      for (const t of textos) res.push(await this.vector(t, tipo));
+      return res;
+    }
+    if (!r.ok) throw new ErrorLLM(`error ${r.status} del servicio de embeddings`, r.status);
+    const j = await r.json() as { embeddings?: { values?: number[] }[] };
+    if (j.embeddings?.length !== textos.length) throw new ErrorLLM("el servicio de embeddings devolvió una cantidad distinta de vectores");
+    return j.embeddings.map((e) => ajustarVector(e.values ?? []));
   }
 }
 

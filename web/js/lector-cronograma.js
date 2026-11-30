@@ -140,14 +140,17 @@ export function chequeos(f) {
   return out;
 }
 
-/** Lee el PDF (en el navegador) y devuelve { filas, paginas }. */
-export async function leerCronograma(archivo) {
+/**
+ * Abre un PDF en el navegador de forma segura y devuelve la "tarea" de pdf.js
+ * (hay que llamar a tarea.destroy() al terminar).
+ */
+export async function abrirPdf(archivo) {
   if (archivo.size > MAX_BYTES) throw new Error("el PDF es demasiado grande (máximo 15 MB)");
   const cabecera = new Uint8Array(await archivo.slice(0, 5).arrayBuffer());
   if (String.fromCharCode(...cabecera) !== "%PDF-") throw new Error("el archivo no es un PDF");
   const pdfjs = await import(PDFJS);
   pdfjs.GlobalWorkerOptions.workerSrc = new URL(PDFJS_WORKER, import.meta.url).href;
-  const tarea = pdfjs.getDocument({
+  return pdfjs.getDocument({
     data: new Uint8Array(await archivo.arrayBuffer()),
     isEvalSupported: false, // nunca ejecutar código armado desde el PDF
     enableXfa: false,
@@ -155,6 +158,11 @@ export async function leerCronograma(archivo) {
     useSystemFonts: false,
     stopAtErrors: false,
   });
+}
+
+/** Lee el PDF (en el navegador) y devuelve { filas, paginas }. */
+export async function leerCronograma(archivo) {
+  const tarea = await abrirPdf(archivo);
   try {
     const pdf = await tarea.promise;
     if (pdf.numPages > MAX_PAGINAS) throw new Error(`el PDF tiene ${pdf.numPages} páginas (máximo ${MAX_PAGINAS})`);

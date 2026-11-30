@@ -52,7 +52,8 @@ web/                         lo que se publica en GitHub Pages
   js/cerebro.js              pantalla Cerebro: visualización en vivo (canvas, solo lectura)
   js/adjuntos.js             fuentes de noticias y ficha de proyecto debajo de la respuesta
   js/lector-cronograma.js    lee el PDF del cronograma en el navegador (pdf.js)
-  js/documentos.js           pantalla DOCS: vista previa editable, versiones
+  js/documentos.js           pantalla DOCS: cronograma (vista previa, versiones) y reglamentos/manuales
+  js/lector-documentos.js    PDF → texto por página → fragmentos (en el navegador)
   vendor/pdfjs-6.5.438/      pdf.js alojado (verificado contra el paquete oficial)
   manifest.webmanifest · sw.js · icons/ · img/
 supabase/
@@ -325,6 +326,24 @@ Preguntas que Jarvis responde **con consultas exactas a la base**:
 
 Si el PDF es una foto o un escaneo (no tiene texto), Jarvis lo avisa: hay que exportarlo desde el archivo original. Leer escaneos queda para más adelante.
 
+### Reglamentos y manuales (Fase 3B-2)
+
+En **DOCS → Reglamentos y manuales**:
+1. Elija un PDF, opcionalmente con título y tipo (reglamento, manual, protocolo u otro).
+2. El texto se extrae **en el dispositivo** y se divide en fragmentos, sin mezclar páginas.
+3. El servidor calcula el vector de significado de cada fragmento, con el texto **ya seudonimizado**, en tandas de 30. Guarda el texto **cifrado**.
+
+Después pregunte, por ejemplo: *"¿Qué dice el reglamento sobre los cambios de guardia?"*.
+- Jarvis responde **citando documento y página**, y debajo aparecen los fragmentos citados.
+- Si no lo encuentra, lo dice; no inventa.
+
+Detalles de la carga:
+- **Mismo título:** la carga nueva reemplaza a la anterior cuando termina. Mientras tanto, la anterior sigue disponible.
+- **Sin cupo de vectores:** el documento queda como *carga incompleta* y **Continuar** sigue desde donde quedó. Si cerró la app, vuelva a elegir el mismo PDF.
+- **Límites:** 300 páginas por documento y 30 documentos.
+- Un manual de 100 páginas son unos 200 fragmentos, que cuentan para `LIMITE_EMB_POR_DIA` (800 por defecto).
+- No cargue documentos con datos de salud: los vectores se calculan con la capa gratuita de Gemini.
+
 ### Cifrado de los nombres
 - La clave se genera sola en **Supabase Vault** con la migración de esta fase. No hay que cargar nada.
 - Solo el servidor puede leerla; nunca llega al navegador.
@@ -385,7 +404,7 @@ Si el PDF es una foto o un escaneo (no tiene texto), Jarvis lo avisa: hay que ex
 - [ ] `verificar_seguridad.sql` → todo OK.
 - [ ] En Supabase → *Table Editor → actividad* aparecen los chats y herramientas, sin el texto de los mensajes.
 
-## Costos (Fases 0 a 3B)
+## Costos (Fases 0 a 3B-2)
 
 | Servicio | Plan | Costo |
 |---|---|---|
@@ -401,6 +420,7 @@ Si el PDF es una foto o un escaneo (no tiene texto), Jarvis lo avisa: hay que ex
 | GitHub API (estado de proyectos) | Gratis, token de solo lectura | USD 0 · hasta 5.000 consultas por hora |
 | Noticias por RSS (medios y Google Noticias) | Gratis, sin clave | USD 0 |
 | pdf.js y cronograma de licencias | Alojado en la web; datos en Supabase | USD 0 · el PDF no se guarda, solo las filas confirmadas |
+| Reglamentos y manuales | Vectores con la capa gratuita de Gemini; texto cifrado en Supabase | USD 0 · cada fragmento cuenta para el tope diario de embeddings |
 | **Total** | | **USD 0 / mes** |
 
 Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GEMINI_CAPA=paga` en los secrets. Nada más cambia.
