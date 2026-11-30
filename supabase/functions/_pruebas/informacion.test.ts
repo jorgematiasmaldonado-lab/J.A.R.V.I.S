@@ -221,3 +221,8 @@ Deno.test("la plantilla docs/plantillas/ESTADO.md se lee completa", async () => 
   assertEquals(f.proximos, ["Lo siguiente que conviene hacer."]);
   assert(f.descripcion?.startsWith("Qué hace la aplicación"));
 });
+
+Deno.test("ESTADO.md: la fase no se corta en versiones con punto (v0.34, 2.5)", () => {
+  assertEquals(leerFicha("## Avance\n**75 %** · **Fase 9 — Versión 0.34: modo demo.**\n").fase, "Fase 9 — Versión 0.34: modo demo");
+  assertEquals(leerFicha("## Avance\n**50 %** · **Fase 2.5 — Cerebro: lista.** Próxima: Fase 3.\n").fase, "Fase 2.5 — Cerebro: lista");
+});

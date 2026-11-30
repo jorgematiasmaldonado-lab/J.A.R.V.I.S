@@ -74,7 +74,8 @@ export function leerFicha(md: string): FichaEstado {
   if (pct) avance = Math.min(100, Number(pct[1]));
 
   let fase: string | null = null;
-  const f = /(fase\s+[\w.]+[^.·\n]*)/i.exec(textoAvance) ?? /(?:^|\n)\s*\**fase actual\**\s*:?\s*\**([^\n]+)/i.exec(md);
+  // El nombre termina en "·", en un salto de línea o en un punto seguido de espacio ("v0.34" no corta)
+  const f = /(fase\s+[\w.]+(?:[^·\n.]|\.(?=\S))*)/i.exec(textoAvance) ?? /(?:^|\n)\s*\**fase actual\**\s*:?\s*\**([^\n]+)/i.exec(md);
   if (f) fase = sinMarkdown(f[1]).replace(/[.·]\s*$/, "").slice(0, 120);
 
   let actualizado: string | null = null;
