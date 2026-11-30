@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**65 %** · **Fase 3B — Cronograma de licencias: desplegada**. Próxima: Fase 3C.
+**67 %** · **Fase 3B — Cronograma de licencias: desplegada y funcionando con el cronograma real**. Próxima: Fase 3C.
 
 ## Último trabajo hecho
 - Pantalla DOCS: el PDF del cronograma se lee en el celular, sin subirlo y sin pasar por Gemini.
@@ -22,7 +22,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
-- [ ] Cargar el cronograma real en DOCS y revisar la vista previa.
+- [x] Cargar el cronograma real en DOCS y revisar la vista previa.
 - [ ] Configurar el mínimo de personal por guardia en Ajustes.
 - [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
 - [ ] Actualizar pdf.js en Gestión de Personal ETAC: la versión 3.11.174 tiene una falla de seguridad conocida.
