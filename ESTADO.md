@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**65 %** · **Fase 3B — Cronograma de licencias: terminada y probada** (falta desplegarla). Próxima: Fase 3C.
+**65 %** · **Fase 3B — Cronograma de licencias: desplegada**. Próxima: Fase 3C.
 
 ## Último trabajo hecho
 - Pantalla DOCS: el PDF del cronograma se lee en el celular, sin subirlo y sin pasar por Gemini.
@@ -21,7 +21,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - ESTADO.md y CLAUDE.md en siete repositorios.
 
 ## Pendientes
-- [ ] Aprobar el despliegue de la Fase 3B.
+- [x] Aprobar el despliegue de la Fase 3B.
 - [ ] Cargar el cronograma real en DOCS y revisar la vista previa.
 - [ ] Configurar el mínimo de personal por guardia en Ajustes.
 - [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
