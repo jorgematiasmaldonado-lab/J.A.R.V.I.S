@@ -50,6 +50,7 @@ web/                         lo que se publica en GitHub Pages
   js/paneles.js              pantallas Memoria (perfil, recuerdos, nombres) y Actividad
   js/organizacion.js         pantalla Hoy, conexiones (Google, Telegram) y avisos en la app
   js/cerebro.js              pantalla Cerebro: visualización en vivo (canvas, solo lectura)
+  js/adjuntos.js             fuentes de noticias y ficha de proyecto debajo de la respuesta
   manifest.webmanifest · sw.js · icons/ · img/
 supabase/
   migrations/                esquema, RLS y funciones SQL
@@ -59,11 +60,13 @@ supabase/
   functions/jarvis-telegram/ webhook del bot (solo atiende al dueño)
   functions/jarvis-google/   conectar Google Calendar (OAuth con PKCE)
   functions/_compartido/     seguridad, agente, seudonimización, LLM, embeddings,
-                             memoria, confirmaciones, herramientas
+                             memoria, confirmaciones, herramientas, GitHub (solo lectura),
+                             noticias por RSS (fuentes-noticias.json) y lectura de ESTADO.md
   functions/_pruebas/        pruebas automáticas (deno test)
   tests/verificar_seguridad.sql
-scripts/                     buscar-secretos, configurar-web, verificar-publicado
-.github/workflows/           pages (web), supabase (backend), secretos
+docs/plantillas/              ESTADO.md y bloque de CLAUDE.md para sus otros repositorios
+scripts/                     buscar-secretos, configurar-web, verificar-publicado, revisar-noticias
+.github/workflows/           pages (web), supabase (backend), secretos, noticias (revisa las fuentes)
 ```
 
 ---
@@ -252,6 +255,51 @@ Pestaña **CEREBRO** (o **mantener apretado el reactor** para abrirlo en pantall
 
 **Privacidad:** la pantalla nunca muestra el texto de los mensajes ni nombres de personas: solo nombres de funciones, cantidades y tiempos. No escribe nada en la base. Se pausa sola cuando no está a la vista.
 
+## Información (Fase 3A): proyectos y noticias
+
+- **"¿Cómo va ETAC?"**: Jarvis lee el repositorio en GitHub y responde con un informe hablado de 30 a 60 segundos. Lee el `ESTADO.md`, el README, los últimos commits, los issues abiertos y la última publicación en Pages. En pantalla aparece la **ficha completa**, con barra de avance, pendientes, problemas, próximos pasos y últimos cambios.
+- **"¿En qué proyectos estoy?"**: lista los proyectos ordenados por actividad reciente, con avance y fase.
+- **"Decile a Claude que agregue…"**: Jarvis no programa. Lo deja como tarea *Claude Code: …* para la próxima sesión.
+- **Noticias**: "¿qué pasó hoy en Córdoba?", "¿novedades de IA?", "noticias del dólar".
+  - Los titulares salen de **medios reales por RSS**, gratis y sin clave.
+  - Las fuentes se muestran con enlace; en voz, solo el nombre del medio.
+  - Una búsqueda con un nombre protegido, teléfono, email o documento **no sale a internet**.
+- **Resumen matutino**: suma 3 a 5 titulares de los temas elegidos en *Ajustes → Noticias*.
+- **Privacidad:** lo que Jarvis lee de un repositorio llega al modelo ya seudonimizado. Si un `ESTADO.md` nombra clientes o personas, agréguelos en *Memoria → Nombres protegidos*.
+
+### Plantilla de ESTADO.md para sus otros repositorios
+
+Para que Jarvis informe bien un proyecto, el repositorio necesita un `ESTADO.md` actualizado:
+1. Copiar [`docs/plantillas/ESTADO.md`](docs/plantillas/ESTADO.md) a la raíz del repositorio y completarlo.
+2. Pegar el bloque de [`docs/plantillas/bloque-CLAUDE.md`](docs/plantillas/bloque-CLAUDE.md) al final del `CLAUDE.md` de ese repositorio. Así Claude Code lo actualiza al terminar cada sesión.
+
+Sin `ESTADO.md`, Jarvis informa igual con los commits, issues y publicación, y sugiere agregarlo.
+
+### Configurar GitHub (10 minutos)
+
+Un token **fine-grained** de **solo lectura**. Vive solo en Supabase, nunca en el teléfono ni en el repositorio.
+
+1. GitHub → foto de perfil → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. **Token name:** `jarvis-lectura`. **Expiration:** 1 año (*Custom*; Jarvis avisa un mes antes de que venza).
+3. **Repository access:** *All repositories*, o *Only select repositories* con los proyectos que Jarvis debe ver.
+4. **Permissions → Repository permissions**, todos en **Read-only**:
+   - **Contents**: leer `ESTADO.md`, el README y los commits.
+   - **Issues**: issues abiertos.
+   - **Pages**: fecha de la última publicación.
+   - **Metadata**: obligatorio, ya viene marcado.
+
+   No marcar nada más, y nada con *Read and write*.
+5. **Generate token** y copiarlo (empieza con `github_pat_`). Pegarlo **solo** en Supabase → Edge Functions → **Secrets** → `GITHUB_TOKEN`. No pegarlo en el chat ni en otro lado.
+6. Abrir *Ajustes* en Jarvis: en *Conexiones* tiene que decir "GitHub (solo lectura): Conectado" con la fecha de vencimiento.
+
+Para renovarlo: generar uno nuevo igual, reemplazar `GITHUB_TOKEN` en Supabase y borrar el viejo en GitHub.
+
+### Fuentes de noticias
+
+La lista está en [`supabase/functions/_compartido/fuentes-noticias.json`](supabase/functions/_compartido/fuentes-noticias.json).
+
+El workflow **Noticias** prueba cada fuente en cada cambio y todos los lunes. Si un medio deja de responder, Jarvis lo saltea y usa los demás, y el workflow lo marca con ✗.
+
 ## Pruebas manuales
 
 **En la compu (Chrome o Edge):**
@@ -306,7 +354,7 @@ Pestaña **CEREBRO** (o **mantener apretado el reactor** para abrirlo en pantall
 - [ ] `verificar_seguridad.sql` → todo OK.
 - [ ] En Supabase → *Table Editor → actividad* aparecen los chats y herramientas, sin el texto de los mensajes.
 
-## Costos (Fases 0 a 2)
+## Costos (Fases 0 a 3A)
 
 | Servicio | Plan | Costo |
 |---|---|---|
@@ -319,6 +367,8 @@ Pestaña **CEREBRO** (o **mantener apretado el reactor** para abrirlo en pantall
 | Telegram Bot API | Gratis | USD 0 |
 | Google Calendar API | Gratis | USD 0 |
 | Open-Meteo | Gratis, uso no comercial | USD 0 |
+| GitHub API (estado de proyectos) | Gratis, token de solo lectura | USD 0 · hasta 5.000 consultas por hora |
+| Noticias por RSS (medios y Google Noticias) | Gratis, sin clave | USD 0 |
 | **Total** | | **USD 0 / mes** |
 
 Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GEMINI_CAPA=paga` en los secrets. Nada más cambia.
@@ -339,7 +389,7 @@ Reemplazar la versión y el `integrity` en `web/index.html`, y la versión en `s
 
 ```bash
 # Pruebas del backend (no necesita instalar nada más que Node)
-npx deno@2.9.6 test supabase/functions/_pruebas
+npx deno@2.9.6 test --allow-env --allow-net=127.0.0.1 --allow-read supabase/functions/_pruebas
 # Buscar secretos antes de subir (o instalarlo como hook)
 bash scripts/buscar-secretos.sh
 cp scripts/buscar-secretos.sh .git/hooks/pre-commit

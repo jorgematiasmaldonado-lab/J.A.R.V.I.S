@@ -4,7 +4,8 @@
 //
 //   crear_tarea · listar_tareas · completar_tarea      (escritura / lectura)
 //   borrar_tarea                                       (sensible → tarjeta)
-//   crear_proyecto · listar_proyectos                  (escritura / lectura)
+//   crear_proyecto                                     (escritura)
+//   (listar_proyectos y estado_proyecto están en proyectos.ts, con GitHub)
 //   crear_recordatorio · listar_recordatorios          (escritura / lectura)
 //   cancelar_recordatorio                              (sensible → tarjeta)
 // =====================================================================
@@ -30,16 +31,16 @@ function horarios(ctx: Contexto) {
   return { zona: ctx.ajustes.zona_horaria, noMolestarDesde: ctx.ajustes.no_molestar_desde, noMolestarHasta: ctx.ajustes.no_molestar_hasta };
 }
 
-interface Proyecto { id: number; nombre: string; alias: string[] | null; cliente: string | null; prioridad: number; estado: string }
+export interface Proyecto { id: number; nombre: string; alias: string[] | null; cliente: string | null; prioridad: number; estado: string; repo: string | null }
 
-async function proyectosDe(userId: string): Promise<Proyecto[]> {
-  const { data, error } = await admin().from("proyectos").select("id, nombre, alias, cliente, prioridad, estado").eq("user_id", userId);
+export async function proyectosDe(userId: string): Promise<Proyecto[]> {
+  const { data, error } = await admin().from("proyectos").select("id, nombre, alias, cliente, prioridad, estado, repo").eq("user_id", userId);
   if (error) throw new Error("proyectos: " + error.message);
   return (data ?? []) as Proyecto[];
 }
 
 /** Busca un proyecto por nombre o alias ("ETAC", "gestión de personal"). */
-async function buscarProyecto(userId: string, nombre: string): Promise<Proyecto | null> {
+export async function buscarProyecto(userId: string, nombre: string): Promise<Proyecto | null> {
   const lista = await proyectosDe(userId);
   return mejorUnico(lista, (p) => [p.nombre, ...(p.alias ?? [])].join(" · "), nombre);
 }
@@ -49,7 +50,7 @@ async function buscarProyecto(userId: string, nombre: string): Promise<Proyecto 
 // =====================================================================
 interface Tarea { id: number; titulo: string; vence: string | null; prioridad: number; estado: string; proyecto_id: number | null }
 
-async function tareasPendientes(userId: string): Promise<Tarea[]> {
+export async function tareasPendientes(userId: string): Promise<Tarea[]> {
   const { data, error } = await admin().from("tareas").select("id, titulo, vence, prioridad, estado, proyecto_id")
     .eq("user_id", userId).eq("estado", "pendiente").order("vence", { ascending: true, nullsFirst: false }).limit(200);
   if (error) throw new Error("tareas: " + error.message);
@@ -209,24 +210,6 @@ export const crearProyecto: Herramienta = {
     if (error?.code === "23505") return { error: "Ya existe un proyecto con ese nombre." };
     if (error) throw new Error("crear proyecto: " + error.message);
     return { creado: a.nombre };
-  },
-};
-
-export const listarProyectos: Herramienta = {
-  nombre: "listar_proyectos",
-  descripcion: "Lista los proyectos del usuario con sus tareas pendientes.",
-  nivel: "lectura",
-  estado: "CONSULTANDO PROYECTOS",
-  parametros: { type: "object", properties: { incluir_terminados: { type: "boolean" } } },
-  async ejecutar(a, ctx) {
-    const proyectos = (await proyectosDe(ctx.userId)).filter((p) => a.incluir_terminados || p.estado !== "terminado");
-    const tareas = await tareasPendientes(ctx.userId);
-    return {
-      proyectos: proyectos.sort((x, y) => x.prioridad - y.prioridad).map((p) => ({
-        nombre: p.nombre, alias: p.alias ?? [], cliente: p.cliente, prioridad: NOMBRE_PRIORIDAD[p.prioridad], estado: p.estado,
-        tareas_pendientes: tareas.filter((t) => t.proyecto_id === p.id).length,
-      })),
-    };
   },
 };
 

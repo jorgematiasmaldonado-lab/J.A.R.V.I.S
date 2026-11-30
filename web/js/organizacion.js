@@ -175,6 +175,16 @@ async function cargarRecordatorios() {
 // =====================================================================
 let estadoConexiones = null;
 
+/** Estado del token de GitHub (el token nunca llega a la app: solo si anda y cuándo vence). */
+function textoGithub(c) {
+  if (!c.github_configurado) return "Falta cargar el token de solo lectura en el servidor (README, Fase 3).";
+  if (!c.github) return `Con problemas: ${c.github_error ?? "no responde"}.`;
+  if (!c.github_vence) return "Conectado: Jarvis puede leer el estado de sus proyectos.";
+  const dias = Math.ceil((Date.parse(c.github_vence) - Date.now()) / 86_400_000);
+  const fecha = new Date(c.github_vence).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" });
+  return dias <= 30 ? `Conectado. ⚠️ El token vence en ${dias} día(s) (${fecha}): conviene renovarlo.` : `Conectado. El token vence el ${fecha}.`;
+}
+
 export async function cargarConexiones() {
   $("telegramVinculo").hidden = true;
   $("conexMsg").textContent = "";
@@ -189,8 +199,9 @@ export async function cargarConexiones() {
       c.telegram_configurado ? "No vinculado." : "Falta configurar el bot en el servidor (README, Fase 2).";
     $("btnTelegram").textContent = c.telegram ? "Desvincular" : "Vincular";
     $("btnTelegram").disabled = !c.telegram && !c.telegram_configurado;
+    $("conexGithubEstado").textContent = textoGithub(c);
   } catch (e) {
-    $("conexGoogleEstado").textContent = $("conexTelegramEstado").textContent = "No se pudo consultar.";
+    $("conexGoogleEstado").textContent = $("conexTelegramEstado").textContent = $("conexGithubEstado").textContent = "No se pudo consultar.";
     $("conexMsg").textContent = e.message;
   }
 }

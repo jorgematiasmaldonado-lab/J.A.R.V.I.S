@@ -54,7 +54,7 @@ jobs:
       - name: Buscar secretos
         run: bash scripts/buscar-secretos.sh
       - name: Pruebas (incluye "ningún nombre llega al modelo")
-        run: npx --yes "$DENO" test --allow-env supabase/functions/_pruebas
+        run: npx --yes "$DENO" test --allow-env --allow-net=127.0.0.1 --allow-read supabase/functions/_pruebas
       - name: Verificación de tipos
         run: npx --yes "$DENO" check supabase/functions/*/index.ts
       - name: Lint

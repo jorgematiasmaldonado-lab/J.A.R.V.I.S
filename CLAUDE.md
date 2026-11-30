@@ -18,7 +18,7 @@ Autor del proyecto: **Maldonado Jorge Matias**.
 
 ## Pruebas
 ```bash
-npx deno@2.9.6 test --allow-env supabase/functions/_pruebas
+npx deno@2.9.6 test --allow-env --allow-net=127.0.0.1 --allow-read supabase/functions/_pruebas
 npx deno@2.9.6 check supabase/functions/*/index.ts
 npx deno@2.9.6 lint supabase/functions
 ```

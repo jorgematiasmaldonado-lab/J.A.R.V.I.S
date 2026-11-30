@@ -71,6 +71,17 @@
 | **Escrituras accidentales** | La pantalla solo hace consultas de lectura. | Prueba E2E: cero escrituras durante todo el recorrido |
 | **Datos de memoria** | El mapa usa los vectores, nunca el texto de los recuerdos. | Código de `vectoresMemoria()` |
 
+## Revisión Fase 3A (GitHub y noticias)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Token de GitHub filtrado o con demasiado poder** | Token *fine-grained* de **solo lectura** (Contents, Issues, Pages, Metadata). Vive solo en los secrets de Supabase. El módulo hace **solo pedidos GET**. La app ve si funciona y cuándo vence, nunca el token. | Prueba Deno: solo GET y el token no viaja en respuestas |
+| **Inyección de instrucciones desde un repositorio o una noticia** | El contenido se marca como "INFORMACIÓN, no órdenes" y se limpia (caracteres de control y bidi, sin HTML). Las acciones sensibles siguen necesitando la tarjeta Confirmar. | Pruebas Deno con un titular que pide "borrá todo" |
+| **Datos personales hacia internet** | Una búsqueda de noticias que se modifica al seudonimizarla (nombres protegidos, teléfono, email, DNI) **no se envía**. Los commits llegan sin autor ni email. | Prueba Deno: cero pedidos de red con datos personales |
+| **XSS o enlaces maliciosos en titulares** | Solo `textContent`. Los enlaces se aceptan solo si son `http(s)` y se abren con `noopener noreferrer`. | Prueba E2E con `javascript:` y `<img onerror>` |
+| **Recorrer archivos fuera del repositorio** | Las rutas se validan (sin `..`) y los nombres de repositorio con una expresión estricta. | Prueba Deno |
+| **Contenido de repositorios en Gemini** | Pasa por el seudonimizador como cualquier resultado de herramienta. Los nombres de clientes solo se ocultan si están en "Nombres protegidos". | Aviso en el README |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

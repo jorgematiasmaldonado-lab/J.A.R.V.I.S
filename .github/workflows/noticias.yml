@@ -1,0 +1,29 @@
+# =====================================================================
+# J.A.R.V.I.S. · Revisión de las fuentes de noticias (RSS)
+# Autor: Maldonado Jorge Matias
+#
+# Prueba que los canales de fuentes-noticias.json respondan. Corre cuando
+# cambia la lista, una vez por semana y a mano. No usa secretos.
+# =====================================================================
+name: Noticias
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/functions/_compartido/fuentes-noticias.json", "scripts/revisar-noticias.sh", ".github/workflows/noticias.yml"]
+  schedule:
+    - cron: "17 11 * * 1"   # lunes 08:17 en Córdoba
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Revisar fuentes
+        run: bash scripts/revisar-noticias.sh

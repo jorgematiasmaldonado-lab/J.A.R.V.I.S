@@ -25,16 +25,18 @@ export interface Ajustes {
   no_molestar_desde: string;
   no_molestar_hasta: string;
   telegram_chat_id: number | null;
+  temas_noticias: string[];
 }
 
 export const AJUSTES_POR_DEFECTO: Ajustes = {
   nombre_trato: "señor", ciudad_base: null, ciudad_lat: null, ciudad_lon: null,
   zona_horaria: "America/Argentina/Cordoba", google_conectado: false,
   no_molestar_desde: "23:00", no_molestar_hasta: "07:00", telegram_chat_id: null,
+  temas_noticias: ["cordoba", "argentina", "ia", "tecnologia", "ciberseguridad"],
 };
 
 export const COLUMNAS_AJUSTES =
-  "nombre_trato, ciudad_base, ciudad_lat, ciudad_lon, zona_horaria, google_conectado, no_molestar_desde, no_molestar_hasta, telegram_chat_id";
+  "nombre_trato, ciudad_base, ciudad_lat, ciudad_lon, zona_horaria, google_conectado, no_molestar_desde, no_molestar_hasta, telegram_chat_id, temas_noticias";
 
 export interface Contexto {
   userId: string;
@@ -49,7 +51,35 @@ export interface Contexto {
   contarEmb?: () => Promise<void>;
   /** Avisa a la app que hay una acción esperando Confirmar/Cancelar. */
   onConfirmacion?: (a: AccionPendiente) => void;
+  /** Material para mostrar en pantalla debajo de la respuesta (fuentes, ficha de proyecto). */
+  adjuntar?: (a: Adjunto) => void;
 }
+
+/** Fuentes de una noticia: en pantalla con enlace; en voz, solo el nombre del medio. */
+export interface AdjuntoFuentes {
+  tipo: "fuentes";
+  items: { medio: string; titulo: string; url: string }[];
+}
+
+/** Informe detallado de un proyecto para la pantalla. */
+export interface AdjuntoProyecto {
+  tipo: "proyecto";
+  nombre: string;
+  repo: string;
+  url: string;
+  avance: number | null;
+  fase: string | null;
+  actualizado: string | null;
+  pendientes: string[];
+  problemas: string[];
+  proximos: string[];
+  commits: { mensaje: string; fecha: string }[];
+  issues: { numero: number; titulo: string }[];
+  issues_abiertos: number;
+  publicacion: { estado: string; fecha: string; url: string | null } | null;
+}
+
+export type Adjunto = AdjuntoFuentes | AdjuntoProyecto;
 
 export interface Herramienta {
   nombre: string;

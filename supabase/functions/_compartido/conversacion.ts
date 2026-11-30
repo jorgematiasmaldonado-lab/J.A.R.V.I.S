@@ -12,7 +12,7 @@
 
 import { ejecutarAgente, type MensajeGuardado } from "./agente.ts";
 import { declaraciones, ejecutarHerramienta, estadoDe } from "./herramientas/index.ts";
-import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES, type Contexto } from "./herramientas/tipos.ts";
+import { type Adjunto, AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES, type Contexto } from "./herramientas/tipos.ts";
 import type { AccionPendiente } from "./confirmaciones.ts";
 import { crearEmbeddings } from "./llm/embeddings.ts";
 import { capaGemini, crearProveedor, ErrorLLM } from "./llm/index.ts";
@@ -75,7 +75,14 @@ export interface OpcionesConversacion {
 }
 
 /** Corre la conversación. Lanza ErrorConversacion("modelo") con un mensaje apto para mostrar. */
-export async function conversar(p: Preparada, op: OpcionesConversacion): Promise<{ texto: string; aviso: string | null }> {
+export interface RespuestaConversacion {
+  texto: string;
+  aviso: string | null;
+  /** Fuentes y fichas para mostrar debajo de la respuesta (datos reales: solo van a la app del dueño). */
+  adjuntos: Adjunto[];
+}
+
+export async function conversar(p: Preparada, op: OpcionesConversacion): Promise<RespuestaConversacion> {
   const { userId, canal, ajustes, seud } = p;
   const zona = ajustes.zona_horaria;
   const mensaje = op.mensaje.trim();
@@ -87,8 +94,10 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
     const c = await consumirCupo(userId, "emb", 60, config.limiteEmbDia, zona);
     if (!c.permitido) throw new ErrorCupo("alcanzamos el tope diario de consultas a la memoria");
   };
+  const adjuntos: Adjunto[] = [];
   const ctx: Contexto = {
     userId, canal, ajustes, ubicacion: op.ubicacion, seud, emb, contarEmb, onConfirmacion: op.onConfirmacion,
+    adjuntar: (a) => { if (adjuntos.length < 6) adjuntos.push(a); },
   };
 
   try {
@@ -151,7 +160,7 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
     });
 
     const aviso = llmHoy >= config.limiteLlmDia * 0.8 ? `Lleva ${llmHoy} de ${config.limiteLlmDia} consultas al modelo hoy.` : null;
-    return { texto, aviso };
+    return { texto, aviso, adjuntos };
   } catch (e) {
     let mensajeError = "tuve un inconveniente interno";
     if (e instanceof ErrorLLM || e instanceof ErrorCupo) mensajeError = e.message;

@@ -10,7 +10,7 @@
 //   cancelar         { id }
 //   tarea_crear      { titulo, vence?, prioridad? }
 //   agenda_hoy       {}       eventos de hoy y mañana (Google Calendar)
-//   conexiones       {}       estado de Google y Telegram
+//   conexiones       {}       estado de Google, Telegram y GitHub
 //   telegram_codigo  {}       activa el bot y da un código de vínculo de un solo uso
 //   telegram_desvincular {}
 //   resumen_ahora    {}       genera (y envía) el resumen del día
@@ -22,6 +22,7 @@ import { ErrorConfirmacion, resolver } from "../_compartido/confirmaciones.ts";
 import { aleatorio, Calendario, ErrorGoogle, sha256Hex } from "../_compartido/google.ts";
 import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES } from "../_compartido/herramientas/tipos.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
+import { githubConfigurado, revisarToken } from "../_compartido/github.ts";
 import { configurarWebhook, ErrorTelegram, nombreDelBot, telegramConfigurado } from "../_compartido/telegram.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "../_compartido/tiempo.ts";
 import { motivoProhibido } from "../_compartido/memoria.ts";
@@ -206,7 +207,13 @@ async function atender(req: Request): Promise<Response> {
       }
       case "conexiones": {
         const aj = await leerAjustes(userId);
+        // GitHub: si hay token, una consulta liviana dice si anda y cuándo vence (nunca se devuelve el token)
+        const github = githubConfigurado() ? await revisarToken() : null;
         return respuestaJson(req, 200, {
+          github_configurado: githubConfigurado(),
+          github: github?.ok ?? false,
+          github_vence: github?.vence ?? null,
+          github_error: github?.ok === false ? github.error : null,
           google: aj.google_conectado,
           google_configurado: !!(Deno.env.get("GOOGLE_CLIENT_ID") && Deno.env.get("GOOGLE_CLIENT_SECRET") && Deno.env.get("APP_URL")),
           telegram: !!aj.telegram_chat_id,

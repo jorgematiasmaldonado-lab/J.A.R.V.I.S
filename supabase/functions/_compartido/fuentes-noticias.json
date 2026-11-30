@@ -1,0 +1,25 @@
+{
+  "_autor": "Maldonado Jorge Matias",
+  "_nota": "Fuentes de noticias por RSS (gratis, sin clave). Las verifica scripts/revisar-noticias.sh en cada despliegue y una vez por semana. Si una deja de andar, Jarvis la saltea y usa las demás.",
+  "busqueda": {
+    "medio": "Google Noticias",
+    "url": "https://news.google.com/rss/search?q={consulta}&hl=es-419&gl=AR&ceid=AR:es-419"
+  },
+  "temas": {
+    "cordoba": { "nombre": "Córdoba y Punilla", "consulta": "Córdoba OR Punilla OR \"Carlos Paz\" when:1d", "fuentes": ["lavoz", "cadena3"] },
+    "argentina": { "nombre": "Argentina", "consulta": "Argentina when:1d", "fuentes": ["infobae", "lanacion"] },
+    "ia": { "nombre": "Inteligencia artificial", "consulta": "\"inteligencia artificial\" when:2d", "fuentes": ["xataka"] },
+    "tecnologia": { "nombre": "Tecnología", "consulta": "tecnología when:1d", "fuentes": ["xataka", "hipertextual"] },
+    "ciberseguridad": { "nombre": "Ciberseguridad", "consulta": "ciberseguridad OR ciberataque when:3d", "fuentes": ["welivesecurity"] },
+    "emergencias": { "nombre": "Emergencias y clima extremo", "consulta": "(\"alerta meteorológica\" OR incendio OR emergencia) Córdoba when:1d", "fuentes": [] }
+  },
+  "fuentes": {
+    "lavoz": { "medio": "La Voz del Interior", "url": "https://www.lavoz.com.ar/arc/outboundfeeds/rss/" },
+    "cadena3": { "medio": "Cadena 3", "url": "https://www.cadena3.com/rss/" },
+    "infobae": { "medio": "Infobae", "url": "https://www.infobae.com/arc/outboundfeeds/rss/" },
+    "lanacion": { "medio": "La Nación", "url": "https://www.lanacion.com.ar/arc/outboundfeeds/rss/" },
+    "xataka": { "medio": "Xataka", "url": "https://www.xataka.com/index.xml" },
+    "hipertextual": { "medio": "Hipertextual", "url": "https://hipertextual.com/feed" },
+    "welivesecurity": { "medio": "WeLiveSecurity", "url": "https://www.welivesecurity.com/es/rss/feed/" }
+  }
+}

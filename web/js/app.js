@@ -3,6 +3,7 @@
 // Autor: Maldonado Jorge Matias
 // =====================================================================
 
+import { mostrarAdjuntos } from "./adjuntos.js";
 import { CONFIGURADO, VERSION } from "./config.js";
 import { sb } from "./supa.js";
 import * as auth from "./auth.js";
@@ -261,6 +262,7 @@ async function procesar(texto) {
     });
     if (!recibido.trim()) voz.agregarTexto(res.texto + " ");
     burbuja.textContent = res.texto;
+    mostrarAdjuntos(res.adjuntos);
     if (res.aviso) agregarMsg("sistema", res.aviso);
     cerebro.respuestaLista(Date.now() - inicioConsulta);
   } catch (err) {
@@ -376,6 +378,8 @@ $("btnConfig").onclick = () => {
   $("cfgNmDesde").value = (ajustes.no_molestar_desde ?? "23:00").slice(0, 5);
   $("cfgNmHasta").value = (ajustes.no_molestar_hasta ?? "07:00").slice(0, 5);
   $("cfgAvisarEventos").checked = ajustes.avisar_eventos !== false;
+  const temas = new Set(ajustes.temas_noticias ?? []);
+  for (const c of $("cfgTemas").querySelectorAll("input")) c.checked = temas.has(c.value);
   cargarVoces();
   abrirModal();
   cargarConexiones();
@@ -406,6 +410,7 @@ $("btnGuardar").onclick = async () => {
     no_molestar_desde: hora("cfgNmDesde", "23:00"),
     no_molestar_hasta: hora("cfgNmHasta", "07:00"),
     avisar_eventos: $("cfgAvisarEventos").checked,
+    temas_noticias: [...$("cfgTemas").querySelectorAll("input:checked")].map((c) => c.value),
   };
   const ciudadCambio = nuevo.ciudad_base !== (ajustes.ciudad_base ?? null);
   try {

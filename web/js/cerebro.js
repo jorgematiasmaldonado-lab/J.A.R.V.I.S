@@ -31,17 +31,24 @@ const mezcla = (c1, c2, k) => {
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 // ---------------- Piezas del cerebro ----------------
-const HERRAMIENTAS = ["CLIMA", "AGENDA", "TAREAS", "RECORDAR", "MEMORIA", "PROYECTOS"];
+const HERRAMIENTAS = ["CLIMA", "AGENDA", "TAREAS", "RECORDAR", "MEMORIA", "PROYECTOS", "NOTICIAS"];
 const HERRAMIENTA_DE = {
   obtener_clima: "CLIMA", listar_eventos: "AGENDA", crear_evento: "AGENDA",
   crear_tarea: "TAREAS", listar_tareas: "TAREAS", completar_tarea: "TAREAS", borrar_tarea: "TAREAS",
   crear_recordatorio: "RECORDAR", listar_recordatorios: "RECORDAR", cancelar_recordatorio: "RECORDAR",
   guardar_memoria: "MEMORIA", buscar_memorias: "MEMORIA", olvidar_memoria: "MEMORIA",
-  crear_proyecto: "PROYECTOS", listar_proyectos: "PROYECTOS",
+  crear_proyecto: "PROYECTOS", listar_proyectos: "PROYECTOS", estado_proyecto: "PROYECTOS", anotar_para_claude: "TAREAS",
+  noticias: "NOTICIAS",
 };
-const SERVICIO_DE = { CLIMA: "OPEN-METEO", AGENDA: "CALENDAR" };
+// Servicio externo que consulta cada función (las demás trabajan solo con la base)
+const SERVICIO_DE = {
+  obtener_clima: "OPEN-METEO", listar_eventos: "CALENDAR", crear_evento: "CALENDAR",
+  estado_proyecto: "GITHUB", listar_proyectos: "GITHUB", noticias: "RSS",
+};
 const CANALES = [["WEB", "PWA"], ["TELEGRAM", "BOT"], ["ANDROID", "PRÓXIMAMENTE"]];
-const SERVICIOS = [["GEMINI", "MODELO"], ["CALENDAR", "GOOGLE"], ["OPEN-METEO", "CLIMA"]];
+const SERVICIOS = [["GEMINI", "MODELO"], ["CALENDAR", "GOOGLE"], ["OPEN-METEO", "CLIMA"], ["GITHUB", "SOLO LECTURA"], ["RSS", "NOTICIAS"]];
+/** Nombre corto en el celular (cinco servicios en una fila). */
+const CORTO = { "OPEN-METEO": "METEO", CALENDAR: "CALENDAR" };
 
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, L = null;
@@ -90,12 +97,13 @@ function disenar() {
     canales[n] = vertical ? { x: W * (.18 + .32 * i), y: nh * .5 + 8 } : { x: nw / 2 + 14, y: H * (.28 + .2 * i) };
   });
   SERVICIOS.forEach(([n], i) => {
-    servicios[n] = vertical ? { x: W * (.18 + .32 * i), y: H * .765 } : { x: W - nw / 2 - 14, y: H * (.28 + .2 * i) };
+    servicios[n] = vertical ? { x: W * (.1 + .2 * i), y: H * .765 } : { x: W - nw / 2 - 14, y: H * (.17 + .165 * i) };
   });
   const rx = vertical ? W * .37 : Math.min(W * .32, R * 3.7);
   L = {
     vertical, cx, cy, R, nw, nh, canales, servicios, rx, ry: R * (vertical ? 1.85 : 1.3), escudo: R * 1.28,
     nwH: vertical ? cl(W * .21, 70, 104) : cl(W * .085, 88, 124),
+    nwS: cl(W * .192, 62, 120), // ancho de los servicios en el celular (cinco en una fila)
     fuente: vertical ? 10.5 : 12.5,
     mapa: vertical ? { x: W * .06, y: H * .865, w: W * .88, h: H * .115 } : { x: W * .3, y: H * .81, w: W * .4, h: H * .11 },
   };
@@ -160,7 +168,7 @@ function cruzarEscudo() {
   paquete("ESCUDO", "NUCLEO", CIAN2, .7);
 }
 let mapa = [];                 // [{x, y, color}] normalizados 0..1
-const conectado = { WEB: true, TELEGRAM: false, ANDROID: false, GEMINI: true, CALENDAR: false, "OPEN-METEO": true };
+const conectado = { WEB: true, TELEGRAM: false, ANDROID: false, GEMINI: true, CALENDAR: false, "OPEN-METEO": true, GITHUB: false, RSS: true };
 
 /** Programa un paquete de datos; devuelve cuándo llega. */
 function paquete(de, a, color, dur = .7, etiqueta = "") {
@@ -229,10 +237,11 @@ export function traza(d) {
       break;
     }
     case "herramienta": {
-      const h = HERRAMIENTA_DE[d.nombre] ?? "CLIMA";
-      consola(`> ${String(d.nombre).replace(/[^a-z_]/g, "")}()`, cursor);
+      const nombre = String(d.nombre);
+      const h = Object.hasOwn(HERRAMIENTA_DE, nombre) ? HERRAMIENTA_DE[nombre] : "TAREAS";
+      consola(`> ${nombre.replace(/[^a-z_]/g, "")}()`, cursor);
       paquete("NUCLEO", h, CIAN2, .6);
-      const s = SERVICIO_DE[h];
+      const s = Object.hasOwn(SERVICIO_DE, nombre) ? SERVICIO_DE[nombre] : null;
       if (s) { paquete(h, s, CIAN2, .5); paquete(s, "NUCLEO", CIAN2, .6); } else paquete(h, "NUCLEO", CIAN2, .5);
       break;
     }
@@ -358,6 +367,7 @@ async function cargarTablero() {
     if (c) {
       conectado.CALENDAR = !!c.google;
       conectado.TELEGRAM = !!c.telegram;
+      conectado.GITHUB = !!c.github;
       $("cbGoogle").className = c.google ? "text-cyan-300" : "text-slate-500";
       $("cbTelegram").className = c.telegram ? "text-cyan-300" : "text-slate-500";
     }
@@ -622,7 +632,7 @@ function dibujar() {
 
   // Canales y servicios
   CANALES.forEach(([n, s]) => nodo(L.canales[n].x, L.canales[n].y, n, L.vertical ? "" : (conectado[n] ? s : n === "ANDROID" ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t)));
-  SERVICIOS.forEach(([n, s]) => nodo(L.servicios[n].x, L.servicios[n].y, n, L.vertical ? "" : (conectado[n] ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t)));
+  SERVICIOS.forEach(([n, s]) => nodo(L.servicios[n].x, L.servicios[n].y, L.vertical ? (CORTO[n] ?? n) : n, L.vertical ? "" : (conectado[n] ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t), L.vertical ? L.nwS : L.nw));
 
   // Lecturas del HUD (solo en pantallas anchas, donde hay lugar)
   if (!L.vertical) {

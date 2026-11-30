@@ -18,9 +18,11 @@ import type { DeclaracionHerramienta } from "../llm/tipos.ts";
 import { clima } from "./clima.ts";
 import { buscarRecuerdos, guardarRecuerdo, olvidarRecuerdo } from "./memoria.ts";
 import {
-  borrarTarea, cancelarRecordatorio, completarTarea, crearProyecto, crearRecordatorio, crearTarea, listarProyectos,
-  listarRecordatorios, listarTareas,
+  borrarTarea, cancelarRecordatorio, completarTarea, crearProyecto, crearRecordatorio, crearTarea, listarRecordatorios, listarTareas,
 } from "./organizacion.ts";
+import { anotarParaClaude, estadoProyecto, listarProyectos } from "./proyectos.ts";
+import { noticias } from "./noticias.ts";
+import { ErrorGitHub } from "../github.ts";
 import { crearEvento, listarEventos } from "./agenda.ts";
 import { ErrorGoogle } from "../google.ts";
 import type { Contexto, Herramienta } from "./tipos.ts";
@@ -32,11 +34,13 @@ const REGISTRO: Herramienta[] = [
   crearProyecto, listarProyectos,
   crearRecordatorio, listarRecordatorios, cancelarRecordatorio,
   listarEventos, crearEvento,
+  estadoProyecto, anotarParaClaude, noticias,
 ];
 
 /** Herramientas cuyos parámetros son datos personales: en la auditoría va solo el tamaño. */
 const PARAMETROS_PRIVADOS = new Set([
   "guardar_memoria", "buscar_memorias", "crear_tarea", "completar_tarea", "crear_proyecto", "crear_recordatorio", "crear_evento",
+  "anotar_para_claude",
 ]);
 const POR_NOMBRE = new Map(REGISTRO.map((h) => [h.nombre, h]));
 
@@ -50,7 +54,7 @@ export function estadoDe(nombre: string): string {
 
 /** Mensaje de error apto para mostrar (los errores internos no se detallan). */
 function mensajeDeError(e: unknown): string {
-  if (e instanceof ErrorMemoria || e instanceof ErrorLLM || e instanceof ErrorValidacion || e instanceof ErrorGoogle) return e.message;
+  if (e instanceof ErrorMemoria || e instanceof ErrorLLM || e instanceof ErrorValidacion || e instanceof ErrorGoogle || e instanceof ErrorGitHub) return e.message;
   const msg = (e as Error)?.message ?? "";
   // Los errores de herramientas propias (p. ej. clima) ya vienen redactados para el usuario
   if (/^(no |el servicio|la ciudad|no tengo|fecha|esa )/i.test(msg)) return msg;

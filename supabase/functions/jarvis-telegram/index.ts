@@ -15,6 +15,7 @@
 
 import { ErrorConfirmacion, resolver } from "../_compartido/confirmaciones.ts";
 import { conversar, ErrorConversacion, prepararConversacion } from "../_compartido/conversacion.ts";
+import type { Adjunto } from "../_compartido/herramientas/tipos.ts";
 import type { AccionPendiente } from "../_compartido/confirmaciones.ts";
 import { sha256Hex } from "../_compartido/google.ts";
 import { admin, registrarActividad } from "../_compartido/seguridad.ts";
@@ -120,7 +121,7 @@ async function atender(req: Request): Promise<Response> {
   try {
     const p = await prepararConversacion(userId, "telegram");
     const r = await conversar(p, { mensaje: u.texto.slice(0, 2000), onConfirmacion: (a) => pendientes.push(a) });
-    await enviar(u.chatId, r.texto);
+    await enviar(u.chatId, r.texto + textoAdjuntos(r.adjuntos));
     for (const a of pendientes) {
       const detalle = a.detalle.length ? "\n" + a.detalle.map((d) => `• ${d}`).join("\n") : "";
       await enviar(u.chatId, `🔒 Requiere su confirmación: ${a.resumen}${detalle}`, [[
@@ -132,4 +133,14 @@ async function atender(req: Request): Promise<Response> {
     await enviar(u.chatId, `Disculpe, ${nombre}, ${e instanceof ErrorConversacion ? e.message : "tuve un inconveniente interno"}.`);
   }
   return ok();
+}
+
+/** En Telegram (texto plano) las fuentes y el enlace del repositorio van al final del mensaje. */
+function textoAdjuntos(adjuntos: Adjunto[]): string {
+  const l: string[] = [];
+  for (const a of adjuntos) {
+    if (a.tipo === "fuentes") for (const f of a.items.slice(0, 6)) l.push(`• ${f.medio}: ${f.url}`);
+    else if (a.tipo === "proyecto") l.push(`• ${a.repo}: ${a.url}`);
+  }
+  return l.length ? `\n\nFuentes:\n${[...new Set(l)].join("\n")}` : "";
 }

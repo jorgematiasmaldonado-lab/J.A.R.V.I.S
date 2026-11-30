@@ -88,7 +88,7 @@ export async function consultar(mensaje, op = {}) {
       else if (evento === "estado") op.onEstado?.(d.texto ?? "");
       else if (evento === "confirmacion") op.onConfirmacion?.(d);
       else if (evento === "traza") op.onTraza?.(d);
-      else if (evento === "fin") final = { texto: d.texto ?? "", aviso: d.aviso ?? null };
+      else if (evento === "fin") final = { texto: d.texto ?? "", aviso: d.aviso ?? null, adjuntos: Array.isArray(d.adjuntos) ? d.adjuntos : [] };
       else if (evento === "error") throw new ErrorApi(d.mensaje ?? "tuve un inconveniente", "servidor", 200);
     }
   }
@@ -110,7 +110,7 @@ export async function borrarHistorial() {
 }
 
 const COLUMNAS_AJUSTES =
-  "nombre_trato, ciudad_base, resumen_activo, resumen_hora, no_molestar_desde, no_molestar_hasta, avisar_eventos, google_conectado, telegram_chat_id";
+  "nombre_trato, ciudad_base, resumen_activo, resumen_hora, no_molestar_desde, no_molestar_hasta, avisar_eventos, google_conectado, telegram_chat_id, temas_noticias";
 
 export async function leerAjustes() {
   const { data, error } = await sb.from("ajustes").select(COLUMNAS_AJUSTES).maybeSingle();
@@ -118,13 +118,14 @@ export async function leerAjustes() {
   return data ?? {
     nombre_trato: "señor", ciudad_base: null, resumen_activo: true, resumen_hora: "07:30:00",
     no_molestar_desde: "23:00:00", no_molestar_hasta: "07:00:00", avisar_eventos: true, google_conectado: false, telegram_chat_id: null,
+    temas_noticias: ["cordoba", "argentina", "ia", "tecnologia", "ciberseguridad"],
   };
 }
 
 /** Guarda solo columnas que la app puede escribir (el servidor protege el resto). */
 export async function guardarAjustes({ ciudadCambio, ...campos }) {
   const uid = await usuarioId();
-  const permitidos = ["nombre_trato", "ciudad_base", "resumen_activo", "resumen_hora", "no_molestar_desde", "no_molestar_hasta", "avisar_eventos"];
+  const permitidos = ["nombre_trato", "ciudad_base", "resumen_activo", "resumen_hora", "no_molestar_desde", "no_molestar_hasta", "avisar_eventos", "temas_noticias"];
   const fila = { user_id: uid, actualizado: new Date().toISOString() };
   for (const k of permitidos) if (k in campos) fila[k] = campos[k];
   if ("ciudad_base" in fila) fila.ciudad_base = fila.ciudad_base || null;

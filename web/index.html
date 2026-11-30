@@ -324,6 +324,17 @@
       <input id="cfgAvisarEventos" type="checkbox" class="accent-cyan-400"> Avisar las reuniones del calendario (la noche anterior, 1 h y 15 min antes)
     </label>
 
+    <p class="text-[11px] text-cyan-600 tracking-widest pt-2">NOTICIAS</p>
+    <p class="text-[11px] text-cyan-700">Temas para "¿qué hay de nuevo?" y para los titulares del resumen matutino.</p>
+    <div id="cfgTemas" class="grid grid-cols-2 gap-x-3 gap-y-1">
+      <label class="flex items-center gap-2"><input type="checkbox" value="cordoba" class="accent-cyan-400"> Córdoba y Punilla</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="argentina" class="accent-cyan-400"> Argentina</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="ia" class="accent-cyan-400"> Inteligencia artificial</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="tecnologia" class="accent-cyan-400"> Tecnología</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="ciberseguridad" class="accent-cyan-400"> Ciberseguridad</label>
+      <label class="flex items-center gap-2"><input type="checkbox" value="emergencias" class="accent-cyan-400"> Emergencias y clima</label>
+    </div>
+
     <p class="text-[11px] text-cyan-600 tracking-widest pt-2">CONEXIONES</p>
     <div class="flex items-center justify-between gap-2">
       <div class="min-w-0"><p>Google Calendar</p><p id="conexGoogleEstado" class="text-[11px] text-cyan-600">Consultando…</p></div>
@@ -333,6 +344,7 @@
       <div class="min-w-0"><p>Telegram</p><p id="conexTelegramEstado" class="text-[11px] text-cyan-600">Consultando…</p></div>
       <button id="btnTelegram" class="shrink-0 border border-cyan-700 rounded px-3 py-2 text-xs disabled:opacity-50" disabled>…</button>
     </div>
+    <div class="min-w-0"><p>GitHub (solo lectura)</p><p id="conexGithubEstado" class="text-[11px] text-cyan-600">Consultando…</p></div>
     <div id="telegramVinculo" class="bg-slate-950 border border-cyan-800 rounded p-3 text-xs space-y-2" hidden>
       <p>1. Abra este enlace en el celular donde usa Telegram:</p>
       <a id="telegramEnlace" target="_blank" rel="noopener noreferrer" class="block text-cyan-300 underline break-all"></a>
