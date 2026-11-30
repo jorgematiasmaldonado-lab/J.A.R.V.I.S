@@ -17,15 +17,15 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Lista de proyectos por actividad, y pedidos de programación anotados para Claude Code.
 - Noticias de medios reales por RSS, gratis, con las fuentes en pantalla.
 - Titulares en el resumen matutino, y temas de noticias elegibles en Ajustes.
-- ESTADO.md armado con datos reales en quince repositorios; seis ya están en GitHub.
+- ESTADO.md armado con datos reales en quince repositorios; siete ya están en GitHub.
 - El Cerebro muestra los servicios nuevos: GitHub y RSS.
 
 ## Pendientes
 - [ ] Crear el token de GitHub de solo lectura y cargarlo en Supabase.
 - [ ] Aprobar el despliegue del backend de la Fase 3A.
 - [ ] Probar "¿cómo va Jarvis?" y "¿qué pasó hoy en Córdoba?".
-- [x] ESTADO.md y CLAUDE.md en seis repositorios: los de ETAC y bomberos, PictoRescate y Hot Dog 369.
-- [ ] Subir ESTADO.md a los otros nueve repositorios: falta dar acceso a la app de Claude en GitHub.
+- [x] ESTADO.md y CLAUDE.md en siete repositorios: los de ETAC y bomberos, PictoRescate, Hot Dog 369 y SR Gestoría.
+- [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
 
