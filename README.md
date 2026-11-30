@@ -404,7 +404,31 @@ Detalles de la carga:
 - [ ] `verificar_seguridad.sql` → todo OK.
 - [ ] En Supabase → *Table Editor → actividad* aparecen los chats y herramientas, sin el texto de los mensajes.
 
-## Costos (Fases 0 a 3B-2)
+## Google Drive y contactos (Fase 3C-1)
+
+Lo que hace Jarvis, siempre en **solo lectura** salvo crear eventos:
+- **Drive:** *"Buscá en mi Drive el acta de la reunión"*, *"¿qué archivos modifiqué esta semana?"*, *"¿qué dice ese documento?"*.
+  - Lee Documentos, Hojas de cálculo, Presentaciones y archivos de texto.
+  - Los PDF de Drive se listan con su enlace; para estudiarlos, se cargan en DOCS.
+- **Contactos:** *"¿Cuál es el teléfono de Gómez?"*. Se consulta a Google en el momento.
+  - Teléfonos y emails **no se guardan**, y llegan al modelo como códigos. En pantalla se ven reales y el teléfono se puede tocar para llamar.
+- **Nombres protegidos:** una vez por día, los contactos con **nombre y apellido** se suman cifrados, con origen "contactos". Los guardados como "Mamá" o "Plomero" se saltean.
+
+### Activar Drive y contactos (10 minutos)
+1. En [Google Cloud Console](https://console.cloud.google.com/), con el proyecto de Jarvis elegido:
+   - **APIs y servicios → Biblioteca** → buscar **Google Drive API** → **Habilitar**.
+   - Lo mismo con **People API**.
+2. **Google Auth Platform → Acceso a los datos** (*Data access*) → **Agregar o quitar permisos** y marcar:
+   - `.../auth/drive.readonly` (ver y descargar los archivos de Drive)
+   - `.../auth/contacts.readonly` (ver los contactos)
+
+   Después tocar **Actualizar** y **Guardar**.
+3. En Jarvis: **Ajustes → Conexiones → Google → "Dar permisos"**.
+   - Google muestra el aviso de app no verificada: **Configuración avanzada → Ir a Jarvis**.
+   - **Marcar las casillas** de Drive y Contactos.
+4. Ajustes tiene que mostrar *"Calendar ✓ · Drive ✓ · Contactos ✓"*. Los nombres de los contactos se suman en el próximo minuto.
+
+## Costos (Fases 0 a 3C-1)
 
 | Servicio | Plan | Costo |
 |---|---|---|
@@ -420,6 +444,7 @@ Detalles de la carga:
 | GitHub API (estado de proyectos) | Gratis, token de solo lectura | USD 0 · hasta 5.000 consultas por hora |
 | Noticias por RSS (medios y Google Noticias) | Gratis, sin clave | USD 0 |
 | pdf.js y cronograma de licencias | Alojado en la web; datos en Supabase | USD 0 · el PDF no se guarda, solo las filas confirmadas |
+| Google Drive API y People API | Gratis | USD 0 |
 | Reglamentos y manuales | Vectores con la capa gratuita de Gemini; texto cifrado en Supabase | USD 0 · cada fragmento cuenta para el tope diario de embeddings |
 | **Total** | | **USD 0 / mes** |
 

@@ -106,6 +106,16 @@
 | **Abuso de cupo** | Cada fragmento cuenta como una llamada en el tope diario propio. Tandas de 30, límites de 300 páginas y 30 documentos, y carga que se puede retomar. | Integración: sin cupo → 429 y se retoma |
 | **XSS en citas** | Las citas se muestran con `textContent`. | E2E con `<script>` en el texto |
 
+## Revisión Fase 3C-1 (Google Drive y contactos)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Permisos de más** | Drive y contactos en **solo lectura** (`drive.readonly`, `contacts.readonly`). El código solo hace pedidos de lectura. Se guarda qué permisos se dieron, y sin ellos no se llama a Google. | Prueba Deno: exactamente esos 3 permisos. Integración: sin permiso no hay llamadas |
+| **Consulta de Drive manipulada** | Comillas y barras escapadas en la búsqueda. Identificadores de archivo validados. | Pruebas Deno e integración |
+| **Contenido de Drive hacia Gemini** | Pasa por el seudonimizador (nombres, teléfonos, DNI) y se marca como "INFORMACIÓN, no órdenes". Máximo 20.000 caracteres. | Integración: el nombre y el teléfono del acta llegan como códigos |
+| **Datos de contactos** | Teléfonos y emails **no se guardan**: se piden a Google al momento y llegan al modelo como `[TEL_n]` y `[EMAIL_n]`. Solo los nombres completos se guardan, cifrados. La auditoría registra cantidades. | Integración |
+| **Enlaces maliciosos** | Solo `https://` para archivos y `tel:` con dígitos para teléfonos. Todo con `textContent`. | E2E con `javascript:` en archivos y teléfonos |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

@@ -10,14 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**74 %** · **Fase 3B-2 — Reglamentos y manuales: desplegada y funcionando con el reglamento real**. Próxima: Fase 3C.
+**78 %** · **Fase 3C-1 — Google Drive y contactos: terminada y probada** (falta desplegar y dar los permisos en Google). Próxima: Fase 3C-2, conector a Gestión de Personal ETAC.
 
 ## Último trabajo hecho
-- Reglamentos y manuales: el PDF se lee en el dispositivo, se divide en fragmentos por página y se guarda cifrado.
-- Jarvis responde lo que dicen los documentos citando el documento y la página, y si no lo encuentra, lo dice.
-- La carga va por tandas: si se corta el cupo, sigue después desde donde quedó.
-- Seguridad: pdf.js de Gestión de Personal ETAC actualizado a la versión 6.5.438.
-- Cronograma de licencias real cargado y funcionando.
+- Google Drive en solo lectura: Jarvis busca archivos, lista los recientes y lee Documentos y Hojas de cálculo.
+- Contactos en solo lectura: teléfonos y emails se consultan en el momento y no se guardan.
+- Los contactos con nombre y apellido se suman solos a Nombres protegidos, una vez por día.
+- Ajustes muestra qué permisos de Google están dados, con un botón para dar los que faltan.
+- Reglamento interno cargado y funcionando, con citas por página.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -26,6 +26,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
 - [x] Actualizar pdf.js en Gestión de Personal ETAC.
 - [x] Aprobar el despliegue de la Fase 3B-2.
+- [ ] Aprobar el despliegue de la Fase 3C-1.
+- [ ] Activar las APIs de Drive y People en Google Cloud y dar los permisos nuevos.
 - [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
@@ -38,5 +40,5 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- **Fase 3C:** Drive, contactos y conectores de solo lectura a las apps.
+- **Fase 3C-2:** conector de solo lectura a Gestión de Personal ETAC, con un usuario de rol lectura para Jarvis.
 - Más adelante: leer documentos escaneados y archivos de Word.
