@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**72 %** · **Fase 3B-2 — Reglamentos y manuales: desplegada**. Próxima: Fase 3C.
+**74 %** · **Fase 3B-2 — Reglamentos y manuales: desplegada y funcionando con el reglamento real**. Próxima: Fase 3C.
 
 ## Último trabajo hecho
 - Reglamentos y manuales: el PDF se lee en el dispositivo, se divide en fragmentos por página y se guarda cifrado.
@@ -26,7 +26,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
 - [x] Actualizar pdf.js en Gestión de Personal ETAC.
 - [x] Aprobar el despliegue de la Fase 3B-2.
-- [ ] Cargar el reglamento interno y probar preguntas con citas.
+- [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
 
