@@ -51,6 +51,9 @@ web/                         lo que se publica en GitHub Pages
   js/organizacion.js         pantalla Hoy, conexiones (Google, Telegram) y avisos en la app
   js/cerebro.js              pantalla Cerebro: visualización en vivo (canvas, solo lectura)
   js/adjuntos.js             fuentes de noticias y ficha de proyecto debajo de la respuesta
+  js/lector-cronograma.js    lee el PDF del cronograma en el navegador (pdf.js)
+  js/documentos.js           pantalla DOCS: vista previa editable, versiones
+  vendor/pdfjs-6.5.438/      pdf.js alojado (verificado contra el paquete oficial)
   manifest.webmanifest · sw.js · icons/ · img/
 supabase/
   migrations/                esquema, RLS y funciones SQL
@@ -65,7 +68,7 @@ supabase/
   functions/_pruebas/        pruebas automáticas (deno test)
   tests/verificar_seguridad.sql
 docs/plantillas/              ESTADO.md y bloque de CLAUDE.md para sus otros repositorios
-scripts/                     buscar-secretos, configurar-web, verificar-publicado, revisar-noticias
+scripts/                     buscar-secretos, configurar-web, verificar-publicado, revisar-noticias, verificar-librerias
 .github/workflows/           pages (web), supabase (backend), secretos, noticias (revisa las fuentes)
 ```
 
@@ -300,7 +303,35 @@ La lista está en [`supabase/functions/_compartido/fuentes-noticias.json`](supab
 
 El workflow **Noticias** prueba cada fuente en cada cambio y todos los lunes. Si un medio deja de responder, Jarvis lo saltea y usa los demás, y el workflow lo marca con ✗.
 
-## Pruebas manuales
+## Documentos (Fase 3B): cronograma de licencias
+
+Pestaña **DOCS**:
+1. **Elegir PDF** con el cronograma anual. El archivo **se lee en el dispositivo** con pdf.js: no se sube ni pasa por Gemini.
+2. **"Esto es lo que entendí":** una tarjeta por persona, con días disponibles, usados y restantes, y las franjas.
+   - Lo dudoso queda en **amarillo**: los usados no coinciden con las franjas, falta una fecha o alguien no tiene franjas.
+   - Puede corregir, descartar filas y **elegir la guardia** de cada persona. Hay un botón para aplicar una guardia a todos.
+3. **Confirmar y guardar.** Recién ahí las filas van al servidor.
+   - Los nombres se guardan **cifrados** como *nombres protegidos*. Si alguien ya estaba protegido, se reconoce aunque esté escrito en otro orden.
+   - Cada carga es una **versión nueva**. Jarvis avisa qué cambió: *"Díaz Eva pasó del 3 al 12 de febrero a del 10 al 19 de febrero"*.
+4. **Versiones:** se puede ver cualquier versión o borrarla. Si se borra la vigente, vuelve a quedar vigente la anterior.
+
+Preguntas que Jarvis responde **con consultas exactas a la base**:
+- *"¿Quién está de licencia el 15 de enero?"*
+- *"¿Cuándo vuelve Pérez?"*
+- *"¿Cuántos días le quedan a Díaz?"*
+- *"¿Quién sale en febrero?"*
+
+**Resumen matutino:** quién inicia licencia, quién vuelve y si una guardia queda **por debajo del mínimo**. El mínimo se configura en *Ajustes → Licencias*; 0 significa sin aviso.
+
+Si el PDF es una foto o un escaneo (no tiene texto), Jarvis lo avisa: hay que exportarlo desde el archivo original. Leer escaneos queda para más adelante.
+
+### Cifrado de los nombres
+- La clave se genera sola en **Supabase Vault** con la migración de esta fase. No hay que cargar nada.
+- Solo el servidor puede leerla; nunca llega al navegador.
+- Los nombres que ya estaban protegidos se cifran solos la primera vez que Jarvis los lee.
+- ⚠️ **No borrar el secreto `jarvis_clave_datos` de Vault:** sin esa clave, los nombres no se pueden leer. Las copias de seguridad de la Fase 5 la tienen en cuenta.
+
+
 
 **En la compu (Chrome o Edge):**
 - [ ] Login completo: email → código → QR → código TOTP.
@@ -354,7 +385,7 @@ El workflow **Noticias** prueba cada fuente en cada cambio y todos los lunes. Si
 - [ ] `verificar_seguridad.sql` → todo OK.
 - [ ] En Supabase → *Table Editor → actividad* aparecen los chats y herramientas, sin el texto de los mensajes.
 
-## Costos (Fases 0 a 3A)
+## Costos (Fases 0 a 3B)
 
 | Servicio | Plan | Costo |
 |---|---|---|
@@ -369,9 +400,22 @@ El workflow **Noticias** prueba cada fuente en cada cambio y todos los lunes. Si
 | Open-Meteo | Gratis, uso no comercial | USD 0 |
 | GitHub API (estado de proyectos) | Gratis, token de solo lectura | USD 0 · hasta 5.000 consultas por hora |
 | Noticias por RSS (medios y Google Noticias) | Gratis, sin clave | USD 0 |
+| pdf.js y cronograma de licencias | Alojado en la web; datos en Supabase | USD 0 · el PDF no se guarda, solo las filas confirmadas |
 | **Total** | | **USD 0 / mes** |
 
 Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GEMINI_CAPA=paga` en los secrets. Nada más cambia.
+
+## Librerías
+
+| Librería | Versión | Dónde | Control |
+|---|---|---|---|
+| Tailwind CSS (browser) | fija | CDN jsdelivr | SRI en `web/index.html` |
+| supabase-js | fija | CDN jsdelivr | SRI en `web/index.html` |
+| pdf.js (Mozilla, Apache-2.0) | 6.5.438 | **Alojada** en `web/vendor/pdfjs-6.5.438/` | `scripts/verificar-librerias.sh` la compara byte por byte con el paquete oficial de npm en cada publicación |
+
+pdf.js se aloja en la web porque su *worker* no admite SRI desde un CDN. Se abre con `isEvalSupported: false` y solo se descarga al cargar un documento.
+
+Para actualizarla: cambiar la versión en `scripts/verificar-librerias.sh` y en `web/js/lector-cronograma.js`, copiar los archivos de `build/` y `LICENSE` del paquete nuevo a `web/vendor/pdfjs-<versión>/`, y correr el script.
 
 ## Actualizar una librería del CDN
 

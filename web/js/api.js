@@ -110,7 +110,7 @@ export async function borrarHistorial() {
 }
 
 const COLUMNAS_AJUSTES =
-  "nombre_trato, ciudad_base, resumen_activo, resumen_hora, no_molestar_desde, no_molestar_hasta, avisar_eventos, google_conectado, telegram_chat_id, temas_noticias";
+  "nombre_trato, ciudad_base, resumen_activo, resumen_hora, no_molestar_desde, no_molestar_hasta, avisar_eventos, google_conectado, telegram_chat_id, temas_noticias, licencias_minimo";
 
 export async function leerAjustes() {
   const { data, error } = await sb.from("ajustes").select(COLUMNAS_AJUSTES).maybeSingle();
@@ -118,14 +118,14 @@ export async function leerAjustes() {
   return data ?? {
     nombre_trato: "señor", ciudad_base: null, resumen_activo: true, resumen_hora: "07:30:00",
     no_molestar_desde: "23:00:00", no_molestar_hasta: "07:00:00", avisar_eventos: true, google_conectado: false, telegram_chat_id: null,
-    temas_noticias: ["cordoba", "argentina", "ia", "tecnologia", "ciberseguridad"],
+    temas_noticias: ["cordoba", "argentina", "ia", "tecnologia", "ciberseguridad"], licencias_minimo: 0,
   };
 }
 
 /** Guarda solo columnas que la app puede escribir (el servidor protege el resto). */
 export async function guardarAjustes({ ciudadCambio, ...campos }) {
   const uid = await usuarioId();
-  const permitidos = ["nombre_trato", "ciudad_base", "resumen_activo", "resumen_hora", "no_molestar_desde", "no_molestar_hasta", "avisar_eventos", "temas_noticias"];
+  const permitidos = ["nombre_trato", "ciudad_base", "resumen_activo", "resumen_hora", "no_molestar_desde", "no_molestar_hasta", "avisar_eventos", "temas_noticias", "licencias_minimo"];
   const fila = { user_id: uid, actualizado: new Date().toISOString() };
   for (const k of permitidos) if (k in campos) fila[k] = campos[k];
   if ("ciudad_base" in fila) fila.ciudad_base = fila.ciudad_base || null;
@@ -196,23 +196,24 @@ export async function leerPerfil() {
   return data?.texto ?? "";
 }
 
+// Nombres protegidos: se guardan CIFRADOS y solo el servidor los puede leer o escribir
 export async function listarSeudonimos() {
-  const { data, error } = await sb.from("seudonimos").select("id, tipo, valor, alias").order("valor");
-  errorDb(error, "leer los nombres protegidos");
-  return data ?? [];
+  return (await llamarAcciones({ accion: "nombres_listar" })).nombres ?? [];
 }
 
 export async function agregarSeudonimo({ tipo, valor, alias }) {
-  const uid = await usuarioId();
-  const { error } = await sb.from("seudonimos").insert({ user_id: uid, tipo, valor, alias });
-  if (error?.code === "23505") throw new ErrorApi("ese nombre ya está protegido", "duplicado", 0);
-  errorDb(error, "guardar el nombre");
+  await llamarAcciones({ accion: "nombre_crear", tipo, valor, alias });
 }
 
 export async function borrarSeudonimo(id) {
-  const { error } = await sb.from("seudonimos").delete().eq("id", id);
-  errorDb(error, "borrar el nombre");
+  await llamarAcciones({ accion: "nombre_borrar", id });
 }
+
+// Cronograma de licencias (las filas ya revisadas y confirmadas por el dueño)
+export const cargarLicencias = (archivo, filas) => llamarAcciones({ accion: "licencias_cargar", archivo, filas });
+export const documentosLicencias = async () => (await llamarAcciones({ accion: "licencias_documentos" })).documentos ?? [];
+export const verLicencias = async (id) => (await llamarAcciones({ accion: "licencias_ver", id })).personas ?? [];
+export const borrarLicencias = (id) => llamarAcciones({ accion: "licencias_borrar", id });
 
 export async function listarActividad(cantidad = 60) {
   const { data, error } = await sb.from("actividad")

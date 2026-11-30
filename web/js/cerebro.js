@@ -31,14 +31,14 @@ const mezcla = (c1, c2, k) => {
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 // ---------------- Piezas del cerebro ----------------
-const HERRAMIENTAS = ["CLIMA", "AGENDA", "TAREAS", "RECORDAR", "MEMORIA", "PROYECTOS", "NOTICIAS"];
+const HERRAMIENTAS = ["CLIMA", "AGENDA", "TAREAS", "RECORDAR", "MEMORIA", "PROYECTOS", "NOTICIAS", "LICENCIAS"];
 const HERRAMIENTA_DE = {
   obtener_clima: "CLIMA", listar_eventos: "AGENDA", crear_evento: "AGENDA",
   crear_tarea: "TAREAS", listar_tareas: "TAREAS", completar_tarea: "TAREAS", borrar_tarea: "TAREAS",
   crear_recordatorio: "RECORDAR", listar_recordatorios: "RECORDAR", cancelar_recordatorio: "RECORDAR",
   guardar_memoria: "MEMORIA", buscar_memorias: "MEMORIA", olvidar_memoria: "MEMORIA",
   crear_proyecto: "PROYECTOS", listar_proyectos: "PROYECTOS", estado_proyecto: "PROYECTOS", anotar_para_claude: "TAREAS",
-  noticias: "NOTICIAS",
+  noticias: "NOTICIAS", consultar_licencias: "LICENCIAS",
 };
 // Servicio externo que consulta cada función (las demás trabajan solo con la base)
 const SERVICIO_DE = {

@@ -14,6 +14,9 @@
 //   telegram_codigo  {}       activa el bot y da un código de vínculo de un solo uso
 //   telegram_desvincular {}
 //   resumen_ahora    {}       genera (y envía) el resumen del día
+//   nombres_listar / nombre_crear / nombre_borrar   nombres protegidos (cifrados)
+//   licencias_cargar   { archivo, filas[] }  cronograma confirmado por el dueño
+//   licencias_documentos {} · licencias_ver { id } · licencias_borrar { id }
 // Misma seguridad que jarvis-chat: CORS, JWT, email, MFA (aal2), dueño,
 // límites y validación estricta. Todo queda en `actividad`.
 // =====================================================================
@@ -23,6 +26,10 @@ import { aleatorio, Calendario, ErrorGoogle, sha256Hex } from "../_compartido/go
 import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES } from "../_compartido/herramientas/tipos.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
 import { githubConfigurado, revisarToken } from "../_compartido/github.ts";
+import { borrarSeudonimo, cargarSeudonimos, ErrorSeudonimos, guardarSeudonimo } from "../_compartido/seudonimos.ts";
+import {
+  borrarDocumento, ErrorLicencias, type FilaCronograma, guardarCronograma, listarDocumentos, verDocumento,
+} from "../_compartido/licencias.ts";
 import { configurarWebhook, ErrorTelegram, nombreDelBot, telegramConfigurado } from "../_compartido/telegram.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "../_compartido/tiempo.ts";
 import { motivoProhibido } from "../_compartido/memoria.ts";
@@ -37,6 +44,7 @@ import { type EntradaSeudonimo, Seudonimizador } from "../_compartido/seudonimiz
 import { ErrorValidacion, type Esquema, validar } from "../_compartido/validar.ts";
 
 const TAMANO_MAXIMO = 8_000;
+const TAMANO_MAXIMO_CRONOGRAMA = 200_000; // hasta 500 personas con sus fechas
 
 const ESQUEMAS: Record<string, Esquema> = {
   memoria_crear: {
@@ -88,7 +96,73 @@ const ESQUEMAS: Record<string, Esquema> = {
   telegram_codigo: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   telegram_desvincular: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   resumen_ahora: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
+  nombres_listar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
+  nombre_crear: {
+    type: "object",
+    properties: {
+      accion: { type: "string" },
+      tipo: { type: "string", enum: ["PERSONA", "LUGAR", "ORG"] },
+      valor: { type: "string", minLength: 2, maxLength: 120 },
+      alias: { type: "array", maxItems: 10, items: { type: "string", minLength: 2, maxLength: 60 } },
+    },
+    required: ["accion", "tipo", "valor"],
+  },
+  nombre_borrar: {
+    type: "object",
+    properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } },
+    required: ["accion", "id"],
+  },
+  licencias_cargar: {
+    type: "object",
+    properties: {
+      accion: { type: "string" },
+      archivo: { type: "string", minLength: 1, maxLength: 120 },
+      filas: {
+        type: "array", maxItems: 500,
+        items: {
+          type: "object",
+          properties: {
+            nombre: { type: "string", minLength: 3, maxLength: 80 },
+            guardia: { type: "string", minLength: 1, maxLength: 3 },
+            disp: { type: "integer", minimum: 0, maximum: 400 },
+            usados: { type: "integer", minimum: 0, maximum: 400 },
+            rest: { type: "integer", minimum: -400, maximum: 400 },
+            franjas: {
+              type: "array", maxItems: 6,
+              items: {
+                type: "object",
+                properties: { desde: { type: "string", minLength: 10, maxLength: 10 }, hasta: { type: "string", minLength: 10, maxLength: 10 } },
+                required: ["desde", "hasta"],
+              },
+            },
+          },
+          required: ["nombre", "guardia", "franjas"],
+        },
+      },
+    },
+    required: ["accion", "archivo", "filas"],
+  },
+  licencias_documentos: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
+  licencias_ver: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
+  licencias_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
 };
+
+/** Fechas reales y en orden; guardia en mayúsculas; nombre sin datos prohibidos. */
+function revisarFilas(filas: FilaCronograma[]): string | null {
+  const fecha = (f: string) => /^\d{4}-\d{2}-\d{2}$/.test(f) && !isNaN(Date.parse(f)) && new Date(f).toISOString().startsWith(f);
+  for (const f of filas) {
+    if (!/^[A-Za-z0-9]{1,3}$/.test(f.guardia)) return `guardia inválida para ${f.nombre}`;
+    f.guardia = f.guardia.toUpperCase();
+    if (!/^[\p{L}' .-]+$/u.test(f.nombre)) return `el nombre "${f.nombre.slice(0, 40)}" tiene caracteres no válidos`;
+    const m = motivoProhibido(f.nombre);
+    if (m) return `no guardo eso por seguridad: ${m}`;
+    for (const fr of f.franjas) {
+      if (!fecha(fr.desde) || !fecha(fr.hasta)) return `fecha inválida para ${f.nombre}`;
+      if (fr.hasta < fr.desde) return `${f.nombre}: el fin de una franja es anterior al inicio`;
+    }
+  }
+  return null;
+}
 
 async function leerAjustes(userId: string): Promise<Ajustes> {
   const { data } = await admin().from("ajustes").select(COLUMNAS_AJUSTES).eq("user_id", userId).maybeSingle();
@@ -128,7 +202,8 @@ async function atender(req: Request): Promise<Response> {
   let p: Record<string, unknown>;
   try {
     const crudo = await req.text();
-    if (crudo.length > TAMANO_MAXIMO) return respuestaJson(req, 413, { error: "mensaje_demasiado_grande" });
+    const limite = crudo.includes('"licencias_cargar"') ? TAMANO_MAXIMO_CRONOGRAMA : TAMANO_MAXIMO;
+    if (crudo.length > limite) return respuestaJson(req, 413, { error: "mensaje_demasiado_grande" });
     const json = JSON.parse(crudo);
     const esquema = ESQUEMAS[json?.accion];
     if (!esquema) return respuestaJson(req, 400, { error: "peticion_invalida", mensaje: "acción desconocida" });
@@ -151,7 +226,7 @@ async function atender(req: Request): Promise<Response> {
       case "memoria_editar": {
         const emb = crearEmbeddings();
         if (!emb) return respuestaJson(req, 503, { error: "configuracion_incompleta" });
-        const { data: lista } = await admin().from("seudonimos").select("id, tipo, valor, alias").eq("user_id", userId);
+        const lista = await cargarSeudonimos(userId);
         const deps = {
           userId, emb, canal: "web",
           seud: new Seudonimizador((lista ?? []) as EntradaSeudonimo[]),
@@ -238,6 +313,46 @@ async function atender(req: Request): Promise<Response> {
         await registrarActividad(userId, { tipo: "vinculo", herramienta: "telegram_desvinculado", canal: "web" });
         return respuestaJson(req, 200, { ok: true });
       }
+      case "nombres_listar": {
+        const lista = await cargarSeudonimos(userId);
+        return respuestaJson(req, 200, { nombres: lista.sort((a, b) => a.valor.localeCompare(b.valor)) });
+      }
+      case "nombre_crear": {
+        const valor = (p.valor as string).trim();
+        const m = motivoProhibido(valor);
+        if (m) return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: `no guardo eso por seguridad: ${m}` });
+        const r = await guardarSeudonimo(userId, { tipo: p.tipo as "PERSONA", valor, alias: (p.alias as string[]) ?? [] });
+        if (r.existia) return respuestaJson(req, 409, { error: "duplicado", mensaje: "ese nombre ya está protegido" });
+        await registrarActividad(userId, { tipo: "nombres", herramienta: "nombre_crear", canal: "web", parametros: { tipo: p.tipo } });
+        return respuestaJson(req, 200, { id: r.id });
+      }
+      case "nombre_borrar": {
+        await borrarSeudonimo(userId, p.id as number);
+        await registrarActividad(userId, { tipo: "nombres", herramienta: "nombre_borrar", canal: "web" });
+        return respuestaJson(req, 200, { ok: true });
+      }
+      case "licencias_cargar": {
+        const filas = p.filas as FilaCronograma[];
+        for (const f of filas) { f.disp ??= null; f.usados ??= null; f.rest ??= null; }
+        const problema = revisarFilas(filas);
+        if (problema) return respuestaJson(req, 400, { error: "peticion_invalida", mensaje: problema });
+        const r = await guardarCronograma(userId, (p.archivo as string).replace(/[^\p{L}\p{N} ._()-]/gu, "_"), filas);
+        // En la auditoría: solo cantidades (los nombres son datos de terceros)
+        await registrarActividad(userId, {
+          tipo: "documento", herramienta: "licencias_cargar", canal: "web",
+          parametros: { version: r.version, personas: r.personas, franjas: r.franjas, nombres_nuevos: r.nombres_nuevos, cambios: r.cambios?.length ?? null },
+        });
+        return respuestaJson(req, 200, r);
+      }
+      case "licencias_documentos":
+        return respuestaJson(req, 200, { documentos: await listarDocumentos(userId) });
+      case "licencias_ver":
+        return respuestaJson(req, 200, { personas: await verDocumento(userId, p.id as number) });
+      case "licencias_borrar": {
+        const ok = await borrarDocumento(userId, p.id as number);
+        await registrarActividad(userId, { tipo: "documento", herramienta: "licencias_borrar", canal: "web", ok });
+        return respuestaJson(req, ok ? 200 : 404, ok ? { ok } : { error: "no_existe" });
+      }
       case "resumen_ahora": {
         const aj = await leerAjustes(userId);
         const texto = await generarResumen(userId, aj, { enviarTelegram: !!aj.telegram_chat_id });
@@ -245,6 +360,10 @@ async function atender(req: Request): Promise<Response> {
       }
     }
   } catch (e) {
+    if (e instanceof ErrorSeudonimos) {
+      return respuestaJson(req, e.codigo === "configuracion" ? 503 : 422, { error: e.codigo === "configuracion" ? "configuracion_incompleta" : "no_se_pudo", mensaje: e.message });
+    }
+    if (e instanceof ErrorLicencias) return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: e.message });
     if (e instanceof ErrorMemoria || e instanceof ErrorConfirmacion || e instanceof ErrorLLM || e instanceof ErrorGoogle || e instanceof ErrorTelegram) {
       return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: e.message });
     }

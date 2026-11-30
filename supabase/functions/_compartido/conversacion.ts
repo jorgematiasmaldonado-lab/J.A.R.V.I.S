@@ -20,6 +20,7 @@ import { buscarMemorias, contextoMemoria, leerPerfil, type Recuerdo } from "./me
 import { promptSistema } from "./prompt.ts";
 import { admin, config, consumirCupo, registrarActividad } from "./seguridad.ts";
 import { type EntradaSeudonimo, Seudonimizador } from "./seudonimizar.ts";
+import { cargarSeudonimos } from "./seudonimos.ts";
 
 const MENSAJES_DE_CONTEXTO = 20;
 const RECUERDOS_POR_MENSAJE = 5;
@@ -44,7 +45,7 @@ export async function prepararConversacion(userId: string, canal: string): Promi
   const db = admin();
   const [{ data: aj, error: e1 }, { data: lista, error: e2 }, { data: hist, error: e3 }] = await Promise.all([
     db.from("ajustes").select(COLUMNAS_AJUSTES).eq("user_id", userId).maybeSingle(),
-    db.from("seudonimos").select("id, tipo, valor, alias").eq("user_id", userId),
+    cargarSeudonimos(userId).then((data) => ({ data, error: null }), (error) => ({ data: null, error })),
     db.from("mensajes").select("rol, contenido").eq("user_id", userId).order("id", { ascending: false }).limit(MENSAJES_DE_CONTEXTO),
   ]);
   for (const e of [e1, e2, e3]) if (e) console.error("Error leyendo datos del usuario:", e.message);

@@ -63,7 +63,11 @@ body {
 .pestana {
   font-size: .7rem; letter-spacing: .25em; padding: .35rem .7rem; border-radius: .5rem;
   color: #0891b2; border: 1px solid transparent; background: transparent; cursor: pointer;
+  white-space: nowrap; flex-shrink: 0;
 }
+/* Si no entran todas (celulares angostos), la barra se desliza de costado sin mostrar la barra de desplazamiento */
+.pestanas { scrollbar-width: none; }
+.pestanas::-webkit-scrollbar { display: none; }
 .pestana:hover { color: #67e8f9; }
 .pestana.activa { color: #a5f3fc; border-color: #155e75; background: rgba(8, 51, 68, .5); }
 .pestana:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
@@ -71,5 +75,5 @@ body {
 /* ---------------- Cerebro (Fase 2.5) ---------------- */
 #panelCerebro:fullscreen { background: radial-gradient(circle at 50% 40%, #0b2a3d 0%, #020617 65%); padding-top: env(safe-area-inset-top); }
 #consolaCerebro { font-family: "JetBrains Mono", ui-monospace, monospace; }
-/* En celulares angostos las pestañas se achican un poco para que entren las cinco */
-@media (max-width: 420px) { .pestana { letter-spacing: .12em; padding: .35rem .45rem; font-size: .62rem; } }
+/* En celulares angostos las pestañas se achican un poco para que entren las seis */
+@media (max-width: 420px) { .pestana { letter-spacing: .08em; padding: .35rem .38rem; font-size: .6rem; } }

@@ -10,31 +10,32 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**58 %** · **Fase 3A — Proyectos y noticias: terminada y probada** desplegada y funcionando. Próxima: Fase 3B, documentos y licencias.
+**65 %** · **Fase 3B — Cronograma de licencias: terminada y probada** (falta desplegarla). Próxima: Fase 3C.
 
 ## Último trabajo hecho
-- Jarvis lee sus proyectos en GitHub, en solo lectura, y da un informe hablado con ficha en pantalla.
-- Lista de proyectos por actividad, y pedidos de programación anotados para Claude Code.
-- Noticias de medios reales por RSS, gratis, con las fuentes en pantalla.
-- Titulares en el resumen matutino, y temas de noticias elegibles en Ajustes.
-- ESTADO.md armado con datos reales en quince repositorios; siete ya están en GitHub.
-- El Cerebro muestra los servicios nuevos: GitHub y RSS.
+- Pantalla DOCS: el PDF del cronograma se lee en el celular, sin subirlo y sin pasar por Gemini.
+- Vista previa editable: lo dudoso en amarillo, guardia por persona y confirmación antes de guardar.
+- Versiones del cronograma, con aviso de qué cambió entre una y otra.
+- Jarvis responde quién está de licencia, cuándo vuelve alguien y cuántos días le quedan, con consultas exactas.
+- Nombres protegidos cifrados, con la clave en Vault. El resumen matutino avisa licencias y guardias cortas.
+- ESTADO.md y CLAUDE.md en siete repositorios.
 
 ## Pendientes
-- [x] Crear el token de GitHub de solo lectura y cargarlo en Supabase.
-- [x] Aprobar el despliegue del backend de la Fase 3A.
-- [x] Probar "¿cómo va Jarvis?" y "¿qué pasó hoy en Córdoba?".
-- [x] ESTADO.md y CLAUDE.md en siete repositorios: los de ETAC y bomberos, PictoRescate, Hot Dog 369 y SR Gestoría.
+- [ ] Aprobar el despliegue de la Fase 3B.
+- [ ] Cargar el cronograma real en DOCS y revisar la vista previa.
+- [ ] Configurar el mínimo de personal por guardia en Ajustes.
 - [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
+- [ ] Actualizar pdf.js en Gestión de Personal ETAC: la versión 3.11.174 tiene una falla de seguridad conocida.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
 
 ## Problemas conocidos
 - En Chrome de Android el modo manos libres se corta y reinicia. Se resuelve con Porcupine en la Fase 4.
-- Los nombres que no estén en "Nombres protegidos" no se ocultan al modelo.
+- Los nombres que no estén en "Nombres protegidos" no se ocultan al modelo. Los del cronograma se agregan solos.
+- Un PDF escaneado, sin texto, todavía no se puede leer: hay que exportarlo desde el archivo original.
 - Los audios de Telegram todavía no se procesan, por privacidad.
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- **Fase 3B:** documentos, empezando por el cronograma de licencias en PDF. Hay que elegir la librería para leer PDF.
+- **Fase 3B-2:** reglamentos y manuales, con respuestas que citan el documento y la página.
 - **Fase 3C:** Drive, contactos y conectores de solo lectura a las apps.

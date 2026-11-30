@@ -22,6 +22,7 @@ import {
 } from "./organizacion.ts";
 import { anotarParaClaude, estadoProyecto, listarProyectos } from "./proyectos.ts";
 import { noticias } from "./noticias.ts";
+import { consultarLicencias } from "./licencias.ts";
 import { ErrorGitHub } from "../github.ts";
 import { crearEvento, listarEventos } from "./agenda.ts";
 import { ErrorGoogle } from "../google.ts";
@@ -35,12 +36,13 @@ const REGISTRO: Herramienta[] = [
   crearRecordatorio, listarRecordatorios, cancelarRecordatorio,
   listarEventos, crearEvento,
   estadoProyecto, anotarParaClaude, noticias,
+  consultarLicencias,
 ];
 
 /** Herramientas cuyos parámetros son datos personales: en la auditoría va solo el tamaño. */
 const PARAMETROS_PRIVADOS = new Set([
   "guardar_memoria", "buscar_memorias", "crear_tarea", "completar_tarea", "crear_proyecto", "crear_recordatorio", "crear_evento",
-  "anotar_para_claude",
+  "anotar_para_claude", "consultar_licencias",
 ]);
 const POR_NOMBRE = new Map(REGISTRO.map((h) => [h.nombre, h]));
 

@@ -4,6 +4,7 @@
 // =====================================================================
 
 import { mostrarAdjuntos } from "./adjuntos.js";
+import { cargarDocumentos } from "./documentos.js";
 import { CONFIGURADO, VERSION } from "./config.js";
 import { sb } from "./supa.js";
 import * as auth from "./auth.js";
@@ -193,11 +194,12 @@ function mostrarPanel(id) {
     b.classList.toggle("activa", activa);
     b.setAttribute("aria-selected", String(activa));
   }
-  for (const p of ["panelChat", "panelHoy", "panelMemoria", "panelActividad", "panelCerebro"]) $(p).hidden = p !== id;
+  for (const p of ["panelChat", "panelHoy", "panelMemoria", "panelDocumentos", "panelActividad", "panelCerebro"]) $(p).hidden = p !== id;
   if (id === "panelCerebro") cerebro.abrir(); else cerebro.cerrar();
   if (id === "panelHoy") cargarHoy();
   if (id === "panelMemoria") cargarMemoria();
   if (id === "panelActividad") cargarActividad();
+  if (id === "panelDocumentos") cargarDocumentos();
 }
 for (const b of document.querySelectorAll(".pestana")) b.onclick = () => mostrarPanel(b.dataset.panel);
 
@@ -380,6 +382,7 @@ $("btnConfig").onclick = () => {
   $("cfgAvisarEventos").checked = ajustes.avisar_eventos !== false;
   const temas = new Set(ajustes.temas_noticias ?? []);
   for (const c of $("cfgTemas").querySelectorAll("input")) c.checked = temas.has(c.value);
+  $("cfgMinimo").value = String(ajustes.licencias_minimo ?? 0);
   cargarVoces();
   abrirModal();
   cargarConexiones();
@@ -411,6 +414,7 @@ $("btnGuardar").onclick = async () => {
     no_molestar_hasta: hora("cfgNmHasta", "07:00"),
     avisar_eventos: $("cfgAvisarEventos").checked,
     temas_noticias: [...$("cfgTemas").querySelectorAll("input:checked")].map((c) => c.value),
+    licencias_minimo: Math.max(0, Math.min(99, parseInt($("cfgMinimo").value, 10) || 0)),
   };
   const ciudadCambio = nuevo.ciudad_base !== (ajustes.ciudad_base ?? null);
   try {

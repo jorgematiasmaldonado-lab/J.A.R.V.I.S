@@ -82,6 +82,19 @@
 | **Recorrer archivos fuera del repositorio** | Las rutas se validan (sin `..`) y los nombres de repositorio con una expresión estricta. | Prueba Deno |
 | **Contenido de repositorios en Gemini** | Pasa por el seudonimizador como cualquier resultado de herramienta. Los nombres de clientes solo se ocultan si están en "Nombres protegidos". | Aviso en el README |
 
+## Revisión Fase 3B (cronograma de licencias y nombres cifrados)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Datos de terceros (Ley 25.326)** | Nombres protegidos **cifrados** con AES-256-GCM e IV propio por valor. La clave está en Supabase Vault y solo la lee `service_role`. Una huella HMAC evita repetidos sin revelar el nombre. Las licencias guardan solo el número de persona. | Pruebas Deno (cifrado, huella, datos alterados) e integración: en la base no hay ningún nombre legible |
+| **El PDF con datos del personal** | Se lee en el navegador. **No se sube**: al servidor van solo las filas que el dueño confirmó. No se guarda el original. | Prueba E2E: ningún pedido lleva el PDF |
+| **PDF malicioso** | pdf.js 6.5.438 (posterior a la corrección del CVE-2024-4367) con `isEvalSupported: false`, sin XFA ni fuentes incrustadas. Máximo 15 MB y 40 páginas. | Código de `lector-cronograma.js` |
+| **Librería alterada** | pdf.js alojado y comparado **byte por byte** con el paquete oficial en cada publicación. CSP sin `unsafe-eval`; el *worker* es del mismo origen. | `scripts/verificar-librerias.sh` en el workflow de Pages |
+| **Nombres hacia Gemini** | Los nombres del cronograma pasan a *Nombres protegidos* con apodos (apellido solo si no se repite, y orden inverso). Gemini ve `[PERSONA_n]`. | Prueba Deno: "Gómez" y "Juan Carlos Gómez" se ocultan |
+| **Escrituras desde la app** | La app ya no puede escribir `seudonimos` ni las tablas de licencias: todo pasa por `jarvis-acciones`, con validación de fechas, guardias y datos prohibidos. | Base local: `permission denied`; E2E: cero escrituras directas |
+| **Auditoría con datos personales** | `actividad` registra solo cantidades (versión, personas, franjas). | Prueba de integración |
+| **Respuestas inventadas** | Las fechas salen de consultas exactas (`consultar_licencias`). El prompt prohíbe calcularlas de memoria. | Integración: la herramienta contra la base real |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |
@@ -93,7 +106,7 @@
 | Actions fijadas por etiqueta (`@v7`) y no por SHA | Bajo | Solo acciones oficiales de GitHub, actualizadas con Dependabot | Fijar por SHA en la Fase 5 |
 | `verify_jwt` del gateway desactivado | Bajo | La función verifica el token contra Auth en cada pedido | Reactivarlo si Supabase lo recomienda con las claves nuevas |
 | Supabase Free pausa el proyecto por inactividad | Disponibilidad | El reloj consulta la base cada minuto, pero no está confirmado que eso cuente como actividad | Revisar si se pausa en una semana sin uso; si pasa, se evalúa en la Fase 5 |
-| Columnas con datos de terceros sin cifrado propio | Medio (desde la Fase 3) | Todavía no se guardan datos de terceros | Fase 3: cifrado por columna antes de cargar el personal |
+| Quien obtenga la clave `service_role` puede descifrar los nombres | Medio | La clave solo vive en los secrets de Supabase; Vault guarda la clave de datos cifrada | Rotar `service_role` si se sospecha una filtración (ver abajo) |
 | Sin botón de pánico | Medio | "Cerrar en todos" + rotar la clave en AI Studio | Fase 5 |
 
 ## Si sospecho que algo se filtró

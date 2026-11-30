@@ -113,10 +113,11 @@
   </header>
 
   <!-- Pestañas -->
-  <nav class="flex gap-1 px-4 mt-3" role="tablist" aria-label="Secciones">
+  <nav class="flex gap-1 px-4 mt-3 overflow-x-auto pestanas" role="tablist" aria-label="Secciones">
     <button class="pestana activa" role="tab" data-panel="panelChat" aria-selected="true">CHAT</button>
     <button class="pestana" role="tab" data-panel="panelHoy" aria-selected="false">HOY</button>
     <button class="pestana" role="tab" data-panel="panelMemoria" aria-selected="false">MEMORIA</button>
+    <button class="pestana" role="tab" data-panel="panelDocumentos" aria-selected="false">DOCS</button>
     <button class="pestana" role="tab" data-panel="panelActividad" aria-selected="false">ACTIVIDAD</button>
     <button class="pestana" role="tab" data-panel="panelCerebro" aria-selected="false">CEREBRO</button>
   </nav>
@@ -282,6 +283,44 @@
   </section>
 
   <!-- ========== Panel: Actividad ========== -->
+  <section id="panelDocumentos" class="flex-1 min-h-0 overflow-y-auto px-4 py-4" role="tabpanel" hidden>
+    <div class="max-w-3xl mx-auto space-y-6 pb-8">
+      <div class="space-y-2">
+        <h2 class="text-sm tracking-[.3em] text-cyan-300">CRONOGRAMA DE LICENCIAS</h2>
+        <p class="text-xs text-cyan-600">Elija el PDF del cronograma anual. Se lee en este dispositivo: el archivo no se sube ni pasa por Gemini. Antes de guardar le muestro lo que entendí para que lo revise.</p>
+        <label class="inline-flex items-center gap-2 bg-cyan-600 text-slate-950 font-bold rounded px-3 py-2 text-xs cursor-pointer">
+          📄 Elegir PDF
+          <input id="docArchivo" type="file" accept="application/pdf,.pdf" class="sr-only">
+        </label>
+        <p id="docMsg" class="text-xs min-h-4" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="docPrevia" class="space-y-3" hidden>
+        <h2 class="text-sm tracking-[.3em] text-cyan-300">ESTO ES LO QUE ENTENDÍ</h2>
+        <p id="docResumen" class="text-xs text-cyan-500"></p>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-cyan-500">Guardia para todos:</span>
+          <select id="docGuardiaTodos" class="bg-slate-950 border border-cyan-800 rounded px-2 py-1"></select>
+          <button id="docAplicarGuardia" type="button" class="border border-cyan-800 rounded px-2 py-1 text-cyan-300">Aplicar</button>
+          <span class="text-cyan-700">(después puede cambiar la de cada persona)</span>
+        </div>
+        <div id="docFilas" class="space-y-2"></div>
+        <div class="flex flex-wrap gap-2 justify-end sticky bottom-0 bg-slate-950/95 py-2">
+          <button id="docCancelar" type="button" class="border border-cyan-800 rounded px-3 py-2 text-xs text-cyan-300">Cancelar</button>
+          <button id="docConfirmar" type="button" class="bg-cyan-600 text-slate-950 font-bold rounded px-3 py-2 text-xs disabled:opacity-50">Confirmar y guardar</button>
+        </div>
+      </div>
+
+      <div id="docResultado" class="space-y-1" hidden></div>
+
+      <div class="space-y-2">
+        <h2 class="text-sm tracking-[.3em] text-cyan-300">VERSIONES</h2>
+        <div id="docVersiones" class="space-y-2"></div>
+      </div>
+      <div id="docVer" class="space-y-2" hidden></div>
+    </div>
+  </section>
+
   <section id="panelActividad" class="flex-1 min-h-0 overflow-y-auto px-4 py-4" role="tabpanel" hidden>
     <div class="max-w-2xl mx-auto pb-8">
       <div class="flex items-center justify-between mb-2">
@@ -334,6 +373,12 @@
       <label class="flex items-center gap-2"><input type="checkbox" value="ciberseguridad" class="accent-cyan-400"> Ciberseguridad</label>
       <label class="flex items-center gap-2"><input type="checkbox" value="emergencias" class="accent-cyan-400"> Emergencias y clima</label>
     </div>
+
+    <p class="text-[11px] text-cyan-600 tracking-widest pt-2">LICENCIAS</p>
+    <label class="flex items-center gap-2 flex-wrap">Avisar si una guardia queda con menos de
+      <input id="cfgMinimo" type="number" min="0" max="99" inputmode="numeric" class="w-16 bg-slate-950 border border-cyan-800 rounded px-2 py-1"> personas
+    </label>
+    <p class="text-[11px] text-cyan-700">0 = sin aviso. Se cuenta por guardia, según el cronograma cargado en DOCS.</p>
 
     <p class="text-[11px] text-cyan-600 tracking-widest pt-2">CONEXIONES</p>
     <div class="flex items-center justify-between gap-2">

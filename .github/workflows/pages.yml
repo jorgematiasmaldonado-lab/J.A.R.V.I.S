@@ -13,7 +13,7 @@ name: Publicar web
 on:
   push:
     branches: [main]
-    paths: ["web/**", "scripts/configurar-web.sh", ".github/workflows/pages.yml"]
+    paths: ["web/**", "scripts/configurar-web.sh", "scripts/verificar-librerias.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,9 @@ jobs:
 
       - name: Buscar secretos
         run: bash scripts/buscar-secretos.sh
+
+      - name: Verificar librerías alojadas (idénticas al paquete oficial)
+        run: bash scripts/verificar-librerias.sh
 
       - name: Completar configuración pública
         env:

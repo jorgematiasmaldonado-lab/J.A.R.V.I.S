@@ -26,6 +26,7 @@ export interface Ajustes {
   no_molestar_hasta: string;
   telegram_chat_id: number | null;
   temas_noticias: string[];
+  licencias_minimo: number;
 }
 
 export const AJUSTES_POR_DEFECTO: Ajustes = {
@@ -33,10 +34,11 @@ export const AJUSTES_POR_DEFECTO: Ajustes = {
   zona_horaria: "America/Argentina/Cordoba", google_conectado: false,
   no_molestar_desde: "23:00", no_molestar_hasta: "07:00", telegram_chat_id: null,
   temas_noticias: ["cordoba", "argentina", "ia", "tecnologia", "ciberseguridad"],
+  licencias_minimo: 0,
 };
 
 export const COLUMNAS_AJUSTES =
-  "nombre_trato, ciudad_base, ciudad_lat, ciudad_lon, zona_horaria, google_conectado, no_molestar_desde, no_molestar_hasta, telegram_chat_id, temas_noticias";
+  "nombre_trato, ciudad_base, ciudad_lat, ciudad_lon, zona_horaria, google_conectado, no_molestar_desde, no_molestar_hasta, telegram_chat_id, temas_noticias, licencias_minimo";
 
 export interface Contexto {
   userId: string;
