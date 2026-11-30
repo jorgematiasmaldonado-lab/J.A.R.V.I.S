@@ -142,6 +142,8 @@ function textoAdjuntos(adjuntos: Adjunto[]): string {
     if (a.tipo === "fuentes") for (const f of a.items.slice(0, 6)) l.push(`• ${f.medio}: ${f.url}`);
     else if (a.tipo === "proyecto") l.push(`• ${a.repo}: ${a.url}`);
     else if (a.tipo === "citas") for (const c of a.items.slice(0, 5)) l.push(`• ${c.documento}, página ${c.pagina}`);
+    else if (a.tipo === "archivos") for (const f of a.items.slice(0, 6)) l.push(`• ${f.nombre}${f.url ? `: ${f.url}` : ""}`);
+    else if (a.tipo === "contactos") for (const c of a.items.slice(0, 3)) l.push(`• ${c.nombre}: ${[...c.telefonos, ...c.emails].join(" · ") || "sin datos"}`);
   }
   return l.length ? `\n\nFuentes:\n${[...new Set(l)].join("\n")}` : "";
 }

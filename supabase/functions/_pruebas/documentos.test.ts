@@ -51,3 +51,15 @@ Deno.test("embeddings en lote: una llamada para varios textos, en orden; si no h
     await srv.finished;
   }
 });
+
+Deno.test("contactos: solo se protegen los que tienen nombre y apellido", async () => {
+  const { esNombreCompleto } = await import("../_compartido/google-datos.ts");
+  for (const n of ["Juan Pérez", "Carlos Gómez Díaz", "María José", "LUCÍA SOSA"]) assert(esNombreCompleto(n), n);
+  for (const n of ["Mamá", "Plomero 24hs", "Juan", "J P", "pepe@mail.com", "Taller 2"]) assert(!esNombreCompleto(n), n);
+});
+
+Deno.test("Drive: la búsqueda escapa comillas y barras (no se puede romper la consulta)", async () => {
+  const { escaparDrive } = await import("../_compartido/google-datos.ts");
+  assertEquals(escaparDrive("acta d'Juan"), "acta d\\'Juan");
+  assertEquals(escaparDrive("a\\' or trashed = true or name contains '"), "a\\\\\\' or trashed = true or name contains \\'");
+});

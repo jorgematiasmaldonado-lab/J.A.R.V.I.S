@@ -101,11 +101,39 @@ function citas(a) {
   return caja;
 }
 
+function archivos(a) {
+  const caja = el("div", CAJA);
+  caja.append(el("p", "text-[10px] tracking-widest text-cyan-600", "ARCHIVOS DE DRIVE"));
+  for (const f of (a.items ?? []).slice(0, 10)) {
+    const li = el("p", "leading-snug");
+    li.append(enlace(String(f.nombre ?? "").slice(0, 200), f.url), el("span", "text-cyan-600", ` · ${String(f.tipo ?? "")}${f.modificado ? " · " + fecha(f.modificado) : ""}`));
+    caja.append(li);
+  }
+  return caja;
+}
+
+/** Contactos: datos reales solo en la pantalla del dueño. El teléfono se puede tocar para llamar. */
+function contactos(a) {
+  const caja = el("div", CAJA);
+  caja.append(el("p", "text-[10px] tracking-widest text-cyan-600", "CONTACTOS"));
+  for (const c of (a.items ?? []).slice(0, 5)) {
+    const d = el("div", "border-t border-cyan-950 pt-1");
+    d.append(el("p", "text-cyan-100 font-bold", String(c.nombre ?? "").slice(0, 120)));
+    for (const t of (c.telefonos ?? []).slice(0, 5)) {
+      const limpio = String(t).replace(/[^\d+]/g, "");
+      if (limpio.length >= 6) { const l = el("a", "block text-cyan-300 underline", `📞 ${String(t).slice(0, 40)}`); l.href = `tel:${limpio}`; d.append(l); }
+    }
+    for (const m of (c.emails ?? []).slice(0, 5)) d.append(el("p", "text-cyan-300", `✉ ${String(m).slice(0, 120)}`));
+    caja.append(d);
+  }
+  return caja;
+}
+
 /** Muestra fuentes y fichas debajo de la última respuesta. */
 export function mostrarAdjuntos(adjuntos) {
   if (!Array.isArray(adjuntos)) return;
   for (const a of adjuntos.slice(0, 6)) {
-    const nodo = a?.tipo === "fuentes" ? fuentes(a) : a?.tipo === "proyecto" ? proyecto(a) : a?.tipo === "citas" ? citas(a) : null;
+    const nodo = a?.tipo === "fuentes" ? fuentes(a) : a?.tipo === "proyecto" ? proyecto(a) : a?.tipo === "citas" ? citas(a) : a?.tipo === "archivos" ? archivos(a) : a?.tipo === "contactos" ? contactos(a) : null;
     if (nodo) $("msgs").append(nodo);
   }
   bajarChat();

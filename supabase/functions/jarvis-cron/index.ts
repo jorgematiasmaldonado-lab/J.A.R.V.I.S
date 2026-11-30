@@ -15,6 +15,8 @@ import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES } from "../_compart
 import { sincronizarCalendario } from "../_compartido/programacion.ts";
 import { procesarRecordatorios } from "../_compartido/reloj.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
+import { ALCANCE_CONTACTOS } from "../_compartido/google.ts";
+import { sincronizarContactos } from "../_compartido/google-datos.ts";
 import { admin, registrarActividad } from "../_compartido/seguridad.ts";
 import { compararSeguro } from "../_compartido/telegram.ts";
 import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
@@ -45,9 +47,10 @@ async function atender(req: Request): Promise<Response> {
   const userId = dueno.user_id as string;
 
   const { data: aj } = await db.from("ajustes")
-    .select(`${COLUMNAS_AJUSTES}, resumen_activo, resumen_hora, ultimo_resumen, avisar_eventos`).eq("user_id", userId).maybeSingle();
+    .select(`${COLUMNAS_AJUSTES}, resumen_activo, resumen_hora, ultimo_resumen, avisar_eventos, google_alcances, contactos_sincronizado`).eq("user_id", userId).maybeSingle();
   const ajustes = { ...AJUSTES_POR_DEFECTO, ...(aj ?? {}) } as Ajustes & {
     resumen_activo: boolean; resumen_hora: string; ultimo_resumen: string | null; avisar_eventos: boolean;
+    google_alcances: string[] | null; contactos_sincronizado: string | null;
   };
   const h: Horarios = { zona: ajustes.zona_horaria, noMolestarDesde: ajustes.no_molestar_desde, noMolestarHasta: ajustes.no_molestar_hasta };
   const ahora = new Date();
@@ -87,6 +90,24 @@ async function atender(req: Request): Promise<Response> {
       } catch (e) {
         informe.resumen = { error: (e as Error).message };
         await registrarActividad(userId, { tipo: "resumen", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
+      }
+    }
+  }
+
+  // 4) Nombres de los contactos de Google → "Nombres protegidos" (una vez por día)
+  if (ajustes.google_conectado && (ajustes.google_alcances ?? []).includes(ALCANCE_CONTACTOS) &&
+    (!ajustes.contactos_sincronizado || ajustes.contactos_sincronizado < hoy)) {
+    // Se marca antes, con la misma condición, para que dos ejecuciones no lo hagan a la vez
+    let q = db.from("ajustes").update({ contactos_sincronizado: hoy }).eq("user_id", userId);
+    q = ajustes.contactos_sincronizado ? q.eq("contactos_sincronizado", ajustes.contactos_sincronizado) : q.is("contactos_sincronizado", null);
+    const { data: tomado } = await q.select("user_id");
+    if (tomado?.length) {
+      try {
+        informe.contactos = await sincronizarContactos(userId);
+        await registrarActividad(userId, { tipo: "reloj", herramienta: "sincronizar_contactos", canal: "reloj", parametros: informe.contactos });
+      } catch (e) {
+        informe.contactos = { error: (e as Error).message };
+        await registrarActividad(userId, { tipo: "reloj", herramienta: "sincronizar_contactos", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
       }
     }
   }

@@ -87,7 +87,19 @@ export interface AdjuntoCitas {
   items: { documento: string; pagina: number; texto: string }[];
 }
 
-export type Adjunto = AdjuntoFuentes | AdjuntoProyecto | AdjuntoCitas;
+/** Archivos de Drive con su enlace. */
+export interface AdjuntoArchivos {
+  tipo: "archivos";
+  items: { nombre: string; tipo: string; modificado: string; url: string | null }[];
+}
+
+/** Contactos encontrados (datos reales: solo van a la pantalla del dueño, nunca al modelo). */
+export interface AdjuntoContactos {
+  tipo: "contactos";
+  items: { nombre: string; telefonos: string[]; emails: string[] }[];
+}
+
+export type Adjunto = AdjuntoFuentes | AdjuntoProyecto | AdjuntoCitas | AdjuntoArchivos | AdjuntoContactos;
 
 export interface Herramienta {
   nombre: string;

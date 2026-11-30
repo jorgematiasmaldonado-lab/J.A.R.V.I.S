@@ -65,8 +65,11 @@ Deno.test("Google: URL de autorización con PKCE, permiso mínimo y acceso perma
 
   const u = new URL(urlAutorizacion({ clientId: "cliente", redirect: "https://x.supabase.co/functions/v1/jarvis-google", estado: "est", desafio }));
   assertEquals(u.origin + u.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
-  assertEquals(u.searchParams.get("scope"), ALCANCE);
-  assertEquals(u.searchParams.get("scope"), "https://www.googleapis.com/auth/calendar.events");
+  // Exactamente tres permisos: crear/ver eventos y, en SOLO LECTURA, Drive y contactos (Fase 3C-1)
+  assertEquals(u.searchParams.get("scope")!.split(" "), [
+    ALCANCE, "https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/contacts.readonly",
+  ]);
+  assertEquals(ALCANCE, "https://www.googleapis.com/auth/calendar.events");
   assertEquals(u.searchParams.get("access_type"), "offline");
   assertEquals(u.searchParams.get("code_challenge_method"), "S256");
   assertEquals(u.searchParams.get("code_challenge"), desafio);

@@ -191,9 +191,13 @@ export async function cargarConexiones() {
   try {
     estadoConexiones = await api.conexiones();
     const c = estadoConexiones;
-    $("conexGoogleEstado").textContent = c.google ? "Conectado: Jarvis puede ver y crear eventos." :
-      c.google_configurado ? "No conectado." : "Falta configurar Google en el servidor (README, Fase 2).";
-    $("btnGoogle").textContent = c.google ? "Desconectar" : "Conectar";
+    const faltan = c.google && (!c.google_drive || !c.google_contactos);
+    $("conexGoogleEstado").textContent = c.google
+      ? `Calendar ✓ · Drive ${c.google_drive ? "✓" : "✗"} · Contactos ${c.google_contactos ? "✓" : "✗"}` +
+        (faltan ? " — toque «Dar permisos» y marque Drive y Contactos en Google." : " (todo en solo lectura, salvo crear eventos).")
+      : c.google_configurado ? "No conectado." : "Falta configurar Google en el servidor (README, Fase 2).";
+    $("btnGoogle").textContent = faltan ? "Dar permisos" : c.google ? "Desconectar" : "Conectar";
+    $("btnGoogle").dataset.modo = faltan ? "permisos" : c.google ? "desconectar" : "conectar";
     $("btnGoogle").disabled = !c.google && !c.google_configurado;
     $("conexTelegramEstado").textContent = c.telegram ? "Vinculado: recibe avisos y puede hablar con Jarvis." :
       c.telegram_configurado ? "No vinculado." : "Falta configurar el bot en el servidor (README, Fase 2).";
@@ -210,8 +214,8 @@ $("btnGoogle").onclick = async () => {
   const b = $("btnGoogle");
   b.disabled = true;
   try {
-    if (estadoConexiones?.google) {
-      if (!confirm("¿Desconectar Google Calendar? Jarvis deja de ver su agenda y se cancelan los avisos de reuniones pendientes.")) return;
+    if (b.dataset.modo === "desconectar") {
+      if (!confirm("¿Desconectar Google? Jarvis deja de ver su agenda, su Drive y sus contactos, y se cancelan los avisos de reuniones pendientes.")) return;
       await api.googleDesconectar();
       await cargarConexiones();
     } else {

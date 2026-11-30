@@ -2,8 +2,11 @@
 // J.A.R.V.I.S. · Google Calendar (OAuth 2.0 con PKCE)
 // Autor: Maldonado Jorge Matias
 //
-// - Permiso mínimo: https://www.googleapis.com/auth/calendar.events
-//   (ver y crear eventos; no da acceso a otros datos de Google).
+// - Permisos mínimos:
+//     calendar.events     ver y crear eventos
+//     drive.readonly      buscar y leer archivos de Drive (Fase 3C-1, sin modificar nada)
+//     contacts.readonly   leer los contactos (Fase 3C-1)
+//   Google deja otorgarlos uno por uno: se guarda cuáles se dieron.
 // - El refresh token vive cifrado en Supabase Vault; acá solo se pide un
 //   token de acceso de corta duración cada vez que hace falta.
 // - Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
@@ -12,10 +15,15 @@
 import { admin } from "./seguridad.ts";
 
 export const ALCANCE = "https://www.googleapis.com/auth/calendar.events";
+export const ALCANCE_DRIVE = "https://www.googleapis.com/auth/drive.readonly";
+export const ALCANCE_CONTACTOS = "https://www.googleapis.com/auth/contacts.readonly";
+const ALCANCES = [ALCANCE, ALCANCE_DRIVE, ALCANCE_CONTACTOS];
 const AUTORIZAR = "https://accounts.google.com/o/oauth2/v2/auth";
-const TOKEN = "https://oauth2.googleapis.com/token";
-const REVOCAR = "https://oauth2.googleapis.com/revoke";
-const CALENDARIO = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
+// GOOGLE_APIS_URL permite apuntar a un Google de prueba (nunca se usa en producción)
+const PRUEBA = (Deno.env.get("GOOGLE_APIS_URL") ?? "").replace(/\/$/, "");
+const TOKEN = (PRUEBA || "https://oauth2.googleapis.com") + "/token";
+const REVOCAR = (PRUEBA || "https://oauth2.googleapis.com") + "/revoke";
+const CALENDARIO = (PRUEBA || "https://www.googleapis.com") + "/calendar/v3/calendars/primary/events";
 
 export class ErrorGoogle extends Error {}
 
@@ -57,7 +65,7 @@ export function urlAutorizacion(op: { clientId: string; redirect: string; estado
     client_id: op.clientId,
     redirect_uri: op.redirect,
     response_type: "code",
-    scope: ALCANCE,
+    scope: ALCANCES.join(" "),
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "false",
@@ -87,13 +95,43 @@ async function pedirToken(cuerpo: Record<string, string>): Promise<Record<string
   return j;
 }
 
-/** Cambia el código de autorización por el refresh token. */
-export async function canjearCodigo(codigo: string, verificador: string): Promise<string> {
+/** Cambia el código de autorización por el refresh token. Devuelve también los permisos otorgados. */
+export async function canjearCodigo(codigo: string, verificador: string): Promise<{ refresh: string; alcances: string[] }> {
   const j = await pedirToken({ grant_type: "authorization_code", code: codigo, code_verifier: verificador, redirect_uri: urlRetorno() });
   const refresh = j.refresh_token as string | undefined;
   if (!refresh) throw new ErrorGoogle("Google no entregó un permiso permanente; quite el acceso de Jarvis en su cuenta de Google y vuelva a conectar");
-  if (!String(j.scope ?? "").includes(ALCANCE)) throw new ErrorGoogle("no se otorgó el permiso del calendario");
-  return refresh;
+  const alcances = String(j.scope ?? "").split(/\s+/).filter((x) => ALCANCES.includes(x));
+  if (!alcances.includes(ALCANCE)) throw new ErrorGoogle("no se otorgó el permiso del calendario");
+  return { refresh, alcances };
+}
+
+// ---------------------------------------------------------------------
+// Token de acceso (compartido por Calendar, Drive y contactos)
+// ---------------------------------------------------------------------
+/** Pide un token de acceso de corta duración con el refresh token guardado en Vault. */
+export async function accesoGoogle(userId: string): Promise<string> {
+  const { data: refresh, error } = await admin().rpc("leer_token_google", { p_user: userId });
+  if (error) throw new Error("leer_token_google: " + error.message);
+  if (!refresh) throw new ErrorGoogle("Google no está conectado; conéctelo en Ajustes");
+  try {
+    const j = await pedirToken({ grant_type: "refresh_token", refresh_token: refresh as string });
+    return j.access_token as string;
+  } catch (e) {
+    // invalid_grant = el permiso fue revocado o venció: se marca como desconectado
+    if ((e as { codigo?: string }).codigo === "invalid_grant") {
+      await admin().from("ajustes").update({ google_conectado: false, google_alcances: [] }).eq("user_id", userId);
+      await admin().rpc("borrar_token_google", { p_user: userId });
+      throw new ErrorGoogle("perdí el permiso de Google; vuelva a conectarlo en Ajustes");
+    }
+    throw e;
+  }
+}
+
+/** ¿Qué permisos de Google tiene hoy el dueño? (sin llamar a Google) */
+export async function permisosGoogle(userId: string): Promise<{ conectado: boolean; drive: boolean; contactos: boolean }> {
+  const { data } = await admin().from("ajustes").select("google_conectado, google_alcances").eq("user_id", userId).maybeSingle();
+  const a: string[] = data?.google_alcances ?? [];
+  return { conectado: !!data?.google_conectado, drive: !!data?.google_conectado && a.includes(ALCANCE_DRIVE), contactos: !!data?.google_conectado && a.includes(ALCANCE_CONTACTOS) };
 }
 
 export async function revocar(token: string): Promise<void> {
@@ -137,23 +175,8 @@ export class Calendario {
   constructor(private userId: string) {}
 
   private async token(): Promise<string> {
-    if (this.acceso) return this.acceso;
-    const { data: refresh, error } = await admin().rpc("leer_token_google", { p_user: this.userId });
-    if (error) throw new Error("leer_token_google: " + error.message);
-    if (!refresh) throw new ErrorGoogle("Google Calendar no está conectado; conéctelo en Ajustes");
-    try {
-      const j = await pedirToken({ grant_type: "refresh_token", refresh_token: refresh as string });
-      this.acceso = j.access_token as string;
-      return this.acceso;
-    } catch (e) {
-      // invalid_grant = el permiso fue revocado o venció: se marca como desconectado
-      if ((e as { codigo?: string }).codigo === "invalid_grant") {
-        await admin().from("ajustes").update({ google_conectado: false }).eq("user_id", this.userId);
-        await admin().rpc("borrar_token_google", { p_user: this.userId });
-        throw new ErrorGoogle("perdí el permiso de Google Calendar; vuelva a conectarlo en Ajustes");
-      }
-      throw e;
-    }
+    if (!this.acceso) this.acceso = await accesoGoogle(this.userId);
+    return this.acceso;
   }
 
   private async pedir(url: string, init: RequestInit = {}): Promise<unknown> {

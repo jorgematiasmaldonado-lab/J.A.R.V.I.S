@@ -11,7 +11,9 @@
 // Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, APP_URL.
 // =====================================================================
 
-import { aleatorio, canjearCodigo, pkce, revocar, sha256Hex, urlAutorizacion, urlRetorno } from "../_compartido/google.ts";
+import {
+  ALCANCE_CONTACTOS, ALCANCE_DRIVE, aleatorio, canjearCodigo, pkce, revocar, sha256Hex, urlAutorizacion, urlRetorno,
+} from "../_compartido/google.ts";
 import {
   admin, encabezadosCors, ErrorAcceso, origenPermitido, registrarActividad, respuestaJson, verificarUsuario,
 } from "../_compartido/seguridad.ts";
@@ -59,12 +61,13 @@ async function atender(req: Request): Promise<Response> {
     const { user_id: userId, verificador } = data[0];
 
     try {
-      const refresh = await canjearCodigo(codigo, verificador);
+      const { refresh, alcances } = await canjearCodigo(codigo, verificador);
       const { error } = await admin().rpc("guardar_token_google", { p_user: userId, p_token: refresh });
       if (error) throw new Error("guardar_token_google: " + error.message);
-      await admin().from("ajustes").upsert({ user_id: userId, google_conectado: true }, { onConflict: "user_id" });
+      // contactos_sincronizado = null → el reloj sincroniza los nombres de los contactos enseguida
+      await admin().from("ajustes").upsert({ user_id: userId, google_conectado: true, google_alcances: alcances, contactos_sincronizado: null }, { onConflict: "user_id" });
       await admin().from("config_privada").update({ ultima_sync: null }).eq("id", 1); // sincronizar enseguida
-      await registrarActividad(userId, { tipo: "vinculo", herramienta: "google_calendar", canal: "web" });
+      await registrarActividad(userId, { tipo: "vinculo", herramienta: "google_calendar", canal: "web", parametros: { drive: alcances.includes(ALCANCE_DRIVE), contactos: alcances.includes(ALCANCE_CONTACTOS) } });
       return volverALaApp("ok");
     } catch (e) {
       await registrarActividad(userId, { tipo: "vinculo", herramienta: "google_calendar", canal: "web", ok: false, resultado: { error: (e as Error).message } });
@@ -106,7 +109,7 @@ async function atender(req: Request): Promise<Response> {
     const { data: token } = await admin().rpc("leer_token_google", { p_user: userId });
     if (token) await revocar(token as string);
     await admin().rpc("borrar_token_google", { p_user: userId });
-    await admin().from("ajustes").update({ google_conectado: false }).eq("user_id", userId);
+    await admin().from("ajustes").update({ google_conectado: false, google_alcances: [] }).eq("user_id", userId);
     // Los avisos de reuniones que todavía no salieron se cancelan
     await admin().from("recordatorios").update({ estado: "cancelado" }).eq("user_id", userId).eq("origen", "evento").eq("estado", "pendiente");
     await admin().from("eventos_avisos").delete().eq("user_id", userId);

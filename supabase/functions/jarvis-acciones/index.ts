@@ -24,7 +24,7 @@
 // =====================================================================
 
 import { ErrorConfirmacion, resolver } from "../_compartido/confirmaciones.ts";
-import { aleatorio, Calendario, ErrorGoogle, sha256Hex } from "../_compartido/google.ts";
+import { aleatorio, Calendario, ErrorGoogle, permisosGoogle, sha256Hex } from "../_compartido/google.ts";
 import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES } from "../_compartido/herramientas/tipos.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
 import { githubConfigurado, revisarToken } from "../_compartido/github.ts";
@@ -324,7 +324,10 @@ async function atender(req: Request): Promise<Response> {
         const aj = await leerAjustes(userId);
         // GitHub: si hay token, una consulta liviana dice si anda y cuándo vence (nunca se devuelve el token)
         const github = githubConfigurado() ? await revisarToken() : null;
+        const permisos = await permisosGoogle(userId);
         return respuestaJson(req, 200, {
+          google_drive: permisos.drive,
+          google_contactos: permisos.contactos,
           github_configurado: githubConfigurado(),
           github: github?.ok ?? false,
           github_vence: github?.vence ?? null,

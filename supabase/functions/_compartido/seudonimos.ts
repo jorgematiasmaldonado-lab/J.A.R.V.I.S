@@ -18,7 +18,7 @@ export class ErrorSeudonimos extends Error {
 
 export interface Seudonimo extends EntradaSeudonimo {
   alias: string[];
-  origen: "manual" | "cronograma";
+  origen: "manual" | "cronograma" | "contactos";
 }
 
 let _claves: Promise<Claves> | null = null;
@@ -53,7 +53,7 @@ export async function cargarSeudonimos(userId: string): Promise<Seudonimo[]> {
     try {
       const enClaro = f.cifrado || estaCifrado(f.valor);
       lista.push({
-        id: f.id, tipo: f.tipo, origen: f.origen === "cronograma" ? "cronograma" : "manual",
+        id: f.id, tipo: f.tipo, origen: f.origen === "cronograma" || f.origen === "contactos" ? f.origen : "manual",
         valor: enClaro ? await descifrar(c, f.valor) : f.valor,
         alias: enClaro ? await Promise.all((f.alias ?? []).map((a) => descifrar(c, a))) : (f.alias ?? []),
       });
@@ -99,6 +99,44 @@ export async function guardarSeudonimo(
   }
   if (error) throw new Error("guardar nombre protegido: " + error.message);
   return { id: data.id as number, existia: false };
+}
+
+/**
+ * Guarda muchos nombres de personas de una vez (por ejemplo, los contactos).
+ * Los que ya estaban (misma huella, sin importar orden ni acentos) se saltean.
+ * Devuelve cuántos se agregaron.
+ */
+export async function guardarVarios(userId: string, nombres: { valor: string; alias?: string[] }[], origen: "contactos" | "cronograma"): Promise<number> {
+  if (!nombres.length) return 0;
+  const c = await claves();
+  const { data, error } = await admin().from("seudonimos").select("huella").eq("user_id", userId).eq("tipo", "PERSONA").not("huella", "is", null);
+  if (error) throw new Error("nombres protegidos: " + error.message);
+  const existentes = new Set((data ?? []).map((x) => x.huella as string));
+  const filas = [];
+  for (const n of nombres) {
+    const h = await huella(c, "PERSONA", n.valor);
+    if (existentes.has(h)) continue;
+    existentes.add(h);
+    filas.push({
+      user_id: userId, tipo: "PERSONA", cifrado: true, huella: h, origen,
+      valor: await cifrar(c, n.valor.trim()),
+      alias: await Promise.all((n.alias ?? []).map((a) => cifrar(c, a.trim()))),
+    });
+  }
+  let agregados = 0;
+  for (let i = 0; i < filas.length; i += 200) {
+    const tanda = filas.slice(i, i + 200);
+    // (El índice de huellas es parcial, por eso no se usa "upsert": ya se filtraron los repetidos)
+    const { data: ok, error: e } = await admin().from("seudonimos").insert(tanda).select("id");
+    if (e?.code === "23505") {
+      // Otro proceso agregó alguno a la vez: se insertan de a uno y se saltean los repetidos
+      for (const f of tanda) { const { error: e1 } = await admin().from("seudonimos").insert(f); if (!e1) agregados++; }
+      continue;
+    }
+    if (e) throw new Error("guardar nombres protegidos: " + e.message);
+    agregados += ok?.length ?? 0;
+  }
+  return agregados;
 }
 
 /** Cambia los apodos de un nombre (se guardan cifrados). */

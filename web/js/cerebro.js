@@ -31,7 +31,7 @@ const mezcla = (c1, c2, k) => {
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 // ---------------- Piezas del cerebro ----------------
-const HERRAMIENTAS = ["CLIMA", "AGENDA", "TAREAS", "RECORDAR", "MEMORIA", "PROYECTOS", "NOTICIAS", "DOCS"];
+const HERRAMIENTAS = ["CLIMA", "AGENDA", "TAREAS", "RECORDAR", "MEMORIA", "PROYECTOS", "NOTICIAS", "DOCS", "CONTACTOS"];
 const HERRAMIENTA_DE = {
   obtener_clima: "CLIMA", listar_eventos: "AGENDA", crear_evento: "AGENDA",
   crear_tarea: "TAREAS", listar_tareas: "TAREAS", completar_tarea: "TAREAS", borrar_tarea: "TAREAS",
@@ -39,16 +39,18 @@ const HERRAMIENTA_DE = {
   guardar_memoria: "MEMORIA", buscar_memorias: "MEMORIA", olvidar_memoria: "MEMORIA",
   crear_proyecto: "PROYECTOS", listar_proyectos: "PROYECTOS", estado_proyecto: "PROYECTOS", anotar_para_claude: "TAREAS",
   noticias: "NOTICIAS", consultar_licencias: "DOCS", buscar_en_documentos: "DOCS",
+  buscar_en_drive: "DOCS", leer_archivo_drive: "DOCS", buscar_contacto: "CONTACTOS",
 };
 // Servicio externo que consulta cada función (las demás trabajan solo con la base)
 const SERVICIO_DE = {
-  obtener_clima: "OPEN-METEO", listar_eventos: "CALENDAR", crear_evento: "CALENDAR",
+  obtener_clima: "OPEN-METEO", listar_eventos: "GOOGLE", crear_evento: "GOOGLE",
+  buscar_en_drive: "GOOGLE", leer_archivo_drive: "GOOGLE", buscar_contacto: "GOOGLE",
   estado_proyecto: "GITHUB", listar_proyectos: "GITHUB", noticias: "RSS",
 };
 const CANALES = [["WEB", "PWA"], ["TELEGRAM", "BOT"], ["ANDROID", "PRÓXIMAMENTE"]];
-const SERVICIOS = [["GEMINI", "MODELO"], ["CALENDAR", "GOOGLE"], ["OPEN-METEO", "CLIMA"], ["GITHUB", "SOLO LECTURA"], ["RSS", "NOTICIAS"]];
+const SERVICIOS = [["GEMINI", "MODELO"], ["GOOGLE", "CALENDAR · DRIVE"], ["OPEN-METEO", "CLIMA"], ["GITHUB", "SOLO LECTURA"], ["RSS", "NOTICIAS"]];
 /** Nombre corto en el celular (cinco servicios en una fila). */
-const CORTO = { "OPEN-METEO": "METEO", CALENDAR: "CALENDAR" };
+const CORTO = { "OPEN-METEO": "METEO" };
 
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, L = null;
@@ -168,7 +170,7 @@ function cruzarEscudo() {
   paquete("ESCUDO", "NUCLEO", CIAN2, .7);
 }
 let mapa = [];                 // [{x, y, color}] normalizados 0..1
-const conectado = { WEB: true, TELEGRAM: false, ANDROID: false, GEMINI: true, CALENDAR: false, "OPEN-METEO": true, GITHUB: false, RSS: true };
+const conectado = { WEB: true, TELEGRAM: false, ANDROID: false, GEMINI: true, GOOGLE: false, "OPEN-METEO": true, GITHUB: false, RSS: true };
 
 /** Programa un paquete de datos; devuelve cuándo llega. */
 function paquete(de, a, color, dur = .7, etiqueta = "") {
@@ -365,7 +367,7 @@ async function cargarTablero() {
     $("cbEnergia").style.width = `${cl(e.llmHoy / limite) * 100}%`;
     $("cbEnergiaTexto").textContent = `${e.llmHoy}/${limite}`;
     if (c) {
-      conectado.CALENDAR = !!c.google;
+      conectado.GOOGLE = !!c.google;
       conectado.TELEGRAM = !!c.telegram;
       conectado.GITHUB = !!c.github;
       $("cbGoogle").className = c.google ? "text-cyan-300" : "text-slate-500";

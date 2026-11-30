@@ -159,6 +159,8 @@ function dibujarSeudonimos(nombres) {
     const info = el("div", "min-w-0");
     info.append(el("p", "text-sm text-cyan-100 break-words", n.valor));
     const extra = [n.tipo === "PERSONA" ? "Persona" : n.tipo === "LUGAR" ? "Lugar" : "Organización", `código [${n.tipo}_${n.id}]`];
+    if (n.origen === "contactos") extra.push("de sus contactos de Google");
+    if (n.origen === "cronograma") extra.push("del cronograma de licencias");
     if (n.alias?.length) extra.push("también: " + n.alias.join(", "));
     info.append(el("p", "text-[11px] text-cyan-600 break-words", extra.join(" · ")));
     const borrar = el("button", CLASE_BOTON_ROJO + " shrink-0", "Quitar");
