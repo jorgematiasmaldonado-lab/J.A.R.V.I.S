@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**58 %** · **Fase 3A — Proyectos y noticias: terminada y probada** (falta el token de GitHub y desplegar). Próxima: Fase 3B, documentos y licencias.
+**58 %** · **Fase 3A — Proyectos y noticias: terminada y probada** desplegada y funcionando. Próxima: Fase 3B, documentos y licencias.
 
 ## Último trabajo hecho
 - Jarvis lee sus proyectos en GitHub, en solo lectura, y da un informe hablado con ficha en pantalla.
@@ -21,9 +21,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El Cerebro muestra los servicios nuevos: GitHub y RSS.
 
 ## Pendientes
-- [ ] Crear el token de GitHub de solo lectura y cargarlo en Supabase.
-- [ ] Aprobar el despliegue del backend de la Fase 3A.
-- [ ] Probar "¿cómo va Jarvis?" y "¿qué pasó hoy en Córdoba?".
+- [x] Crear el token de GitHub de solo lectura y cargarlo en Supabase.
+- [x] Aprobar el despliegue del backend de la Fase 3A.
+- [x] Probar "¿cómo va Jarvis?" y "¿qué pasó hoy en Córdoba?".
 - [x] ESTADO.md y CLAUDE.md en siete repositorios: los de ETAC y bomberos, PictoRescate, Hot Dog 369 y SR Gestoría.
 - [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
