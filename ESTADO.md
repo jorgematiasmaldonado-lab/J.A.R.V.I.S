@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**82 %** · **Fase 3C-2 — Conector a Gestión de Personal ETAC: terminada y probada** (falta desplegar, crear el usuario de solo lectura y cargar los secretos). Con esto se completa la Fase 3. Próxima: Fase 4, la app Android.
+**82 %** · **Fase 3 completa.** La 3C-2, conector a Gestión de Personal ETAC, está desplegada y funcionando. Próxima: Fase 4, la app Android.
 
 ## Último trabajo hecho
 - Gestión de Personal ETAC publica un resumen por persona, calculado con sus propias funciones.
@@ -29,9 +29,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar el despliegue de la Fase 3C-1.
 - [x] Activar las APIs de Drive y People en Google Cloud y dar los permisos nuevos.
 - [x] Probar búsquedas en Drive y en contactos.
-- [ ] Aprobar el despliegue de la Fase 3C-2.
-- [ ] Crear en ETAC el usuario de solo lectura de Jarvis y cargar sus 4 secretos en Supabase.
-- [ ] Sincronizar ETAC como administrador y activar los datos de salud en Ajustes, si se quiere.
+- [x] Aprobar el despliegue de la Fase 3C-2.
+- [x] Crear en ETAC el usuario de solo lectura de Jarvis y cargar sus 4 secretos en Supabase.
+- [x] Sincronizar ETAC como administrador y activar los datos de salud en Ajustes.
 - [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
