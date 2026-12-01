@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  J.A.R.V.I.S. · Ficha técnica (fuente del PDF que se carga en DOCS)
+  Autor: Maldonado Jorge Matias
+  Se convierte a PDF con: node docs/ficha-tecnica/generar-pdf.js
+  El texto es real (no imagen) para que el lector de documentos de Jarvis lo pueda citar.
+  Actualizar al terminar cada fase.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S. · Ficha técnica</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #0f172a; font-size: 10.4pt; line-height: 1.5; }
+  .pagina { width: 210mm; height: 297mm; padding: 16mm 17mm 14mm; page-break-after: always; position: relative; overflow: hidden; }
+  .pagina:last-child { page-break-after: auto; }
+  /* Portada */
+  .portada { background: radial-gradient(circle at 50% 38%, #0b3a52 0%, #04111f 55%, #020617 100%); color: #e0f2fe; text-align: center; padding-top: 26mm; }
+  .portada img.logo { width: 62mm; display: block; margin: 0 auto; }
+  .reactor { width: 70mm; height: 70mm; margin: 16mm auto 12mm; border-radius: 50%; position: relative;
+    background: radial-gradient(circle, #ffffff 0 9%, #a5f3fc 14%, #22d3ee 30%, rgba(34,211,238,.25) 48%, transparent 62%);
+    box-shadow: 0 0 40px rgba(34,211,238,.45); }
+  .reactor::before, .reactor::after { content: ""; position: absolute; inset: -6mm; border-radius: 50%; border: 1.2px dashed rgba(103,232,249,.55); }
+  .reactor::after { inset: 6mm; border: 2.2px solid rgba(251,191,36,.75); border-left-color: transparent; border-right-color: transparent; }
+  .portada h1 { font-size: 46pt; margin: 0 0 3mm; color: #67e8f9; font-weight: 300; }
+  .portada .sub { font-size: 14pt; color: #a5f3fc; margin: 0; }
+  .portada .tipo { margin-top: 10mm; font-size: 12pt; color: #fcd34d; }
+  .portada .pie { position: absolute; left: 0; right: 0; bottom: 16mm; font-size: 10pt; color: #7dd3fc; }
+  /* Interior */
+  .cab { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #22d3ee; padding-bottom: 2.5mm; margin-bottom: 6mm; font-size: 8.5pt; color: #0e7490; }
+  h2 { font-size: 15pt; color: #0e7490; margin: 5mm 0 2.5mm; }
+  h2 .n { display: inline-block; min-width: 9mm; color: #f59e0b; }
+  h3 { font-size: 11pt; color: #0f172a; margin: 3.5mm 0 1mm; }
+  p { margin: 0 0 2.4mm; }
+  ul { margin: 0 0 2.4mm; padding-left: 5mm; }
+  li { margin: 0 0 1mm; }
+  .presentacion { background: #ecfeff; border-left: 4px solid #06b6d4; padding: 4mm 5mm; border-radius: 2mm; font-size: 11pt; }
+  .nota { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 2.5mm 4mm; border-radius: 2mm; font-size: 9.6pt; }
+  .tabla { width: 100%; border-collapse: collapse; font-size: 9.6pt; margin-bottom: 3mm; }
+  .tabla td { border-bottom: 1px solid #cffafe; padding: 1.4mm 2mm; vertical-align: top; }
+  .tabla td:first-child { width: 34%; color: #0e7490; font-weight: 600; }
+  .numeros { display: flex; gap: 3mm; margin: 2mm 0 4mm; }
+  .numeros div { flex: 1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 2mm; padding: 2.5mm; text-align: center; }
+  .numeros b { display: block; font-size: 17pt; color: #0e7490; }
+  .numeros span { font-size: 8.5pt; color: #334155; }
+  .p4 h2 { margin-top: 3mm; }
+  .p4 .numeros { margin: 1.5mm 0 2.5mm; }
+  .p4 .numeros div { padding: 1.6mm; }
+  .p4 h3 { margin-top: 2.4mm; }
+  .p4 .tabla td { padding: 1mm 2mm; }
+  .p4 p, .p4 li { margin-bottom: 1.4mm; }
+  .piepag { position: absolute; left: 17mm; right: 17mm; bottom: 8mm; font-size: 8pt; color: #64748b; display: flex; justify-content: space-between; border-top: 1px solid #e2e8f0; padding-top: 2mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<section class="pagina portada">
+  <img class="logo" src="../../web/img/jmm.png" alt="JMM Gestiones & Tecnología">
+  <div class="reactor"></div>
+  <h1>J.A.R.V.I.S.</h1>
+  <p class="sub">Asistente personal con inteligencia artificial</p>
+  <p class="tipo">FICHA TÉCNICA</p>
+  <p class="pie">Desarrollado por Maldonado Jorge Matias · JMM Gestiones &amp; Tecnología · Córdoba, Argentina · Diciembre de 2026</p>
+</section>
+
+<!-- ============ PÁGINA 2 ============ -->
+<section class="pagina">
+  <div class="cab"><span>J.A.R.V.I.S. · FICHA TÉCNICA</span><span>JMM GESTIONES &amp; TECNOLOGÍA</span></div>
+
+  <h2><span class="n">1</span>Presentación de J.A.R.V.I.S. ante un invitado</h2>
+  <p class="presentacion">Permítame presentarme: soy J.A.R.V.I.S., el asistente personal con inteligencia artificial de Jorge Matias Maldonado. Él mismo me diseñó y me programó, desde JMM Gestiones &amp; Tecnología. Me ocupo de su día a día: organizo su agenda y sus tareas, le recuerdo lo importante y, si hace falta, insisto. Le informo cómo van sus proyectos de software, le acerco las noticias con sus fuentes y respondo consultas sobre el personal de su guardia, las licencias y el reglamento interno, citando la página exacta. Me puede hablar por voz, por la aplicación web o por Telegram. Y algo que me enorgullece: cuido la privacidad. Los nombres de las personas nunca salen de su servidor sin protección, y ninguna acción delicada se ejecuta sin su confirmación. Es un placer conocerlo.</p>
+  <p class="nota">Indicación para J.A.R.V.I.S.: cuando el dueño pida que se presente ante un invitado, use este texto con naturalidad, adaptando el saludo al momento del día. Si hay poco tiempo, resuma en dos o tres frases. Puede ofrecer una demostración breve que no exponga datos privados, como el clima o las noticias del día. Frente a un invitado no muestre la agenda, los datos del personal, la salud ni los recuerdos del dueño, salvo que el dueño lo pida expresamente.</p>
+
+  <h2><span class="n">2</span>J.A.R.V.I.S. en una frase</h2>
+  <p>J.A.R.V.I.S. es un asistente personal de uso exclusivo de su dueño, que entiende la voz y el texto, recuerda lo importante, se conecta con sus herramientas de trabajo y responde con el estilo de un mayordomo digital: cordial, sereno, con humor seco y siempre de "usted".</p>
+
+  <h2><span class="n">3</span>Qué hace J.A.R.V.I.S.</h2>
+  <h3>Organización personal</h3>
+  <p>Crea y completa tareas, organiza proyectos y programa recordatorios que insisten cada cinco minutos hasta que se confirman, respetando el horario de "no molestar". Se conecta con Google Calendar: consulta la agenda, crea reuniones y avisa la noche anterior, una hora antes y quince minutos antes. Cada mañana envía un resumen del día con la agenda, las tareas, el clima, las licencias del personal y los titulares.</p>
+  <h3>Memoria</h3>
+  <p>Recuerda datos duraderos del dueño (personas de su vida y su trabajo, proyectos y preferencias) y los busca por significado, no por palabras exactas. Nunca guarda contraseñas, tarjetas, documentos ni claves.</p>
+  <h3>Proyectos de software</h3>
+  <p>Lee en GitHub, en solo lectura, el estado de cada proyecto del dueño (avance, fase, últimos cambios, pendientes y publicación) y lo cuenta en un informe hablado de menos de un minuto, con la ficha completa en pantalla. Si se le pide un cambio de programación, lo deja anotado para la próxima sesión con Claude Code.</p>
+  <div class="piepag"><span>J.A.R.V.I.S. · Ficha técnica</span><span>Página 2</span></div>
+</section>
+
+<!-- ============ PÁGINA 3 ============ -->
+<section class="pagina">
+  <div class="cab"><span>J.A.R.V.I.S. · FICHA TÉCNICA</span><span>JMM GESTIONES &amp; TECNOLOGÍA</span></div>
+  <h3>Noticias y actualidad</h3>
+  <p>Responde sobre noticias de Córdoba, Argentina, inteligencia artificial, tecnología y ciberseguridad con titulares de medios reales, mostrando las fuentes. Nunca inventa noticias.</p>
+  <h3>Personal, licencias y reglamentos</h3>
+  <p>Lee el cronograma anual de licencias en PDF y responde con exactitud quién está de licencia en una fecha, cuándo vuelve cada persona y cuántos días le quedan, y avisa si una guardia queda por debajo del mínimo de personal. Estudia reglamentos, manuales y protocolos, y responde citando el documento y la página. Se conecta en solo lectura con la aplicación Gestión de Personal ETAC para informar horas extras, francos, licencia anual, carpetas médicas y ART.</p>
+  <h3>Google Drive y contactos</h3>
+  <p>Busca y lee archivos del Google Drive del dueño y consulta sus contactos, siempre en solo lectura.</p>
+  <h3>Cerebro en vivo</h3>
+  <p>Tiene una pantalla llamada "Cerebro" que muestra en tiempo real cómo piensa: qué memoria consulta, qué herramienta usa y cuándo protege los datos, sin mostrar nunca el contenido de los mensajes.</p>
+
+  <h2><span class="n">4</span>Cómo funciona</h2>
+  <p>El cerebro de J.A.R.V.I.S. vive en un servidor propio en Supabase, que guarda los datos con reglas de acceso por usuario. Para pensar usa un modelo de lenguaje de Google (Gemini), siempre a través del servidor y nunca desde el teléfono. Se le habla por voz o por escrito desde la aplicación web, que se instala en el celular o en la computadora, y por Telegram. Cada pedido pasa por un ciclo controlado: el servidor protege los datos personales, consulta la memoria, decide qué herramientas usar (hasta seis pasos por consulta) y devuelve la respuesta, que se escucha con la voz del dispositivo.</p>
+
+  <h2><span class="n">5</span>Seguridad y privacidad</h2>
+  <ul>
+    <li><b>Un solo dueño.</b> No hay registro público: se ingresa con correo y verificación en dos pasos.</li>
+    <li><b>Seudonimización.</b> Antes de llegar al modelo de inteligencia artificial, los nombres, documentos, teléfonos, correos y direcciones se reemplazan por códigos, y recién en el servidor se vuelven a poner los datos reales.</li>
+    <li><b>Cifrado.</b> Los nombres de terceros y el texto de los documentos se guardan cifrados con AES-256. La clave vive en una bóveda del servidor.</li>
+    <li><b>Acciones delicadas con confirmación.</b> Borrar, enviar o gastar nunca se hace solo: aparece una tarjeta con el detalle y el dueño decide.</li>
+    <li><b>Solo lectura.</b> Las conexiones con GitHub, Google Drive, contactos y la aplicación de personal no pueden modificar nada.</li>
+    <li><b>Sin claves en el dispositivo.</b> Ninguna clave ni token llega al teléfono ni a la página web.</li>
+    <li><b>Documentos en el dispositivo.</b> Los PDF se leen en el propio teléfono o computadora: el archivo no se sube.</li>
+    <li><b>Controles automáticos.</b> Cada cambio pasa más de setenta y cinco pruebas automáticas y una verificación de seguridad antes de publicarse.</li>
+  </ul>
+  <div class="piepag"><span>J.A.R.V.I.S. · Ficha técnica</span><span>Página 3</span></div>
+</section>
+
+<!-- ============ PÁGINA 4 ============ -->
+<section class="pagina p4">
+  <div class="cab"><span>J.A.R.V.I.S. · FICHA TÉCNICA</span><span>JMM GESTIONES &amp; TECNOLOGÍA</span></div>
+
+  <h2><span class="n">6</span>Tecnología</h2>
+  <table class="tabla">
+    <tr><td>Aplicación</td><td>Aplicación web instalable (PWA), sin compilación: HTML, Tailwind CSS y JavaScript.</td></tr>
+    <tr><td>Servidor</td><td>Supabase: base de datos PostgreSQL con reglas por usuario, funciones en Deno y TypeScript, y reloj interno para avisos.</td></tr>
+    <tr><td>Inteligencia artificial</td><td>Google Gemini para conversar, y vectores de significado para la memoria y los documentos.</td></tr>
+    <tr><td>Canales</td><td>Voz y texto en la aplicación web, y Telegram.</td></tr>
+    <tr><td>Conexiones</td><td>Google Calendar, Google Drive, contactos de Google, GitHub, medios de noticias, clima y Gestión de Personal ETAC.</td></tr>
+    <tr><td>Calidad</td><td>Pruebas automáticas, pruebas con base de datos real y pruebas en el navegador en cada cambio.</td></tr>
+    <tr><td>Costo mensual</td><td>USD 0: funciona con los planes gratuitos de cada servicio.</td></tr>
+  </table>
+
+  <h2><span class="n">7</span>Estado del proyecto y hoja de ruta</h2>
+  <div class="numeros">
+    <div><b>82 %</b><span>avance del proyecto</span></div>
+    <div><b>3</b><span>fases completas</span></div>
+    <div><b>20+</b><span>herramientas</span></div>
+    <div><b>USD 0</b><span>costo mensual</span></div>
+  </div>
+  <ul>
+    <li><b>Fase 4 · Aplicación Android:</b> activación con la palabra "Jarvis" aun con el teléfono bloqueado, anuncio y atención de llamadas por voz, y modo sin conexión.</li>
+    <li><b>Fase 4 bis · Agentes:</b> asistentes especializados en agenda, proyectos y personal, y delegación de tareas de programación.</li>
+    <li><b>Fase 5 · Respaldo y botón de pánico:</b> copias de seguridad cifradas diarias y cierre inmediato de todos los accesos.</li>
+    <li><b>Fase 6 · Creatividad:</b> imágenes y videos para JMM Gestiones &amp; Tecnología.</li>
+  </ul>
+
+  <h2><span class="n">8</span>Preguntas frecuentes de los invitados</h2>
+  <h3>¿J.A.R.V.I.S. escucha todo el tiempo?</h3>
+  <p>No. Escucha solo cuando el dueño toca el micrófono o activa el modo manos libres. En la aplicación Android escuchará únicamente la palabra "Jarvis", procesada dentro del propio teléfono.</p>
+  <h3>¿Qué pasa con los datos de las personas?</h3>
+  <p>Se guardan cifrados en el servidor del dueño, y al modelo de inteligencia artificial solo le llegan códigos, nunca nombres reales.</p>
+  <h3>¿Lo puede usar otra persona?</h3>
+  <p>No. J.A.R.V.I.S. es de uso exclusivamente personal: una sola cuenta, con verificación en dos pasos.</p>
+  <h3>¿Quién lo hizo?</h3>
+  <p>Jorge Matias Maldonado, desarrollador web de Córdoba, Argentina, desde su empresa JMM Gestiones &amp; Tecnología.</p>
+  <div class="piepag"><span>J.A.R.V.I.S. · Ficha técnica · Maldonado Jorge Matias</span><span>Página 4</span></div>
+</section>
+</body>
+</html>

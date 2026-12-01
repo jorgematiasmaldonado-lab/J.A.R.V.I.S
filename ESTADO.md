@@ -13,6 +13,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **82 %** · **Fase 3 completa.** La 3C-2, conector a Gestión de Personal ETAC, está desplegada y funcionando. Próxima: Fase 4, la app Android.
 
 ## Último trabajo hecho
+- Ficha técnica de Jarvis en PDF, para cargar en DOCS: con ella se presenta ante invitados.
 - Gestión de Personal ETAC publica un resumen por persona, calculado con sus propias funciones.
 - Jarvis lo lee con un usuario de solo lectura: horas extras, francos, licencia anual y, si se activa, carpetas médicas y ART.
 - Si el usuario de ETAC no es de solo lectura, Jarvis se niega a leer.
@@ -32,6 +33,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar el despliegue de la Fase 3C-2.
 - [x] Crear en ETAC el usuario de solo lectura de Jarvis y cargar sus 4 secretos en Supabase.
 - [x] Sincronizar ETAC como administrador y activar los datos de salud en Ajustes.
+- [ ] Cargar la ficha técnica en DOCS y probar "presentate ante mi invitado".
 - [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
