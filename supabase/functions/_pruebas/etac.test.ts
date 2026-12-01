@@ -34,3 +34,12 @@ Deno.test("el seudonimizador aprende nombres en medio de una charla (y prioriza 
   s.agregar([{ id: 2, tipo: "PERSONA", valor: "Acosta Mariano", alias: ["Mariano Acosta"] }, { id: 1, tipo: "PERSONA", valor: "Acosta" }]);
   assertEquals(s.ocultar("Mariano Acosta y Acosta Mariano; otro Acosta"), "[PERSONA_2] y [PERSONA_2]; otro [PERSONA_1]");
 });
+
+Deno.test("ETAC: el motivo del rechazo se explica sin mostrar credenciales", async () => {
+  const { motivoIngreso } = await import("../_compartido/etac.ts");
+  const assert = (c: boolean, m: string) => { if (!c) throw new Error(m); };
+  assert(motivoIngreso({ code: "email_not_confirmed", status: 400 }).includes("confirmación"), "correo sin confirmar");
+  assert(motivoIngreso({ code: "invalid_credentials", status: 400 }).includes("ETAC_EMAIL y ETAC_CLAVE"), "credenciales");
+  assert(motivoIngreso({ message: "Invalid API key", status: 401 }).includes("ETAC_CLAVE_PUBLICA"), "clave pública");
+  assert(motivoIngreso(null).includes("revise"), "sin respuesta");
+});

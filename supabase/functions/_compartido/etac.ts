@@ -22,8 +22,26 @@ import type { Seudonimizador } from "./seudonimizar.ts";
 
 export class ErrorEtac extends Error {}
 
+/** Secret sin espacios ni saltos de línea de más (pasa al copiar y pegar). */
+const secreto = (k: string) => (Deno.env.get(k) ?? "").trim();
+
 export function etacConfigurado(): boolean {
-  return ["ETAC_SUPABASE_URL", "ETAC_CLAVE_PUBLICA", "ETAC_EMAIL", "ETAC_CLAVE"].every((k) => !!Deno.env.get(k));
+  return ["ETAC_SUPABASE_URL", "ETAC_CLAVE_PUBLICA", "ETAC_EMAIL", "ETAC_CLAVE"].every((k) => !!secreto(k));
+}
+
+/** Traduce el motivo del rechazo al entrar (sin mostrar nunca las credenciales). */
+export function motivoIngreso(e: { code?: string; message?: string; status?: number } | null): string {
+  const c = (e?.code ?? "").toLowerCase(), m = (e?.message ?? "").toLowerCase();
+  if (c === "email_not_confirmed" || m.includes("not confirmed")) {
+    return "el correo del usuario de Jarvis en ETAC todavía no está confirmado: abra el mail de confirmación que mandó ETAC (revise Spam y Promociones) y toque el enlace";
+  }
+  if (c === "invalid_credentials" || m.includes("invalid login")) {
+    return "ETAC rechazó el correo o la contraseña: revise que ETAC_EMAIL y ETAC_CLAVE sean exactamente los de la cuenta creada en ETAC (pruebe entrar con ellos en ETAC)";
+  }
+  if (c === "user_banned") return "el usuario de Jarvis está bloqueado en ETAC";
+  if (c === "over_request_rate_limit" || e?.status === 429) return "ETAC pidió esperar unos minutos por demasiados intentos";
+  if (e?.status === 401 || m.includes("api key") || m.includes("apikey")) return "la clave pública de ETAC no es válida: revise ETAC_CLAVE_PUBLICA";
+  return "no pude entrar a Gestión de Personal ETAC con el usuario de Jarvis (" + (c || e?.status || "sin respuesta") + "); revise ETAC_SUPABASE_URL, ETAC_EMAIL y ETAC_CLAVE";
 }
 
 export interface PersonaEtac {
@@ -93,15 +111,28 @@ export function armarPersonas(filas: { coleccion: string; persona_id: string; gu
 export async function leerEtac(): Promise<DatosEtac> {
   if (cache && Date.now() - cache.t < 5 * 60_000) return cache.datos;
   if (!etacConfigurado()) throw new ErrorEtac("Gestión de Personal ETAC todavía no está conectada: faltan los datos del usuario de solo lectura en Supabase");
-  const sb = createClient(Deno.env.get("ETAC_SUPABASE_URL")!, Deno.env.get("ETAC_CLAVE_PUBLICA")!, {
+  const url = secreto("ETAC_SUPABASE_URL").replace(/\/(rest|auth)\/v1.*$/, "").replace(/\/$/, "");
+  if (!/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(url)) throw new ErrorEtac("ETAC_SUPABASE_URL no es una dirección válida (debe ser como https://xxxx.supabase.co)");
+  const sb = createClient(url, secreto("ETAC_CLAVE_PUBLICA"), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const { data: ses, error: e1 } = await sb.auth.signInWithPassword({ email: Deno.env.get("ETAC_EMAIL")!, password: Deno.env.get("ETAC_CLAVE")! });
-  if (e1 || !ses.user) throw new ErrorEtac("no pude entrar a Gestión de Personal ETAC con el usuario de Jarvis; revise ETAC_EMAIL y ETAC_CLAVE");
+  let ses, e1;
+  try {
+    ({ data: ses, error: e1 } = await sb.auth.signInWithPassword({ email: secreto("ETAC_EMAIL").toLowerCase(), password: secreto("ETAC_CLAVE") }));
+  } catch {
+    throw new ErrorEtac("no pude comunicarme con ETAC: revise ETAC_SUPABASE_URL");
+  }
+  if (e1 || !ses?.user) {
+    console.error("ETAC rechazó el ingreso:", e1?.code ?? "", e1?.status ?? "");
+    throw new ErrorEtac(motivoIngreso(e1 as { code?: string; message?: string; status?: number } | null));
+  }
   try {
     // Defensa extra: Jarvis solo trabaja con un usuario de rol "lectura"
     const { data: perfil } = await sb.from("perfiles").select("rol, activo").eq("user_id", ses.user.id).maybeSingle();
-    if (perfil?.rol !== "lectura" || perfil?.activo === false) {
+    if (!perfil) {
+      throw new ErrorEtac("la cuenta de Jarvis entró a ETAC pero todavía no tiene permiso: entre una vez a la app de ETAC con ese correo para que tome el permiso «Solo lectura», o revise que el correo autorizado sea el mismo");
+    }
+    if (perfil.rol !== "lectura" || perfil.activo === false) {
       throw new ErrorEtac("el usuario de Jarvis en ETAC tiene que tener el rol «Solo lectura» (por seguridad no leo nada con otro rol)");
     }
     const { data, error } = await sb.from("registros").select("coleccion, persona_id, guardia, data, updated_at")
