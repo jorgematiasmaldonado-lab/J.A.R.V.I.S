@@ -9,6 +9,7 @@
 // =====================================================================
 
 import * as api from "./api.js";
+import { esApp } from "./nativo.js";
 import { $, el } from "./ui.js";
 
 const PRIORIDAD = { 1: "alta", 2: "normal", 3: "baja" };
@@ -225,6 +226,9 @@ $("btnGoogle").onclick = async () => {
       const { url } = await api.googleIniciar();
       // Solo se navega a la página oficial de Google
       if (!url.startsWith("https://accounts.google.com/")) throw new Error("dirección de Google inesperada");
+      // En la app de Android, Google no permite iniciar sesión dentro de la app:
+      // se abre el navegador del celular y al terminar se vuelve a Jarvis.
+      if (esApp()) $("conexMsg").textContent = "Se abrió Google en el navegador. Al terminar, vuelva a la app y abra Ajustes otra vez.";
       location.assign(url);
     }
   } catch (e) { $("conexMsg").textContent = e.message; }

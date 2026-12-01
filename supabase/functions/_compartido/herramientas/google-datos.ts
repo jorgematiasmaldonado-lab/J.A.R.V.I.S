@@ -72,7 +72,7 @@ export const leerDrive: Herramienta = {
   },
 };
 
-const textoContacto = (c: Contacto) => {
+export const textoContacto = (c: Contacto) => {
   const p = c.nombre.split(" ");
   return `${c.nombre} · ${[...p.slice(1), p[0]].join(" ")}`;
 };

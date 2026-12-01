@@ -10,15 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**82 %** · **Fase 3 completa.** La 3C-2, conector a Gestión de Personal ETAC, está desplegada y funcionando. Próxima: Fase 4, la app Android.
+**86 %** · **Fase 4A — App de Android.** El código está listo; falta aprobar la publicación e instalarla en el celular.
 
 ## Último trabajo hecho
-- Ficha técnica de Jarvis en PDF, para cargar en DOCS: con ella se presenta ante invitados.
-- Gestión de Personal ETAC publica un resumen por persona, calculado con sus propias funciones.
-- Jarvis lo lee con un usuario de solo lectura: horas extras, francos, licencia anual y, si se activa, carpetas médicas y ART.
-- Si el usuario de ETAC no es de solo lectura, Jarvis se niega a leer.
-- Los nombres del personal se protegen antes de llegar al modelo, y el resumen matutino avisa ausencias por salud y francos por vencer.
-- Google Drive y contactos funcionando.
+- App de Android con Capacitor: la misma web de Jarvis, instalable en el celular.
+- Notificaciones del celular para recordatorios y reuniones, aunque la app esté cerrada.
+- La tarjeta Confirmar pide huella o PIN en el celular.
+- WhatsApp: Jarvis arma el mensaje, usted confirma y se abre WhatsApp con el texto listo. El envío lo hace usted.
+- La app se compila y se firma sola en GitHub. La firma vive guardada en Supabase, nunca en el repositorio.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -37,14 +36,21 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
+- [ ] Aprobar el despliegue del backend y la publicación de la app de Android.
+- [ ] Instalar JARVIS.apk en el celular y probar voz, avisos, huella y WhatsApp.
+- [ ] En HyperOS: batería sin restricciones e inicio automático para Jarvis.
 
 ## Problemas conocidos
-- En Chrome de Android el modo manos libres se corta y reinicia. Se resuelve con Porcupine en la Fase 4.
+- En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
+- La app todavía no se probó en un celular real: puede necesitar ajustes después de la primera instalación.
+- En la app, conectar Google abre el navegador: al terminar hay que volver a la app.
 - Los nombres que no estén en "Nombres protegidos" no se ocultan al modelo. Los del cronograma se agregan solos.
 - Un PDF escaneado, sin texto, todavía no se puede leer: hay que exportarlo desde el archivo original.
 - Los audios de Telegram todavía no se procesan, por privacidad.
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- **Fase 4:** app Android con Capacitor y palabra de activación, atención de llamadas y modo sin conexión.
-- Más adelante: conectar otras apps (Registro de Personal en Operativos, Guardias Nocturnas), leer escaneos y archivos de Word.
+- Probar la app 4A en el Redmi Note 14 Pro y corregir lo que haga falta.
+- **Fase 4B:** APK de prueba con Vosk para ver si reconoce "Jarvis"; después, escucha con la pantalla apagada.
+- **Fase 4C:** anunciar llamadas y atender o rechazar por voz.
+- **Fase 4D:** modo sin conexión.

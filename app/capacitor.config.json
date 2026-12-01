@@ -1,0 +1,16 @@
+{
+  "appId": "ar.jmm.jarvis",
+  "appName": "J.A.R.V.I.S.",
+  "webDir": "../web",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_jarvis",
+      "iconColor": "#22D3EE"
+    }
+  }
+}

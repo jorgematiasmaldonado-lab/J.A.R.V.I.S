@@ -11,7 +11,8 @@
 // =====================================================================
 
 import { admin, registrarActividad } from "./seguridad.ts";
-import { borrarMemorias } from "./memoria.ts";
+import { borrarMemorias, motivoProhibido } from "./memoria.ts";
+import { enlaceWhatsapp } from "./whatsapp.ts";
 
 export interface Propuesta {
   tipo: string;
@@ -48,7 +49,20 @@ const EJECUTORES: Record<string, Ejecutor> = {
     if (error) throw new Error("cancelar recordatorios: " + error.message);
     return { cancelados: data?.length ?? 0 };
   },
+  // No envía nada: devuelve el enlace oficial para que la app abra WhatsApp
+  // con el texto escrito. El envío lo hace el dueño, con su dedo.
+  enviar_whatsapp: (datos) => {
+    const numero = String(datos.numero ?? ""), mensaje = String(datos.mensaje ?? "");
+    if (!mensaje.trim() || mensaje.length > 1000 || motivoProhibido(mensaje)) throw new Error("mensaje de WhatsApp inválido");
+    return Promise.resolve({ abrir: enlaceWhatsapp(numero, mensaje) });
+  },
 };
+
+/** Lo que va a la auditoría: sin enlaces (llevan el número y el texto del mensaje). */
+function paraAuditoria(r: Record<string, unknown>): Record<string, unknown> {
+  const { abrir, ...resto } = r;
+  return abrir ? { ...resto, enlace_abierto: true } : resto;
+}
 
 export async function proponer(userId: string, p: Propuesta, canal: string): Promise<AccionPendiente> {
   if (!EJECUTORES[p.tipo]) throw new Error(`tipo de acción desconocido: ${p.tipo}`);
@@ -89,7 +103,7 @@ export async function resolver(
   }
   try {
     const resultado = await EJECUTORES[fila.tipo](fila.datos ?? {}, userId);
-    await registrarActividad(userId, { tipo: "confirmacion", herramienta: fila.tipo, canal, resultado: { estado: "confirmada", ...resultado } });
+    await registrarActividad(userId, { tipo: "confirmacion", herramienta: fila.tipo, canal, resultado: { estado: "confirmada", ...paraAuditoria(resultado) } });
     return { estado: "confirmada", resultado };
   } catch (e) {
     await admin().from("acciones_pendientes").update({ estado: "fallida" }).eq("id", id);

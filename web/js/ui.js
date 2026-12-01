@@ -104,7 +104,7 @@ export function fechaCorta(iso) {
 
 /**
  * Tarjeta Confirmar / Cancelar para una acción sensible.
- * onResolver(confirmar:boolean) → Promise<string> con el texto del resultado.
+ * onResolver(confirmar:boolean) → Promise<string | { texto, enlace? }> con el resultado.
  */
 export function tarjetaConfirmacion(accion, onResolver) {
   const t = el("div", "mr-auto w-full max-w-[85%] bg-amber-950/40 border border-amber-500/60 rounded-xl px-3 py-3 text-sm space-y-2");
@@ -124,7 +124,16 @@ export function tarjetaConfirmacion(accion, onResolver) {
     si.disabled = no.disabled = true;
     estado.textContent = confirmar ? "Ejecutando…" : "Cancelando…";
     try {
-      estado.textContent = await onResolver(confirmar);
+      const r = await onResolver(confirmar);
+      // El resultado puede traer un enlace (WhatsApp): se valida y se muestra como texto
+      estado.textContent = typeof r === "string" ? r : (r?.texto ?? "Hecho.");
+      if (r?.enlace && /^https:\/\/wa\.me\/\d{8,15}\?text=/.test(r.enlace)) {
+        const a = el("a", "block mt-1 underline text-amber-300", "Abrir WhatsApp");
+        a.href = r.enlace;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        estado.append(a);
+      }
       botones.remove();
     } catch (e) {
       estado.textContent = "No se pudo: " + e.message;

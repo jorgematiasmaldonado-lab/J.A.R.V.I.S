@@ -1,0 +1,66 @@
+// J.A.R.V.I.S. · Compilación de la app de Android · Autor: Maldonado Jorge Matias
+//
+// La firma NO está en el repositorio: el workflow de GitHub la trae de
+// Supabase Vault y la pasa por variables de entorno solo al firmar.
+apply plugin: 'com.android.application'
+
+def numeroVersion = (System.getenv("JARVIS_VERSION_CODE") ?: "1") as Integer
+def nombreVersion = System.getenv("JARVIS_VERSION_NAME") ?: "4A-local"
+
+android {
+    namespace = "ar.jmm.jarvis"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ar.jmm.jarvis"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode numeroVersion
+        versionName nombreVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    signingConfigs {
+        release {
+            if (System.getenv("JARVIS_FIRMA_ARCHIVO")) {
+                storeFile file(System.getenv("JARVIS_FIRMA_ARCHIVO"))
+                storePassword System.getenv("JARVIS_FIRMA_CLAVE")
+                keyAlias "jarvis"
+                keyPassword System.getenv("JARVIS_FIRMA_CLAVE")
+                storeType "PKCS12"
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv("JARVIS_FIRMA_ARCHIVO")) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    // Huella / rostro / PIN para confirmar acciones sensibles (librería oficial de Google)
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

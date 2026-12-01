@@ -1,0 +1,388 @@
+// =====================================================================
+// J.A.R.V.I.S. · Funciones nativas de Android para la web de Jarvis
+// Autor: Maldonado Jorge Matias
+//
+// Escrito a mano, sin librerías de terceros (solo Android y AndroidX):
+//   - verificarIdentidad: huella / rostro / PIN del celular antes de
+//     confirmar una acción sensible (AndroidX Biometric).
+//   - hablar / callar / voces: síntesis de voz del sistema (la WebView
+//     de Android no trae la de los navegadores).
+//   - escuchar / pararEscucha: reconocimiento de voz del sistema.
+//     El audio lo procesa el servicio de voz del celular: nunca pasa por
+//     Jarvis ni por el servidor.
+//   - abrirExterno: abre WhatsApp, el teléfono o el navegador (solo
+//     enlaces https y tel; nada de esquemas raros).
+// Ninguna clave ni token vive acá.
+// =====================================================================
+package ar.jmm.jarvis;
+
+import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+
+import androidx.annotation.NonNull;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+@CapacitorPlugin(
+    name = "JarvisNativo",
+    permissions = { @Permission(alias = "microfono", strings = { Manifest.permission.RECORD_AUDIO }) }
+)
+public class JarvisNativoPlugin extends Plugin {
+
+    // =================================================================
+    // Información básica (para Ajustes y para saber que estamos en la app)
+    // =================================================================
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("app", BuildConfig.VERSION_NAME);
+        r.put("android", Build.VERSION.RELEASE);
+        r.put("sdk", Build.VERSION.SDK_INT);
+        r.put("fabricante", Build.MANUFACTURER);
+        call.resolve(r);
+    }
+
+    // =================================================================
+    // Huella / rostro / PIN
+    // =================================================================
+    private int autenticadores() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        }
+        // En Android 9 y 10 la combinación "fuerte + PIN" no está soportada
+        return BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+    }
+
+    @PluginMethod
+    public void verificarIdentidad(PluginCall call) {
+        final String titulo = recortar(call.getString("titulo", "Confirmar con J.A.R.V.I.S."), 60);
+        final String motivo = recortar(call.getString("motivo", ""), 140);
+        final int auts = autenticadores();
+        int puede = BiometricManager.from(getContext()).canAuthenticate(auts);
+        if (puede != BiometricManager.BIOMETRIC_SUCCESS) {
+            // Sin bloqueo de pantalla configurado: no hay con qué verificar.
+            JSObject r = new JSObject();
+            r.put("ok", false);
+            r.put("sinBloqueo", true);
+            call.resolve(r);
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            BiometricPrompt prompt = new BiometricPrompt(
+                getActivity(),
+                ContextCompat.getMainExecutor(getContext()),
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                        JSObject r = new JSObject();
+                        r.put("ok", true);
+                        call.resolve(r);
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int codigo, @NonNull CharSequence texto) {
+                        JSObject r = new JSObject();
+                        r.put("ok", false);
+                        r.put("motivo", texto.toString());
+                        call.resolve(r);
+                    }
+                    // onAuthenticationFailed (un dedo no reconocido): el diálogo sigue abierto
+                }
+            );
+            BiometricPrompt.PromptInfo.Builder info = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle(titulo)
+                .setAllowedAuthenticators(auts);
+            if (!motivo.isEmpty()) info.setSubtitle(motivo);
+            prompt.authenticate(info.build());
+        });
+    }
+
+    // =================================================================
+    // Hablar (síntesis de voz del sistema)
+    // =================================================================
+    private TextToSpeech tts;
+    private boolean ttsListo = false;
+    private final List<Runnable> alIniciarTts = new ArrayList<>();
+    private final Map<String, PluginCall> frases = new HashMap<>();
+    private final AtomicInteger contador = new AtomicInteger();
+
+    private void conTts(Runnable r) {
+        if (ttsListo) { r.run(); return; }
+        alIniciarTts.add(r);
+        if (tts != null) return;
+        tts = new TextToSpeech(getContext(), estado -> {
+            if (estado == TextToSpeech.SUCCESS) {
+                elegirIdioma();
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) { }
+                    @Override public void onDone(String id) { terminarFrase(id, false); }
+                    @Override public void onError(String id) { terminarFrase(id, true); }
+                    @Override public void onStop(String id, boolean interrumpida) { terminarFrase(id, true); }
+                });
+                ttsListo = true;
+                for (Runnable p : alIniciarTts) p.run();
+            } else {
+                for (PluginCall c : new ArrayList<>(frases.values())) c.reject("sin_voz");
+                frases.clear();
+            }
+            alIniciarTts.clear();
+        });
+    }
+
+    private void elegirIdioma() {
+        Locale[] preferidos = { new Locale("es", "AR"), new Locale("es", "US"), new Locale("es", "ES"), new Locale("es") };
+        for (Locale l : preferidos) {
+            int r = tts.setLanguage(l);
+            if (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED) return;
+        }
+    }
+
+    private void terminarFrase(String id, boolean cortada) {
+        PluginCall c;
+        synchronized (frases) { c = frases.remove(id); }
+        if (c == null) return;
+        JSObject r = new JSObject();
+        r.put("cortada", cortada);
+        c.resolve(r);
+    }
+
+    @PluginMethod
+    public void hablar(PluginCall call) {
+        final String texto = recortar(call.getString("texto", ""), 3000);
+        if (texto.trim().isEmpty()) { call.resolve(); return; }
+        final float velocidad = call.getFloat("velocidad", 1.0f);
+        final float tono = call.getFloat("tono", 1.0f);
+        final String voz = call.getString("voz", "");
+        conTts(() -> {
+            if (voz != null && !voz.isEmpty() && tts.getVoices() != null) {
+                for (Voice v : tts.getVoices()) {
+                    if (v.getName().equals(voz)) { tts.setVoice(v); break; }
+                }
+            }
+            tts.setSpeechRate(Math.max(0.5f, Math.min(velocidad, 2.0f)));
+            tts.setPitch(Math.max(0.5f, Math.min(tono, 2.0f)));
+            String id = "j" + contador.incrementAndGet();
+            synchronized (frases) { frases.put(id, call); }
+            if (tts.speak(texto, TextToSpeech.QUEUE_ADD, null, id) != TextToSpeech.SUCCESS) terminarFrase(id, true);
+        });
+    }
+
+    @PluginMethod
+    public void callar(PluginCall call) {
+        if (tts != null) tts.stop();
+        List<String> ids;
+        synchronized (frases) { ids = new ArrayList<>(frases.keySet()); }
+        for (String id : ids) terminarFrase(id, true);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void voces(PluginCall call) {
+        conTts(() -> {
+            JSArray lista = new JSArray();
+            if (tts.getVoices() != null) {
+                for (Voice v : tts.getVoices()) {
+                    if (!v.getLocale().getLanguage().equals("es")) continue;
+                    JSObject o = new JSObject();
+                    o.put("nombre", v.getName());
+                    o.put("idioma", v.getLocale().toLanguageTag());
+                    o.put("red", v.isNetworkConnectionRequired());
+                    lista.put(o);
+                }
+            }
+            JSObject r = new JSObject();
+            r.put("voces", lista);
+            call.resolve(r);
+        });
+    }
+
+    // =================================================================
+    // Escuchar (reconocimiento de voz del sistema)
+    // Se llama con nativeCallback: el mismo pedido recibe varios avisos
+    // ({tipo: "listo" | "parcial" | "final" | "error" | "fin"}).
+    // =================================================================
+    private SpeechRecognizer reconocedor;
+    private PluginCall escucha;
+
+    @PluginMethod(returnType = PluginMethod.RETURN_CALLBACK)
+    public void escuchar(PluginCall call) {
+        call.setKeepAlive(true);
+        if (getPermissionState("microfono") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microfono", call, "permisoMicrofono");
+            return;
+        }
+        empezarEscucha(call);
+    }
+
+    @PermissionCallback
+    private void permisoMicrofono(PluginCall call) {
+        if (getPermissionState("microfono") == PermissionState.GRANTED) {
+            empezarEscucha(call);
+        } else {
+            avisar(call, "error", "sin_permiso");
+            avisar(call, "fin", null);
+            getBridge().releaseCall(call);
+        }
+    }
+
+    private void empezarEscucha(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            terminarEscucha(); // una sola escucha a la vez
+            if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
+                avisar(call, "error", "sin_soporte");
+                avisar(call, "fin", null);
+                getBridge().releaseCall(call);
+                return;
+            }
+            escucha = call;
+            reconocedor = SpeechRecognizer.createSpeechRecognizer(getContext());
+            reconocedor.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle p) { avisar(call, "listo", null); }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float db) { }
+                @Override public void onBufferReceived(byte[] b) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int tipo, Bundle p) { }
+
+                @Override
+                public void onPartialResults(Bundle p) {
+                    String t = primero(p);
+                    if (t != null) avisar(call, "parcial", t);
+                }
+
+                @Override
+                public void onResults(Bundle p) {
+                    String t = primero(p);
+                    if (t != null) avisar(call, "final", t);
+                    cerrarEscucha(call);
+                }
+
+                @Override
+                public void onError(int codigo) {
+                    avisar(call, "error", nombreError(codigo));
+                    cerrarEscucha(call);
+                }
+            });
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("idioma", "es-AR"));
+            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            reconocedor.startListening(i);
+        });
+    }
+
+    @PluginMethod
+    public void pararEscucha(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            terminarEscucha();
+            call.resolve();
+        });
+    }
+
+    /** Corta la escucha en curso (si hay) y avisa "fin" a la web. */
+    private void terminarEscucha() {
+        if (reconocedor != null) {
+            try { reconocedor.cancel(); } catch (Exception ignorada) { }
+            try { reconocedor.destroy(); } catch (Exception ignorada) { }
+            reconocedor = null;
+        }
+        if (escucha != null) {
+            PluginCall c = escucha;
+            escucha = null;
+            avisar(c, "fin", null);
+            getBridge().releaseCall(c);
+        }
+    }
+
+    private void cerrarEscucha(PluginCall call) {
+        if (escucha == call) terminarEscucha();
+    }
+
+    private void avisar(PluginCall call, String tipo, String texto) {
+        JSObject r = new JSObject();
+        r.put("tipo", tipo);
+        if (texto != null) r.put("texto", texto);
+        call.resolve(r);
+    }
+
+    private static String primero(Bundle p) {
+        if (p == null) return null;
+        ArrayList<String> l = p.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        return (l == null || l.isEmpty()) ? null : l.get(0);
+    }
+
+    private static String nombreError(int codigo) {
+        switch (codigo) {
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "sin_permiso";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: return "red";
+            case SpeechRecognizer.ERROR_NO_MATCH:
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: return "sin_audio";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "ocupado";
+            default: return "otro_" + codigo;
+        }
+    }
+
+    // =================================================================
+    // Abrir WhatsApp / teléfono / navegador
+    // =================================================================
+    @PluginMethod
+    public void abrirExterno(PluginCall call) {
+        String url = call.getString("url", "");
+        Uri uri = Uri.parse(url == null ? "" : url);
+        String esquema = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if (!esquema.equals("https") && !esquema.equals("tel")) {
+            call.reject("enlace no permitido");
+            return;
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, uri);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("no hay ninguna app para abrir ese enlace");
+        }
+    }
+
+    // =================================================================
+    @Override
+    protected void handleOnDestroy() {
+        if (tts != null) { tts.shutdown(); tts = null; ttsListo = false; }
+        if (reconocedor != null) { reconocedor.destroy(); reconocedor = null; }
+    }
+
+    private static String recortar(String s, int max) {
+        if (s == null) return "";
+        return s.length() > max ? s.substring(0, max) : s;
+    }
+}

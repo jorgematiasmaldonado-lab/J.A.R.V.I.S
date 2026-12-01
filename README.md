@@ -54,6 +54,8 @@ web/                         lo que se publica en GitHub Pages
   js/lector-cronograma.js    lee el PDF del cronograma en el navegador (pdf.js)
   js/documentos.js           pantalla DOCS: cronograma (vista previa, versiones) y reglamentos/manuales
   js/lector-documentos.js    PDF → texto por página → fragmentos (en el navegador)
+  js/nativo.js               puente con la app de Android (huella, voz, WhatsApp)
+  js/notificaciones.js       alarmas del celular para recordatorios y reuniones (solo en la app)
   vendor/pdfjs-6.5.438/      pdf.js alojado (verificado contra el paquete oficial)
   manifest.webmanifest · sw.js · icons/ · img/
 supabase/
@@ -68,9 +70,13 @@ supabase/
                              noticias por RSS (fuentes-noticias.json) y lectura de ESTADO.md
   functions/_pruebas/        pruebas automáticas (deno test)
   tests/verificar_seguridad.sql
+app/                         app de Android (Capacitor 8.6.2): muestra la misma web
+  capacitor.config.json      webDir = ../web
+  android/…/JarvisNativoPlugin.java   código nativo propio: huella, voz, abrir WhatsApp
 docs/plantillas/              ESTADO.md y bloque de CLAUDE.md para sus otros repositorios
-scripts/                     buscar-secretos, configurar-web, verificar-publicado, revisar-noticias, verificar-librerias
-.github/workflows/           pages (web), supabase (backend), secretos, noticias (revisa las fuentes)
+scripts/                     buscar-secretos, configurar-web, verificar-publicado, revisar-noticias, verificar-librerias,
+                             conexion-db y firmar-apk (firma de la app guardada en Supabase Vault)
+.github/workflows/           pages (web), supabase (backend), android (APK), secretos, noticias (revisa las fuentes)
 ```
 
 ---
@@ -459,7 +465,28 @@ Cómo funciona:
 4. **En ETAC**, volver a entrar como administrador y **sincronizar**, para que se publique el resumen.
 5. **En Jarvis → Ajustes:** tiene que decir *"Gestión de Personal ETAC: Conectado: N persona(s)"*. Si quiere, marque **Incluir carpetas médicas…**.
 
-## Costos (Fases 0 a 3C-2)
+## App de Android (Fase 4A)
+
+La misma web de Jarvis, como app instalable en el celular, más lo que el navegador no puede hacer:
+- **Notificaciones del celular** para cada recordatorio de los próximos 7 días y 10 minutos antes de cada reunión de hoy y mañana. Suenan aunque la app esté cerrada. En la pantalla bloqueada el texto queda oculto.
+- **Huella (o PIN) para confirmar** acciones sensibles: la tarjeta *Confirmar* la pide antes de ejecutar.
+- **Voz del celular:** la WebView de Android no trae voz, así que Jarvis usa la síntesis y el reconocimiento del propio Android. Las voces aparecen en Ajustes.
+- **WhatsApp:** *"Mandale a Gómez que llego tarde"* → Jarvis busca el contacto en Google, arma la tarjeta (a quién, número y texto) y, al confirmar, **abre WhatsApp con el mensaje escrito. El envío lo hace usted.** Funciona también desde la web y Telegram (con un enlace).
+
+Cómo se arma: el workflow **App Android** compila la web con Capacitor (sin claves: solo la dirección y la clave pública de Supabase), firma el APK con una firma que vive **solo en Supabase Vault** (se crea sola la primera vez) y lo publica como Release de GitHub. La publicación se aprueba en el entorno `produccion`, igual que el backend.
+
+### Instalar la app (5 minutos)
+1. **Aprobar** el workflow *App Android* en GitHub → Actions (igual que el backend).
+2. En el celular, abrir: `https://github.com/jorgematiasmaldonado-lab/J.A.R.V.I.S/releases/latest/download/JARVIS.apk`
+3. Abrir el archivo descargado. La primera vez Android pide **permitir instalar apps de Chrome**: aceptar solo para esto.
+4. Si aparece *Play Protect*: **Más detalles → Instalar de todas formas** (la app no está en Play Store a propósito).
+5. Entrar con su correo, el código y la app de autenticación, como en la web.
+6. Aceptar **notificaciones** y **micrófono** cuando los pida.
+7. **Xiaomi / HyperOS:** Ajustes → Apps → J.A.R.V.I.S. → **Ahorro de batería → Sin restricciones**, y activar **Inicio automático**. Si no, HyperOS puede atrasar las alarmas.
+
+Las versiones nuevas se instalan **encima** desde el mismo enlace, sin perder la sesión. La huella del certificado está en cada Release para comprobar que el APK es el original.
+
+## Costos (Fases 0 a 4A)
 
 | Servicio | Plan | Costo |
 |---|---|---|
@@ -478,6 +505,7 @@ Cómo funciona:
 | Google Drive API y People API | Gratis | USD 0 |
 | Conector a Gestión de Personal ETAC | Usa el plan gratis de Supabase de ETAC | USD 0 · una lectura de resúmenes cada 5 minutos como máximo |
 | Reglamentos y manuales | Vectores con la capa gratuita de Gemini; texto cifrado en Supabase | USD 0 · cada fragmento cuenta para el tope diario de embeddings |
+| App de Android (Capacitor, GitHub Actions y Releases) | Gratis | USD 0 · sin Play Store; cada APK tarda unos minutos de Actions (repo público: gratis) |
 | **Total** | | **USD 0 / mes** |
 
 Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GEMINI_CAPA=paga` en los secrets. Nada más cambia.
@@ -489,6 +517,14 @@ Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GE
 | Tailwind CSS (browser) | fija | CDN jsdelivr | SRI en `web/index.html` |
 | supabase-js | fija | CDN jsdelivr | SRI en `web/index.html` |
 | pdf.js (Mozilla, Apache-2.0) | 6.5.438 | **Alojada** en `web/vendor/pdfjs-6.5.438/` | `scripts/verificar-librerias.sh` la compara byte por byte con el paquete oficial de npm en cada publicación |
+
+App de Android (Fase 4A), con versión fija en `app/package.json` y `package-lock.json` (con hash de integridad de npm):
+
+| Librería | Versión | Para qué |
+|---|---|---|
+| Capacitor (core, android, cli) | 8.6.2 | Envuelve la web en la app. No se carga en la web: el puente lo inyecta Android |
+| @capacitor/local-notifications | 8.3.1 | Alarmas y notificaciones del celular |
+| AndroidX Biometric (Google) | 1.1.0 | Huella / PIN |
 
 pdf.js se aloja en la web porque su *worker* no admite SRI desde un CDN. Se abre con `isEvalSupported: false` y solo se descarga al cargar un documento.
 

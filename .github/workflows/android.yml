@@ -1,0 +1,144 @@
+# =====================================================================
+# J.A.R.V.I.S. · App de Android: compilar, firmar y publicar el APK
+# Autor: Maldonado Jorge Matias
+#
+# 1) Compilar (automático, sin secretos): la web de siempre + Capacitor
+#    → APK sin firmar. Si algo falla, el error queda como anotación.
+# 2) Publicar (entorno "produccion", con su aprobación): firma el APK con
+#    la firma guardada en Supabase Vault (se crea sola la primera vez) y
+#    lo publica como Release de GitHub. Descarga siempre desde:
+#    https://github.com/<usuario>/<repo>/releases/latest/download/JARVIS.apk
+#
+# El APK NO lleva ninguna clave: solo la dirección y la clave PÚBLICA de
+# Supabase (las mismas de la web). Sin su sesión con MFA no sirve de nada.
+# Usa los mismos secrets y variables que el workflow "Backend".
+# =====================================================================
+name: App Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "app/**", "scripts/configurar-web.sh", "scripts/firmar-apk.sh", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Buscar secretos
+        run: bash scripts/buscar-secretos.sh
+
+      - name: Verificar librerías alojadas (idénticas al paquete oficial)
+        run: bash scripts/verificar-librerias.sh
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Completar configuración pública de la web
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_CLAVE_PUBLICA: ${{ vars.SUPABASE_CLAVE_PUBLICA }}
+          VERSION: app-${{ github.run_number }}
+        run: bash scripts/configurar-web.sh
+
+      - name: Capacitor (versiones exactas del package-lock, sin scripts de instalación)
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts
+          npx cap sync android
+
+      - name: Verificar el Gradle Wrapper contra el oficial
+        working-directory: app/android
+        run: |
+          version=$(sed -n 's#.*gradle-\([0-9.]*\)-all.zip#\1#p' gradle/wrapper/gradle-wrapper.properties)
+          oficial=$(curl -fsSL "https://services.gradle.org/distributions/gradle-${version}-wrapper.jar.sha256")
+          local=$(sha256sum gradle/wrapper/gradle-wrapper.jar | cut -d' ' -f1)
+          [[ "$oficial" == "$local" ]] || { echo "::error::gradle-wrapper.jar no coincide con el oficial de Gradle ${version}."; exit 1; }
+          echo "✓ Gradle Wrapper ${version} oficial"
+
+      - name: Compilar el APK
+        working-directory: app/android
+        env:
+          JARVIS_VERSION_CODE: ${{ github.run_number }}
+          JARVIS_VERSION_NAME: 4A.${{ github.run_number }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          if ! ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee compilacion.log; then
+            # Los errores quedan como anotaciones (se ven en la pestaña Actions)
+            grep -E "error:|e: |What went wrong|Could not|FAILED|Exception" compilacion.log | head -25 \
+              | sed -e 's/%/%25/g' -e 's/^/::error::/' || true
+            exit 1
+          fi
+          ls -la app/build/outputs/apk/release/
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk-sin-firmar
+          path: app/android/app/build/outputs/apk/release/*.apk
+          retention-days: 3
+          if-no-files-found: error
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    # Entorno "produccion": se aprueba igual que el despliegue del backend
+    environment: produccion
+    permissions:
+      contents: write
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      DB_CONEXION: ${{ vars.SUPABASE_DB_CONEXION }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: apk-sin-firmar
+          path: sin-firmar
+
+      - name: Conexión a la base (para la firma en Supabase Vault)
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          bash scripts/conexion-db.sh
+
+      - name: Firmar el APK
+        run: bash scripts/firmar-apk.sh "$(ls sin-firmar/*.apk | head -1)" JARVIS.apk
+
+      - name: Publicar el Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          notas="J.A.R.V.I.S. para Android, versión 4A.${RUN}.
+
+          Instalación: descargue JARVIS.apk desde el celular y ábralo. La primera vez Android pide permitir instalar apps de esta fuente.
+          Las versiones nuevas se instalan encima, sin perder la sesión.
+
+          Huella SHA-256 del certificado (para comprobar que es el original):
+          ${HUELLA_CERTIFICADO}"
+          gh release create "app-v${RUN}" JARVIS.apk --repo "$REPO" --target "$SHA" \
+            --title "J.A.R.V.I.S. para Android · 4A.${RUN}" --notes "$notas" --latest
+          echo "✓ Publicado: https://github.com/${REPO}/releases/latest/download/JARVIS.apk"

@@ -90,8 +90,11 @@ async function atender(req: Request): Promise<Response> {
       try {
         const r = await resolver(userId, id, accion === "si", "telegram");
         const n = (r.resultado?.borrados ?? r.resultado?.cancelados) as number | undefined;
-        const texto = r.estado === "cancelada" ? "Cancelado. No se hizo nada." : `Hecho${n != null ? `: ${n} elemento(s)` : ""}.`;
-        await responderBoton(u.callbackId, texto);
+        const abrir = typeof r.resultado?.abrir === "string" ? r.resultado.abrir : null;
+        const texto = r.estado === "cancelada" ? "Cancelado. No se hizo nada."
+          : abrir ? `Listo. Toque el enlace para abrir WhatsApp con el mensaje escrito y envíelo usted: ${abrir}`
+          : `Hecho${n != null ? `: ${n} elemento(s)` : ""}.`;
+        await responderBoton(u.callbackId, abrir ? "Listo: toque el enlace del mensaje" : texto);
         await cerrarMensaje(u.chatId, u.mensajeId, (r.estado === "cancelada" ? "✖️ " : "✅ ") + texto);
       } catch (e) {
         await responderBoton(u.callbackId, e instanceof ErrorConfirmacion ? e.message : "No se pudo");

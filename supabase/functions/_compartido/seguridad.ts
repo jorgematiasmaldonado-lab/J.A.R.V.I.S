@@ -2,7 +2,7 @@
 // J.A.R.V.I.S. · Seguridad de las Edge Functions
 // Autor: Maldonado Jorge Matias
 //
-// - CORS restringido a los orígenes de ALLOWED_ORIGINS.
+// - CORS restringido a los orígenes de ALLOWED_ORIGINS (más el de la app de Android).
 // - Verificación del JWT contra Supabase Auth.
 // - Solo el email de ALLOWED_EMAIL, con MFA completo (aal2) y
 //   registrado en la tabla `dueno`.
@@ -20,12 +20,19 @@ function requerida(nombre: string): string {
   return v;
 }
 
+/** Origen de la web dentro de la app de Android (Capacitor, esquema https). */
+export const ORIGEN_APP_ANDROID = "https://localhost";
+
 export const config = {
   get supabaseUrl() { return requerida("SUPABASE_URL"); },
   get serviceRoleKey() { return requerida("SUPABASE_SERVICE_ROLE_KEY"); },
   get emailPermitido() { return requerida("ALLOWED_EMAIL").trim().toLowerCase(); },
   get origenes() {
-    return requerida("ALLOWED_ORIGINS").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+    const lista = requerida("ALLOWED_ORIGINS").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+    // La app de Android (Capacitor) muestra la web desde este origen fijo, que solo
+    // existe dentro de la app o de la propia computadora. Igual hace falta la
+    // sesión con MFA del dueño: el origen es solo una defensa más.
+    return lista.includes(ORIGEN_APP_ANDROID) ? lista : [...lista, ORIGEN_APP_ANDROID];
   },
   get limiteMinuto() { return Number(Deno.env.get("LIMITE_POR_MINUTO") ?? 10); },
   get limiteDia() { return Number(Deno.env.get("LIMITE_POR_DIA") ?? 300); },

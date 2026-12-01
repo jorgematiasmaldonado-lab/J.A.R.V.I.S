@@ -331,6 +331,8 @@ async function atender(req: Request): Promise<Response> {
             dia: e.todoElDia ? (e.inicio === hoy ? "hoy" : "mañana") : (utcALocal(new Date(e.inicio), zona).fecha === hoy ? "hoy" : "mañana"),
             hora: e.todoElDia ? null : utcALocal(new Date(e.inicio), zona).hora,
             cuando: e.todoElDia ? null : describirCuando(new Date(e.inicio), zona),
+            // Para las alarmas del celular (app de Android): momento exacto, en UTC
+            inicio: e.todoElDia ? null : new Date(e.inicio).toISOString(),
           })),
         });
       }

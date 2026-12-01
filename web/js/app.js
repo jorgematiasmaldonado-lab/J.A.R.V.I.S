@@ -13,6 +13,8 @@ import * as voz from "./voz.js";
 import { cargarActividad, cargarMemoria } from "./paneles.js";
 import { cargarConexiones, cargarHoy, conectarVoz, retornoDeGoogle, revisarAvisos } from "./organizacion.js";
 import * as cerebro from "./cerebro.js";
+import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
+import { programarAvisos } from "./notificaciones.js";
 import {
   $, abrirModal, agregarMsg, bajarChat, cerrarModal, limpiarChat, llenarVoces, mensajeLogin, mostrarPasoLogin,
   mostrarVista, saludo, setEstado, tarjetaConfirmacion,
@@ -180,12 +182,16 @@ async function entrarApp() {
   // Avisos de recordatorios dentro de la app (además de Telegram)
   revisarAvisos();
   actualizarUbicacion();
+  // App de Android: alarmas del celular para recordatorios y reuniones
+  programarAvisos({ forzar: true });
 }
 
 // Revisa los avisos cada minuto mientras la app está a la vista
 conectarVoz((texto) => { if (!ocupado && !voz.hablando) voz.hablar(texto); });
 setInterval(() => { if (!document.hidden && !$("vistaApp").hidden) revisarAvisos(); }, 60_000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("vistaApp").hidden) revisarAvisos(); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("vistaApp").hidden) { revisarAvisos(); programarAvisos(); }
+});
 
 // ---------------- Pestañas ----------------
 function mostrarPanel(id) {
@@ -206,14 +212,29 @@ for (const b of document.querySelectorAll(".pestana")) b.onclick = () => mostrar
 // ---------------- Confirmaciones ----------------
 function mostrarTarjeta(accion) {
   tarjetaConfirmacion(accion, async (confirmar) => {
+    // En la app de Android, confirmar pide la huella (o el PIN) del celular
+    let aviso = "";
+    if (confirmar) {
+      const v = await verificarIdentidad(accion.resumen);
+      if (!v.ok) throw new Error("no se verificó su identidad. No se hizo nada");
+      if (v.sinBloqueo) aviso = " (Su celular no tiene bloqueo de pantalla: configúrelo para que Jarvis pida la huella.)";
+    }
     const r = await api.resolverAccion(accion.id, confirmar);
     if (r.estado === "cancelada") return "Cancelado. No se hizo nada.";
+    if (typeof r.resultado?.abrir === "string") {
+      const url = r.resultado.abrir;
+      const abierto = await abrirExterno(url).catch(() => false);
+      voz.hablar(`Listo, ${ajustes.nombre_trato}. Le abrí WhatsApp con el mensaje: envíelo usted.`);
+      return abierto
+        ? { texto: "Se abrió WhatsApp con el mensaje escrito. Envíelo usted desde ahí." + aviso }
+        : { texto: "Toque el enlace para abrir WhatsApp con el mensaje escrito." + aviso, enlace: url };
+    }
     if (r.resultado?.borrados != null) {
       const n = r.resultado.borrados;
       voz.hablar(n ? `Listo, ${ajustes.nombre_trato}. Ya lo olvidé.` : "No quedaba nada para borrar.");
       return n ? `Hecho: ${n} ${n === 1 ? "recuerdo olvidado" : "recuerdos olvidados"}.` : "No quedaba nada para borrar.";
     }
-    return "Hecho.";
+    return "Hecho." + aviso;
   });
 }
 
@@ -282,6 +303,7 @@ async function procesar(texto) {
     ocupado = false;
   }
 
+  programarAvisos({ forzar: true }); // por si se creó o canceló un recordatorio
   await voz.terminarRespuesta();
   if (!voz.hablando) setEstado("", ESTADO_REPOSO());
   if (["sin_sesion", "sesion_invalida", "mfa_requerido"].includes(codigoError)) await enrutar();
@@ -367,6 +389,7 @@ $("micCerebro").onclick = () => {
 // =====================================================================
 function cargarVoces() { llenarVoces(voz.vocesEspanol(), voz.prefs.voz); }
 if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", cargarVoces);
+voz.alCambiarVoces(cargarVoces); // voces del celular (app de Android)
 
 $("btnConfig").onclick = () => {
   $("cfgNombre").value = ajustes.nombre_trato ?? "señor";
@@ -470,7 +493,8 @@ sb?.auth.onAuthStateChange((evento) => {
 // =====================================================================
 // PWA
 // =====================================================================
-if ("serviceWorker" in navigator && location.protocol === "https:") {
+// (dentro de la app de Android no hace falta: los archivos ya vienen en la app)
+if ("serviceWorker" in navigator && location.protocol === "https:" && !esApp()) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* sin modo instalable, la app funciona igual */ });
 }
 

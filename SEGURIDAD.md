@@ -126,6 +126,21 @@
 | **Un jefe de guardia viendo otras guardias** | Cada fila del resumen lleva la guardia de la persona, así las reglas de ETAC siguen valiendo para todos los roles. | Prueba en ETAC |
 | **Auditoría** | Registra solo cantidades. | Integración |
 
+## Revisión Fase 4A (app de Android y WhatsApp)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Claves dentro del APK** | El APK lleva solo la URL y la clave **pública** de Supabase (las mismas de la web). El workflow corre el buscador de secretos antes de compilar. | `buscar-secretos.sh` en el workflow |
+| **Firma de la app** | Vive solo en **Supabase Vault**, cifrada. Se crea en el servidor de GitHub la primera vez; nunca pasa por el repositorio ni por el chat. El archivo se borra al terminar y la contraseña se oculta de los registros. | Prueba local del script contra una base con Vault |
+| **APK falsificado** | Cada Release publica la huella SHA-256 del certificado. Android no deja instalar una actualización con otra firma. | Notas del Release |
+| **Que el modelo envíe mensajes** | WhatsApp es acción **sensible**: el modelo solo propone. Al confirmar, el servidor devuelve un enlace `wa.me` y **el envío lo hace el dueño** en WhatsApp. La web solo abre enlaces `https://wa.me/…` o `tel:`. | Pruebas: número y enlace; E2E: sin huella no se confirma |
+| **Confirmar con el celular de otro en la mano** | En la app, *Confirmar* pide huella o PIN del celular (AndroidX Biometric). | E2E con Capacitor simulado |
+| **Texto de los avisos en la pantalla bloqueada** | Canal de notificaciones **privado**: el contenido queda oculto con el celular bloqueado. | E2E (canal con visibilidad privada) |
+| **Copias de seguridad con la sesión** | `allowBackup=false` y reglas que excluyen todo de la nube de Google y de la copia a otro celular. | Manifiesto |
+| **Origen de la app** | La web corre como `https://localhost` dentro de la app. El servidor lo acepta además de `ALLOWED_ORIGINS`; igual exige la sesión con MFA del dueño. | `seguridad.ts` |
+| **Gradle Wrapper alterado** | El workflow compara `gradle-wrapper.jar` con el hash oficial de Gradle antes de compilar. | Paso del workflow |
+| **Auditoría** | La confirmación de WhatsApp registra solo que se abrió el enlace, no el número ni el texto. | `confirmaciones.ts` |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

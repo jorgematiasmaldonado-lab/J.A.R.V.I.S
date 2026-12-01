@@ -26,6 +26,7 @@ import { consultarLicencias } from "./licencias.ts";
 import { buscarDocumentos } from "./documentos.ts";
 import { buscarContacto, buscarDrive, leerDrive } from "./google-datos.ts";
 import { consultarPersonalEtac } from "./etac.ts";
+import { prepararWhatsapp } from "./whatsapp.ts";
 import { ErrorEtac } from "../etac.ts";
 import { ErrorDocumentos } from "../documentos.ts";
 import { ErrorGitHub } from "../github.ts";
@@ -44,6 +45,7 @@ const REGISTRO: Herramienta[] = [
   consultarLicencias, buscarDocumentos,
   buscarDrive, leerDrive, buscarContacto,
   consultarPersonalEtac,
+  prepararWhatsapp,
 ];
 
 /** Herramientas cuyos parámetros son datos personales: en la auditoría va solo el tamaño. */

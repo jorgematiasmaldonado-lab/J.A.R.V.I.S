@@ -10,9 +10,16 @@
 // hace el navegador o el sistema; el audio nunca pasa por Jarvis.
 // Manos libres: escucha continua esperando "Jarvis". En Chrome de
 // Android el reconocimiento continuo se corta cada pocos segundos; se
-// reinicia con espera creciente y se pausa con la pantalla oculta. La
-// solución de fondo (Porcupine) llega con la app Android (Fase 4).
+// reinicia con espera creciente y se pausa con la pantalla oculta.
+//
+// Dentro de la app de Android (Fase 4A) la WebView no trae voz: se usan
+// la síntesis y el reconocimiento del propio celular (nativo.js). La
+// escucha con la pantalla apagada llega en la Fase 4B.
 // =====================================================================
+
+import { escucharNativo, esApp, llamar } from "./nativo.js";
+
+const APP = esApp();
 
 // ---------------- Preferencias de este dispositivo ----------------
 const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
@@ -36,7 +43,17 @@ export function conectar(callbacks) { Object.assign(cb, callbacks); }
 // =====================================================================
 // HABLAR
 // =====================================================================
-const hayTTS = "speechSynthesis" in window;
+const hayTTS = APP || "speechSynthesis" in window;
+let vocesNativas = [];
+let alVoces = () => {};
+/** app.js se entera cuando cambian las voces disponibles (para Ajustes). */
+export function alCambiarVoces(fn) { alVoces = fn; }
+if (APP) {
+  llamar("voces").then((r) => {
+    vocesNativas = (r?.voces ?? []).map((v) => ({ name: v.nombre, lang: v.idioma, red: v.red }));
+    alVoces();
+  }).catch(() => { /* sin voces: Jarvis escribe igual */ });
+}
 let pendientes = 0;        // frases encoladas sin terminar
 let bufferTexto = "";      // texto que todavía no forma una frase completa
 let cerrada = true;        // ¿ya llegó toda la respuesta?
@@ -45,6 +62,7 @@ let generacion = 0;        // cambia en cada callar(): los eventos de frases can
 export let hablando = false;
 
 export function vocesEspanol() {
+  if (APP) return vocesNativas;
   if (!hayTTS) return [];
   return speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("es"));
 }
@@ -61,9 +79,23 @@ function limpiar(t) {
   return t.replace(/\[[A-Z]+_\d+\]/g, "esa persona").replace(/[*_#`>~|]/g, "").replace(/\s+/g, " ").trim();
 }
 
+function decirNativo(texto) {
+  const gen = generacion;
+  pendientes++;
+  if (!hablando) { hablando = true; cb.onHablando(); }
+  llamar("hablar", { texto, velocidad: prefs.rate, tono: prefs.pitch, voz: prefs.voz })
+    .catch(() => { /* sin voz en el celular */ })
+    .finally(() => {
+      if (gen !== generacion) return; // frase de una respuesta ya cancelada
+      pendientes = Math.max(0, pendientes - 1);
+      revisarFin();
+    });
+}
+
 function decir(frase) {
   const texto = limpiar(frase);
   if (!texto || !hayTTS) return;
+  if (APP) { decirNativo(texto); return; }
   const u = new SpeechSynthesisUtterance(texto);
   const v = elegirVoz();
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "es-AR";
@@ -128,7 +160,8 @@ export function hablar(texto) {
 
 export function callar() {
   generacion++;
-  if (hayTTS) speechSynthesis.cancel();
+  if (APP) llamar("callar").catch(() => {});
+  else if (hayTTS) speechSynthesis.cancel();
   pendientes = 0;
   bufferTexto = "";
   cerrada = true;
@@ -139,7 +172,7 @@ export function callar() {
 // ESCUCHAR
 // =====================================================================
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-export const hayReconocimiento = !!SR;
+export const hayReconocimiento = APP || !!SR;
 
 let rec = null;
 export let manosLibres = false;
@@ -151,9 +184,40 @@ let bloqueado = () => false; // app.js indica cuándo no se debe escuchar (proce
 export function alBloquear(fn) { bloqueado = fn; }
 export function escuchandoAhora() { return !!rec; }
 
+/** Al terminar una escucha (del navegador o del celular): reinicia si hay manos libres. */
+function alTerminarEscucha() {
+  cb.onInterino("");
+  cb.onFinEscucha();
+  if (manosLibres && !hablando && !bloqueado() && !document.hidden) {
+    // Si se cortó enseguida (error o sin audio), esperar cada vez más (máx. 5 s)
+    esperaReinicio = Date.now() - inicioEscucha < 1500 ? Math.min(esperaReinicio * 2, 5000) : 300;
+    setTimeout(escuchar, esperaReinicio);
+  }
+}
+
+function escucharEnApp() {
+  const mia = { nativa: true };
+  rec = mia;
+  inicioEscucha = Date.now();
+  cb.onEscuchando(manosLibres);
+  escucharNativo({ idioma: "es-AR" }, (a) => {
+    if (a.tipo === "parcial") { if (rec === mia) cb.onInterino(a.texto ?? ""); }
+    else if (a.tipo === "final") { if (rec === mia) oido((a.texto ?? "").trim()); }
+    else if (a.tipo === "error") {
+      if (a.texto === "sin_permiso") { manosLibres = false; cb.onError("sin_permiso"); }
+      else if (a.texto === "red") cb.onError("red");
+      else if (a.texto === "sin_soporte") { manosLibres = false; cb.onError("sin_soporte"); }
+    } else if (a.tipo === "fin") {
+      if (rec === mia) rec = null;
+      alTerminarEscucha();
+    }
+  });
+}
+
 export function escuchar() {
-  if (!SR) { cb.onError("sin_soporte"); return; }
+  if (!APP && !SR) { cb.onError("sin_soporte"); return; }
   if (rec || hablando || bloqueado()) return;
+  if (APP) { escucharEnApp(); return; }
   rec = new SR();
   rec.lang = "es-AR";
   rec.interimResults = true;
@@ -179,13 +243,7 @@ export function escuchar() {
   };
   rec.onend = () => {
     rec = null;
-    cb.onInterino("");
-    cb.onFinEscucha();
-    if (manosLibres && !hablando && !bloqueado() && !document.hidden) {
-      // Si se cortó enseguida (error o sin audio), esperar cada vez más (máx. 5 s)
-      esperaReinicio = Date.now() - inicioEscucha < 1500 ? Math.min(esperaReinicio * 2, 5000) : 300;
-      setTimeout(escuchar, esperaReinicio);
-    }
+    alTerminarEscucha();
   };
   try {
     rec.start();
@@ -197,7 +255,10 @@ export function escuchar() {
 }
 
 export function pararEscucha() {
-  if (rec) { try { rec.abort(); } catch { /* ya estaba detenido */ } rec = null; }
+  if (!rec) return;
+  if (rec.nativa) llamar("pararEscucha").catch(() => {});
+  else { try { rec.abort(); } catch { /* ya estaba detenido */ } }
+  rec = null;
 }
 
 export function activarManosLibres(activo) {
