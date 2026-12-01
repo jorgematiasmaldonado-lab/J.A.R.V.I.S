@@ -46,6 +46,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
 
       - uses: actions/setup-node@v7
         with:
@@ -81,7 +82,17 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          if ! ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee compilacion.log; then
+          # Maven Central a veces responde "demasiados pedidos" (429): se reintenta con espera
+          compilar() {
+            for intento in 1 2 3; do
+              ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee compilacion.log && return 0
+              grep -q "status code 429\|Could not GET\|Read timed out" compilacion.log || return 1
+              echo "Problema de red al bajar dependencias; reintento en $((intento * 60)) s…"
+              sleep $((intento * 60))
+            done
+            return 1
+          }
+          if ! compilar; then
             # Los errores quedan como anotaciones (se ven en la pestaña Actions)
             grep -E "error:|e: |What went wrong|Could not|FAILED|Exception" compilacion.log | head -25 \
               | sed -e 's/%/%25/g' -e 's/^/::error::/' || true
