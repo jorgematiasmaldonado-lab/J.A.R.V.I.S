@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**78 %** · **Fase 3C-1 — Google Drive y contactos: terminada y probada** (falta desplegar y dar los permisos en Google). Próxima: Fase 3C-2, conector a Gestión de Personal ETAC.
+**78 %** · **Fase 3C-1 — Google Drive y contactos: terminada y probada** desplegada y con los permisos dados. Próxima: Fase 3C-2, conector a Gestión de Personal ETAC.
 
 ## Último trabajo hecho
 - Google Drive en solo lectura: Jarvis busca archivos, lista los recientes y lee Documentos y Hojas de cálculo.
@@ -26,8 +26,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
 - [x] Actualizar pdf.js en Gestión de Personal ETAC.
 - [x] Aprobar el despliegue de la Fase 3B-2.
-- [ ] Aprobar el despliegue de la Fase 3C-1.
-- [ ] Activar las APIs de Drive y People en Google Cloud y dar los permisos nuevos.
+- [x] Aprobar el despliegue de la Fase 3C-1.
+- [x] Activar las APIs de Drive y People en Google Cloud y dar los permisos nuevos.
+- [ ] Probar búsquedas en Drive y en contactos.
 - [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
