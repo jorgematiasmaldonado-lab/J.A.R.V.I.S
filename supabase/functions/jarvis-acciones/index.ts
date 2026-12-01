@@ -28,6 +28,20 @@ import { aleatorio, Calendario, ErrorGoogle, permisosGoogle, sha256Hex } from ".
 import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES } from "../_compartido/herramientas/tipos.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
 import { githubConfigurado, revisarToken } from "../_compartido/github.ts";
+import { etacConfigurado, leerEtac, marcarConectado, protegerNombres } from "../_compartido/etac.ts";
+
+/** Estado de la conexión con ETAC para Ajustes (nunca devuelve credenciales). */
+async function estadoEtac(userId: string): Promise<Record<string, unknown>> {
+  if (!etacConfigurado()) return { etac: false };
+  try {
+    const d = await leerEtac();
+    await marcarConectado(userId);
+    await protegerNombres(userId, d.personas);
+    return { etac: true, etac_personas: d.personas.length, etac_actualizado: d.actualizado };
+  } catch (e) {
+    return { etac: false, etac_error: (e as Error).message };
+  }
+}
 import {
   agregarFragmentos, borrarDocumento as borrarDocumentoLeido, crearDocumento, ErrorDocumentos, type Fragmento,
   listarDocumentos as listarDocumentosLeidos, MAX_PAGINAS, TIPOS_DOCUMENTO, type TipoDocumento,
@@ -328,6 +342,8 @@ async function atender(req: Request): Promise<Response> {
         return respuestaJson(req, 200, {
           google_drive: permisos.drive,
           google_contactos: permisos.contactos,
+          etac_configurado: etacConfigurado(),
+          ...(await estadoEtac(userId)),
           github_configurado: githubConfigurado(),
           github: github?.ok ?? false,
           github_vence: github?.vence ?? null,

@@ -17,6 +17,7 @@ import { procesarRecordatorios } from "../_compartido/reloj.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
 import { ALCANCE_CONTACTOS } from "../_compartido/google.ts";
 import { sincronizarContactos } from "../_compartido/google-datos.ts";
+import { etacConfigurado, sincronizarNombresEtac } from "../_compartido/etac.ts";
 import { admin, registrarActividad } from "../_compartido/seguridad.ts";
 import { compararSeguro } from "../_compartido/telegram.ts";
 import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
@@ -47,10 +48,10 @@ async function atender(req: Request): Promise<Response> {
   const userId = dueno.user_id as string;
 
   const { data: aj } = await db.from("ajustes")
-    .select(`${COLUMNAS_AJUSTES}, resumen_activo, resumen_hora, ultimo_resumen, avisar_eventos, google_alcances, contactos_sincronizado`).eq("user_id", userId).maybeSingle();
+    .select(`${COLUMNAS_AJUSTES}, resumen_activo, resumen_hora, ultimo_resumen, avisar_eventos, google_alcances, contactos_sincronizado, etac_conectado, etac_sincronizado`).eq("user_id", userId).maybeSingle();
   const ajustes = { ...AJUSTES_POR_DEFECTO, ...(aj ?? {}) } as Ajustes & {
     resumen_activo: boolean; resumen_hora: string; ultimo_resumen: string | null; avisar_eventos: boolean;
-    google_alcances: string[] | null; contactos_sincronizado: string | null;
+    google_alcances: string[] | null; contactos_sincronizado: string | null; etac_conectado: boolean; etac_sincronizado: string | null;
   };
   const h: Horarios = { zona: ajustes.zona_horaria, noMolestarDesde: ajustes.no_molestar_desde, noMolestarHasta: ajustes.no_molestar_hasta };
   const ahora = new Date();
@@ -108,6 +109,22 @@ async function atender(req: Request): Promise<Response> {
       } catch (e) {
         informe.contactos = { error: (e as Error).message };
         await registrarActividad(userId, { tipo: "reloj", herramienta: "sincronizar_contactos", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
+      }
+    }
+  }
+
+  // 5) Nombres del personal de ETAC → "Nombres protegidos" (una vez por día)
+  if (ajustes.etac_conectado && etacConfigurado() && (!ajustes.etac_sincronizado || ajustes.etac_sincronizado < hoy)) {
+    let q = db.from("ajustes").update({ etac_sincronizado: hoy }).eq("user_id", userId);
+    q = ajustes.etac_sincronizado ? q.eq("etac_sincronizado", ajustes.etac_sincronizado) : q.is("etac_sincronizado", null);
+    const { data: tomado } = await q.select("user_id");
+    if (tomado?.length) {
+      try {
+        informe.etac = await sincronizarNombresEtac(userId, h.zona);
+        await registrarActividad(userId, { tipo: "reloj", herramienta: "sincronizar_etac", canal: "reloj", parametros: informe.etac });
+      } catch (e) {
+        informe.etac = { error: (e as Error).message };
+        await registrarActividad(userId, { tipo: "reloj", herramienta: "sincronizar_etac", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
       }
     }
   }

@@ -428,7 +428,38 @@ Lo que hace Jarvis, siempre en **solo lectura** salvo crear eventos:
    - **Marcar las casillas** de Drive y Contactos.
 4. Ajustes tiene que mostrar *"Calendar ✓ · Drive ✓ · Contactos ✓"*. Los nombres de los contactos se suman en el próximo minuto.
 
-## Costos (Fases 0 a 3C-1)
+## Gestión de Personal ETAC (Fase 3C-2, solo lectura)
+
+Preguntas como *"¿cuántas horas extras tiene Acosta?"*, *"¿y la Guardia A?"*, *"¿a quién se le vencen francos este mes?"* o *"¿quién está con carpeta médica hoy?"*.
+
+Cómo funciona:
+- **ETAC publica el resumen.** Al sincronizar, calcula **con sus propias funciones** un resumen por persona y lo sube como dos filas, cada una con la guardia de la persona:
+  - horas, francos y licencia anual;
+  - aparte, la salud: carpetas médicas, licencias médicas y ART de los últimos 90 días, **sin diagnósticos ni observaciones**.
+- **Jarvis no recalcula nada:** responde lo mismo que muestra ETAC.
+- **Usuario de rol "Solo lectura".** Jarvis entra a ETAC con ese usuario. Las reglas de la base de ETAC le impiden modificar nada, y además Jarvis **se niega a leer si el usuario tiene otro rol**.
+- **Sin DNI ni teléfonos:** Jarvis no los lee. No guarda datos de ETAC (solo los tiene 5 minutos en memoria).
+- **Nombres:** los del personal se suman a Nombres protegidos, cifrados, con origen "etac". Se protegen **antes** de que cualquier dato llegue al modelo.
+- **Salud:** solo se usa si se activa en *Ajustes → Incluir carpetas médicas, licencias médicas y ART*.
+- **Resumen matutino:** ausentes por salud (si está activado) y francos que vencen en la semana.
+
+### Conectar ETAC (10 minutos)
+1. **En ETAC**, con el usuario administrador: **Usuarios → Autorizar a una persona**.
+   - Correo: un alias de su Gmail con `+jarvis` antes del `@`.
+   - Permiso: **Solo lectura** → **Autorizar**.
+2. **Cerrar sesión en ETAC** y, en la pantalla de ingreso, **Crear mi cuenta** con ese correo y una contraseña larga y nueva. Confirmar el correo si ETAC lo pide.
+3. **En Supabase (el proyecto de Jarvis) → Edge Functions → Secrets**, cargar:
+
+   | Secret | Valor |
+   |---|---|
+   | `ETAC_SUPABASE_URL` | la dirección del proyecto de ETAC (`https://….supabase.co`) |
+   | `ETAC_CLAVE_PUBLICA` | la clave **publishable** de ETAC (pública: está en el `index.html` de ETAC) |
+   | `ETAC_EMAIL` | el correo del paso 1 |
+   | `ETAC_CLAVE` | la contraseña del paso 2 |
+4. **En ETAC**, volver a entrar como administrador y **sincronizar**, para que se publique el resumen.
+5. **En Jarvis → Ajustes:** tiene que decir *"Gestión de Personal ETAC: Conectado: N persona(s)"*. Si quiere, marque **Incluir carpetas médicas…**.
+
+## Costos (Fases 0 a 3C-2)
 
 | Servicio | Plan | Costo |
 |---|---|---|
@@ -445,6 +476,7 @@ Lo que hace Jarvis, siempre en **solo lectura** salvo crear eventos:
 | Noticias por RSS (medios y Google Noticias) | Gratis, sin clave | USD 0 |
 | pdf.js y cronograma de licencias | Alojado en la web; datos en Supabase | USD 0 · el PDF no se guarda, solo las filas confirmadas |
 | Google Drive API y People API | Gratis | USD 0 |
+| Conector a Gestión de Personal ETAC | Usa el plan gratis de Supabase de ETAC | USD 0 · una lectura de resúmenes cada 5 minutos como máximo |
 | Reglamentos y manuales | Vectores con la capa gratuita de Gemini; texto cifrado en Supabase | USD 0 · cada fragmento cuenta para el tope diario de embeddings |
 | **Total** | | **USD 0 / mes** |
 

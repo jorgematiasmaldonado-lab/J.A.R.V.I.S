@@ -18,7 +18,7 @@ export class ErrorSeudonimos extends Error {
 
 export interface Seudonimo extends EntradaSeudonimo {
   alias: string[];
-  origen: "manual" | "cronograma" | "contactos";
+  origen: "manual" | "cronograma" | "contactos" | "etac";
 }
 
 let _claves: Promise<Claves> | null = null;
@@ -53,7 +53,7 @@ export async function cargarSeudonimos(userId: string): Promise<Seudonimo[]> {
     try {
       const enClaro = f.cifrado || estaCifrado(f.valor);
       lista.push({
-        id: f.id, tipo: f.tipo, origen: f.origen === "cronograma" || f.origen === "contactos" ? f.origen : "manual",
+        id: f.id, tipo: f.tipo, origen: ["cronograma", "contactos", "etac"].includes(f.origen) ? f.origen as Seudonimo["origen"] : "manual",
         valor: enClaro ? await descifrar(c, f.valor) : f.valor,
         alias: enClaro ? await Promise.all((f.alias ?? []).map((a) => descifrar(c, a))) : (f.alias ?? []),
       });
@@ -106,7 +106,7 @@ export async function guardarSeudonimo(
  * Los que ya estaban (misma huella, sin importar orden ni acentos) se saltean.
  * Devuelve cuántos se agregaron.
  */
-export async function guardarVarios(userId: string, nombres: { valor: string; alias?: string[] }[], origen: "contactos" | "cronograma"): Promise<number> {
+export async function guardarVarios(userId: string, nombres: { valor: string; alias?: string[] }[], origen: "contactos" | "cronograma" | "etac"): Promise<number> {
   if (!nombres.length) return 0;
   const c = await claves();
   const { data, error } = await admin().from("seudonimos").select("huella").eq("user_id", userId).eq("tipo", "PERSONA").not("huella", "is", null);

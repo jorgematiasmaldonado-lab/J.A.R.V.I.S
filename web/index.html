@@ -414,6 +414,11 @@
       <button id="btnTelegram" class="shrink-0 border border-cyan-700 rounded px-3 py-2 text-xs disabled:opacity-50" disabled>…</button>
     </div>
     <div class="min-w-0"><p>GitHub (solo lectura)</p><p id="conexGithubEstado" class="text-[11px] text-cyan-600">Consultando…</p></div>
+    <div class="min-w-0"><p>Gestión de Personal ETAC (solo lectura)</p><p id="conexEtacEstado" class="text-[11px] text-cyan-600">Consultando…</p></div>
+    <label class="flex items-start gap-2 text-xs">
+      <input id="cfgEtacSalud" type="checkbox" class="accent-cyan-400 mt-0.5">
+      <span>Incluir carpetas médicas, licencias médicas y ART de ETAC (datos de salud: solo tipo y fechas, sin diagnósticos)</span>
+    </label>
     <div id="telegramVinculo" class="bg-slate-950 border border-cyan-800 rounded p-3 text-xs space-y-2" hidden>
       <p>1. Abra este enlace en el celular donde usa Telegram:</p>
       <a id="telegramEnlace" target="_blank" rel="noopener noreferrer" class="block text-cyan-300 underline break-all"></a>

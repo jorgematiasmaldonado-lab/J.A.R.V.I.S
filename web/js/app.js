@@ -383,6 +383,7 @@ $("btnConfig").onclick = () => {
   const temas = new Set(ajustes.temas_noticias ?? []);
   for (const c of $("cfgTemas").querySelectorAll("input")) c.checked = temas.has(c.value);
   $("cfgMinimo").value = String(ajustes.licencias_minimo ?? 0);
+  $("cfgEtacSalud").checked = !!ajustes.etac_salud;
   cargarVoces();
   abrirModal();
   cargarConexiones();
@@ -415,6 +416,7 @@ $("btnGuardar").onclick = async () => {
     avisar_eventos: $("cfgAvisarEventos").checked,
     temas_noticias: [...$("cfgTemas").querySelectorAll("input:checked")].map((c) => c.value),
     licencias_minimo: Math.max(0, Math.min(99, parseInt($("cfgMinimo").value, 10) || 0)),
+    etac_salud: $("cfgEtacSalud").checked,
   };
   const ciudadCambio = nuevo.ciudad_base !== (ajustes.ciudad_base ?? null);
   try {

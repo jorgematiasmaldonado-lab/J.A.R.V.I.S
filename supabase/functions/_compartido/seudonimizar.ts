@@ -85,24 +85,31 @@ export class Seudonimizador {
   private directo = new Map<string, string>();   // valor real (normalizado) → código
   private inverso = new Map<string, string>();   // código → valor real (tal como apareció)
   private contadores = new Map<string, number>();
-  private listas: { regex: RegExp; codigo: string; valor: string }[] = [];
+  private listas: { regex: RegExp; codigo: string; valor: string; largo: number }[] = [];
+  private conocidos = new Set<string>();
   /** Cantidad de reemplazos hechos (para auditoría, sin guardar los datos). */
   reemplazos = 0;
 
   constructor(entradas: EntradaSeudonimo[] = []) {
-    // Los nombres más largos primero: "Juan Pérez" antes que "Pérez"
-    const formas: { forma: string; e: EntradaSeudonimo }[] = [];
+    this.agregar(entradas);
+  }
+
+  /**
+   * Suma nombres a la lista (también en medio de una conversación, por ejemplo
+   * cuando una herramienta trae nombres nuevos). Los ya conocidos se ignoran.
+   */
+  agregar(entradas: EntradaSeudonimo[]): void {
     for (const e of entradas) {
-      for (const forma of [e.valor, ...(e.alias ?? [])]) {
-        if (forma && forma.trim().length >= 2) formas.push({ forma: forma.trim(), e });
-      }
-    }
-    formas.sort((a, b) => b.forma.length - a.forma.length);
-    for (const { forma, e } of formas) {
       const codigo = `[${e.tipo}_${e.id}]`;
-      this.listas.push({ regex: regexDeNombre(forma), codigo, valor: e.valor });
+      if (this.conocidos.has(codigo)) continue;
+      this.conocidos.add(codigo);
+      for (const forma of [e.valor, ...(e.alias ?? [])]) {
+        if (forma && forma.trim().length >= 2) this.listas.push({ regex: regexDeNombre(forma.trim()), codigo, valor: e.valor, largo: forma.trim().length });
+      }
       this.inverso.set(codigo, e.valor);
     }
+    // Los nombres más largos primero: "Juan Pérez" antes que "Pérez"
+    this.listas.sort((a, b) => b.largo - a.largo);
   }
 
   private codigoPara(tipo: string, valor: string): string {

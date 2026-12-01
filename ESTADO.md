@@ -10,14 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**78 %** · **Fase 3C-1 — Google Drive y contactos: terminada y probada** desplegada y con los permisos dados. Próxima: Fase 3C-2, conector a Gestión de Personal ETAC.
+**82 %** · **Fase 3C-2 — Conector a Gestión de Personal ETAC: terminada y probada** (falta desplegar, crear el usuario de solo lectura y cargar los secretos). Con esto se completa la Fase 3. Próxima: Fase 4, la app Android.
 
 ## Último trabajo hecho
-- Google Drive en solo lectura: Jarvis busca archivos, lista los recientes y lee Documentos y Hojas de cálculo.
-- Contactos en solo lectura: teléfonos y emails se consultan en el momento y no se guardan.
-- Los contactos con nombre y apellido se suman solos a Nombres protegidos, una vez por día.
-- Ajustes muestra qué permisos de Google están dados, con un botón para dar los que faltan.
-- Reglamento interno cargado y funcionando, con citas por página.
+- Gestión de Personal ETAC publica un resumen por persona, calculado con sus propias funciones.
+- Jarvis lo lee con un usuario de solo lectura: horas extras, francos, licencia anual y, si se activa, carpetas médicas y ART.
+- Si el usuario de ETAC no es de solo lectura, Jarvis se niega a leer.
+- Los nombres del personal se protegen antes de llegar al modelo, y el resumen matutino avisa ausencias por salud y francos por vencer.
+- Google Drive y contactos funcionando.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -28,7 +28,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar el despliegue de la Fase 3B-2.
 - [x] Aprobar el despliegue de la Fase 3C-1.
 - [x] Activar las APIs de Drive y People en Google Cloud y dar los permisos nuevos.
-- [ ] Probar búsquedas en Drive y en contactos.
+- [x] Probar búsquedas en Drive y en contactos.
+- [ ] Aprobar el despliegue de la Fase 3C-2.
+- [ ] Crear en ETAC el usuario de solo lectura de Jarvis y cargar sus 4 secretos en Supabase.
+- [ ] Sincronizar ETAC como administrador y activar los datos de salud en Ajustes, si se quiere.
 - [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
@@ -41,5 +44,5 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- **Fase 3C-2:** conector de solo lectura a Gestión de Personal ETAC, con un usuario de rol lectura para Jarvis.
-- Más adelante: leer documentos escaneados y archivos de Word.
+- **Fase 4:** app Android con Capacitor y palabra de activación, atención de llamadas y modo sin conexión.
+- Más adelante: conectar otras apps (Registro de Personal en Operativos, Guardias Nocturnas), leer escaneos y archivos de Word.

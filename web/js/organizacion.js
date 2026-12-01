@@ -204,8 +204,11 @@ export async function cargarConexiones() {
     $("btnTelegram").textContent = c.telegram ? "Desvincular" : "Vincular";
     $("btnTelegram").disabled = !c.telegram && !c.telegram_configurado;
     $("conexGithubEstado").textContent = textoGithub(c);
+    $("conexEtacEstado").textContent = !c.etac_configurado ? "Falta cargar el usuario de solo lectura en el servidor (README, Fase 3C-2)."
+      : c.etac ? `Conectado: ${c.etac_personas} persona(s). Datos de ETAC del ${c.etac_actualizado ? new Date(c.etac_actualizado).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "—"}.`
+      : `Con problemas: ${c.etac_error ?? "no responde"}.`;
   } catch (e) {
-    $("conexGoogleEstado").textContent = $("conexTelegramEstado").textContent = $("conexGithubEstado").textContent = "No se pudo consultar.";
+    $("conexGoogleEstado").textContent = $("conexTelegramEstado").textContent = $("conexGithubEstado").textContent = $("conexEtacEstado").textContent = "No se pudo consultar.";
     $("conexMsg").textContent = e.message;
   }
 }

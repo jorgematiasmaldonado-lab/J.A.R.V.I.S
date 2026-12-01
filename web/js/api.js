@@ -110,7 +110,7 @@ export async function borrarHistorial() {
 }
 
 const COLUMNAS_AJUSTES =
-  "nombre_trato, ciudad_base, resumen_activo, resumen_hora, no_molestar_desde, no_molestar_hasta, avisar_eventos, google_conectado, telegram_chat_id, temas_noticias, licencias_minimo";
+  "nombre_trato, ciudad_base, resumen_activo, resumen_hora, no_molestar_desde, no_molestar_hasta, avisar_eventos, google_conectado, telegram_chat_id, temas_noticias, licencias_minimo, etac_salud";
 
 export async function leerAjustes() {
   const { data, error } = await sb.from("ajustes").select(COLUMNAS_AJUSTES).maybeSingle();
@@ -125,7 +125,7 @@ export async function leerAjustes() {
 /** Guarda solo columnas que la app puede escribir (el servidor protege el resto). */
 export async function guardarAjustes({ ciudadCambio, ...campos }) {
   const uid = await usuarioId();
-  const permitidos = ["nombre_trato", "ciudad_base", "resumen_activo", "resumen_hora", "no_molestar_desde", "no_molestar_hasta", "avisar_eventos", "temas_noticias", "licencias_minimo"];
+  const permitidos = ["nombre_trato", "ciudad_base", "resumen_activo", "resumen_hora", "no_molestar_desde", "no_molestar_hasta", "avisar_eventos", "temas_noticias", "licencias_minimo", "etac_salud"];
   const fila = { user_id: uid, actualizado: new Date().toISOString() };
   for (const k of permitidos) if (k in campos) fila[k] = campos[k];
   if ("ciudad_base" in fila) fila.ciudad_base = fila.ciudad_base || null;

@@ -39,7 +39,7 @@ const HERRAMIENTA_DE = {
   guardar_memoria: "MEMORIA", buscar_memorias: "MEMORIA", olvidar_memoria: "MEMORIA",
   crear_proyecto: "PROYECTOS", listar_proyectos: "PROYECTOS", estado_proyecto: "PROYECTOS", anotar_para_claude: "TAREAS",
   noticias: "NOTICIAS", consultar_licencias: "DOCS", buscar_en_documentos: "DOCS",
-  buscar_en_drive: "DOCS", leer_archivo_drive: "DOCS", buscar_contacto: "CONTACTOS",
+  buscar_en_drive: "DOCS", leer_archivo_drive: "DOCS", buscar_contacto: "CONTACTOS", consultar_personal_etac: "DOCS",
 };
 // Servicio externo que consulta cada función (las demás trabajan solo con la base)
 const SERVICIO_DE = {

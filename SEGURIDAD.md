@@ -116,6 +116,16 @@
 | **Datos de contactos** | Teléfonos y emails **no se guardan**: se piden a Google al momento y llegan al modelo como `[TEL_n]` y `[EMAIL_n]`. Solo los nombres completos se guardan, cifrados. La auditoría registra cantidades. | Integración |
 | **Enlaces maliciosos** | Solo `https://` para archivos y `tel:` con dígitos para teléfonos. Todo con `textContent`. | E2E con `javascript:` en archivos y teléfonos |
 
+## Revisión Fase 3C-2 (conector a Gestión de Personal ETAC)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Que Jarvis modifique datos de ETAC** | Usuario de rol **"lectura"**: las políticas de ETAC solo le permiten leer. Jarvis además **se niega a trabajar si el rol no es "lectura"** y solo hace lecturas. | Integración: con rol administrador se niega y no pide registros; solo pedidos GET |
+| **Credenciales de ETAC** | Correo y contraseña solo en los secrets de Supabase. Ajustes ve el estado, nunca las credenciales. La sesión se cierra al terminar cada lectura. | Integración: `conexiones` no las devuelve |
+| **Datos de terceros y de salud (Ley 25.326)** | ETAC publica solo lo necesario: sin DNI, teléfonos, observaciones ni diagnósticos. La salud va en un resumen aparte y Jarvis solo la usa con el ajuste activado. Los nombres se protegen **antes** de llegar al modelo (el seudonimizador los aprende en la misma charla). Nada de ETAC se guarda en Jarvis, salvo los nombres cifrados. | Prueba en ETAC (sin DNI ni diagnósticos) e integración (al modelo llega `[PERSONA_n]`) |
+| **Un jefe de guardia viendo otras guardias** | Cada fila del resumen lleva la guardia de la persona, así las reglas de ETAC siguen valiendo para todos los roles. | Prueba en ETAC |
+| **Auditoría** | Registra solo cantidades. | Integración |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |
