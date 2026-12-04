@@ -59,24 +59,22 @@ function consulta(t0, canal, herramientas) {
   return ev;
 }
 const GUION = [
-  ...consulta(0.4, "ANDROID", ["obtener_clima"]),
-  ...consulta(7.4, "WEB", ["listar_eventos", "crear_recordatorio"]),
-  ...consulta(12.4, "TELEGRAM", ["guardar_memoria"]),
-  ...consulta(16.2, "ANDROID", ["buscar_en_documentos"]),
+  ...consulta(2.3, "ANDROID", ["obtener_clima"]),
+  ...consulta(7.2, "WEB", ["listar_eventos", "crear_recordatorio"]),
+  ...consulta(11.6, "TELEGRAM", ["guardar_memoria"]),
+  ...consulta(14.2, "ANDROID", ["buscar_en_documentos"]),
   // La pantalla de Chat con Jarvis hablando
-  [20.1, `document.fullscreenElement && document.exitFullscreen()`],
-  [20.2, `document.querySelector('[data-panel="panelChat"]').click()`],
-  [20.5, `window.__ui.setEstado("hablando", "RESPONDIENDO")`],
-  [30.8, `window.__ui.setEstado("", "EN LÍNEA")`],
-  // De vuelta al Cerebro
-  [31.0, `document.querySelector('[data-panel="panelCerebro"]').click()`],
-  [31.1, "CLIC #btnCerebroCompleta"],
-  ...consulta(31.6, "WEB", ["buscar_contacto"]),
-  ...consulta(36.0, "ANDROID", ["noticias", "crear_tarea"]),
-  ...consulta(41.0, "TELEGRAM", ["listar_eventos"]),
-  ...consulta(45.4, "WEB", ["obtener_clima", "estado_proyecto"]),
+  [17.3, `document.fullscreenElement && document.exitFullscreen()`],
+  [17.4, `document.querySelector('[data-panel="panelChat"]').click()`],
+  [17.6, `window.__ui.setEstado("hablando", "RESPONDIENDO")`],
+  [24.3, `window.__ui.setEstado("", "EN LÍNEA")`],
+  // De vuelta al Cerebro (después viene el MODO DEFENSA, dibujado aparte)
+  [24.4, `document.querySelector('[data-panel="panelCerebro"]').click()`],
+  [24.5, "CLIC #btnCerebroCompleta"],
+  ...consulta(24.7, "WEB", ["buscar_contacto"]),
+  ...consulta(27.6, "ANDROID", ["noticias", "crear_tarea"]),
 ].sort((a, b) => a[0] - b[0]);
-for (let t = 20.6; t < 30.6; t += .28 + ((t * 7.3) % .2)) GUION.push([t, `window.__ondas.golpeOnda(${(.55 + ((t * 13.1) % .45)).toFixed(2)})`]);
+for (let t = 17.7; t < 24.1; t += .28 + ((t * 7.3) % .2)) GUION.push([t, `window.__ondas.golpeOnda(${(.55 + ((t * 13.1) % .45)).toFixed(2)})`]);
 GUION.sort((a, b) => a[0] - b[0]);
 
 (async () => {

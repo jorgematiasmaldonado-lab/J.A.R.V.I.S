@@ -85,7 +85,7 @@ for k, a in enumerate(inicio_compases):
 
 # ---------------- Bajo (desde que aparece el Cerebro) ----------------
 for k, a in enumerate(inicio_compases):
-    if a < 3.3 or a > 50.4:
+    if a < 4.6 or a > 52.6:
         continue
     raiz = ACORDES[k % 4][0] - 24
     for b in range(4):
@@ -98,7 +98,7 @@ for k, a in enumerate(inicio_compases):
 # ---------------- Arpegio (backend, frontend y avances) ----------------
 SEMI = NEGRA / 4
 for k, a in enumerate(inicio_compases):
-    if a < 7.0 or a > 50.0:
+    if a < 7.4 or a > 52.0:
         continue
     acorde = ACORDES[k % 4]
     patron = [acorde[0] + 12, acorde[1] + 12, acorde[2] + 12, acorde[1] + 24]
@@ -112,8 +112,8 @@ for k, a in enumerate(inicio_compases):
 # ---------------- Platillos ----------------
 ruido = azar.standard_normal(int(0.08 * SR))
 platillo = np.diff(ruido, prepend=0) * envolvente(len(ruido), 0.001, 60)
-for a in np.arange(7.4, 50.6, NEGRA / 2):
-    fuerza = 0.035 if a < 31 else 0.05
+for a in np.arange(7.4, 52.6, NEGRA / 2):
+    fuerza = 0.035 if a < 31 else 0.055
     if int(round(a / (NEGRA / 2))) % 2:  # contratiempos más marcados
         fuerza *= 1.6
     sumar(a, fuerza * platillo, 0.3)
@@ -129,7 +129,7 @@ def barrido(a, largo=1.3, fuerza=0.16):
     sumar(a - largo / 2, fuerza * s)
 
 
-for a in (3.2, 20.2, 31.0, 43.6, 51.0):
+for a in (2.3, 4.55, 17.4, 24.5, 31.1, 44.1, 49.8, 53.0):
     barrido(a)
 
 # ---------------- Golpes: logo inicial y cierre ----------------
@@ -149,13 +149,47 @@ def campana(a, base, fuerza=0.07):
     sumar(a, fuerza * s * envolvente(n, 0.002, 1.6))
 
 
-impacto(0.15, 0.16)
-impacto(3.35, 0.2)          # destello: aparece J.A.R.V.I.S.
-campana(3.9, nota(81))
-impacto(51.0, 0.2)          # cierre
-campana(51.4, nota(76), 0.06)
-campana(52.2, nota(81))
-campana(54.2, nota(84), 0.05)  # "¿Querés saber más?"
+impacto(4.65, 0.22)         # destello: aparece J.A.R.V.I.S.
+campana(5.1, nota(81))
+impacto(31.3, 0.24)         # MODO DEFENSA
+impacto(40.4, 0.18)         # intrusión detectada
+impacto(53.0, 0.2)          # cierre
+campana(53.4, nota(76), 0.06)
+campana(54.1, nota(81))
+campana(55.4, nota(84), 0.05)  # "¿Querés saber más?"
+
+# Arranque tipo terminal: tecleo y "OK"
+for i in range(4):
+    a0 = 0.1 + i * 0.45
+    for j in range(9):
+        n = int(0.012 * SR)
+        sumar(a0 + j * 0.035, 0.03 * azar.standard_normal(n) * envolvente(n, 0.0005, 300), 0.2)
+    if i:
+        n = int(0.12 * SR)
+        tt = np.arange(n) / SR
+        sumar(a0 + 0.4, 0.05 * np.sin(2 * np.pi * 1320 * tt) * envolvente(n, 0.002, 30))
+
+# Alarma de intrusión (dos tonos), 40.4 – 42.6 s
+for i in range(7):
+    n = int(0.15 * SR)
+    tt = np.arange(n) / SR
+    f = 880 if i % 2 == 0 else 660
+    onda = np.sign(np.sin(2 * np.pi * f * tt)) * 0.5 + np.sin(2 * np.pi * f * tt) * 0.5
+    sumar(40.4 + i * 0.32, 0.05 * paso_bajo(onda, 3000) * envolvente(n, 0.004, 6))
+
+# Escudo y "amenaza bloqueada": acorde que sube
+for i, m in enumerate((69, 76, 81)):
+    n = int(1.2 * SR)
+    tt = np.arange(n) / SR
+    sumar(41.4 + i * 0.08, 0.04 * np.sin(2 * np.pi * nota(m) * tt) * envolvente(n, 0.01, 2.5), 0.3 - i * 0.3)
+campana(42.6, nota(88), 0.05)
+
+# Despliegue de agentes y subagentes: "blips" dorados
+for i in range(15):
+    n = int(0.07 * SR)
+    tt = np.arange(n) / SR
+    f = 900 + (i * 211) % 800
+    sumar(44.2 + (0.65 * i if i < 3 else 1.2 + 0.2 * i), 0.04 * np.sin(2 * np.pi * f * tt) * envolvente(n, 0.002, 40), 0.5 if i % 2 else -0.5)
 
 # ---------------- "Blips": cada dato que viaja por el Cerebro ----------------
 def consulta(t0, herramientas):
@@ -166,8 +200,9 @@ def consulta(t0, herramientas):
     return ev + [fin, fin + 0.9, fin + 1.4]
 
 
-EVENTOS = (consulta(0.4, [1]) + consulta(7.4, [1, 2]) + consulta(12.4, [1]) + consulta(16.2, [1])
-           + consulta(31.6, [1]) + consulta(36.0, [1, 2]) + consulta(41.0, [1]) + consulta(45.4, [1, 2]))
+EVENTOS = (consulta(7.2, [1, 2]) + consulta(11.6, [1]) + consulta(14.2, [1])
+           + consulta(24.7, [1]) + consulta(27.6, [1, 2]))
+EVENTOS = [e for e in EVENTOS if e < 31]
 for i, a in enumerate(EVENTOS):
     n = int(0.09 * SR)
     tt = np.arange(n) / SR
