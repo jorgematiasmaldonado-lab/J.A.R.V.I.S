@@ -4,20 +4,20 @@
 > Lo actualiza Claude Code al final de cada sesión de trabajo (ver `CLAUDE.md`).
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 01/12/2026
+**Última actualización:** 04/12/2026
 
 ## Descripción
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**86 %** · **Fase 4A — App de Android.** El código está listo; falta aprobar la publicación e instalarla en el celular.
+**88 %** · **Fase 4A — App de Android.** Terminada y probada en el celular: todo funciona.
 
 ## Último trabajo hecho
-- App de Android con Capacitor: la misma web de Jarvis, instalable en el celular.
-- Notificaciones del celular para recordatorios y reuniones, aunque la app esté cerrada.
-- La tarjeta Confirmar pide huella o PIN en el celular.
-- WhatsApp: Jarvis arma el mensaje, usted confirma y se abre WhatsApp con el texto listo. El envío lo hace usted.
-- La app se compila y se firma sola en GitHub. La firma vive guardada en Supabase, nunca en el repositorio.
+- La app de Android quedó publicada en GitHub y se instaló en el Redmi Note 14 Pro.
+- Se probaron voz, avisos, huella y WhatsApp en el celular: todo funciona.
+- Se corrigió el enlace de descarga que daba error 404.
+- La firma de la app se creó sola y quedó guardada en Supabase.
+- Jarvis ahora avisa con claridad cuando falta habilitar una API de Google, en vez de pedir reconectar.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -36,13 +36,16 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Cargar el reglamento interno y probar preguntas con citas.
 - [ ] Probar la pantalla Cerebro en el celular y en la compu.
 - [ ] Confirmar que la verificación en dos pasos de Telegram esté activa.
-- [ ] Aprobar el despliegue del backend y la publicación de la app de Android.
-- [ ] Instalar JARVIS.apk en el celular y probar voz, avisos, huella y WhatsApp.
-- [ ] En HyperOS: batería sin restricciones e inicio automático para Jarvis.
+- [x] Aprobar el despliegue del backend y la publicación de la app de Android.
+- [x] Instalar JARVIS.apk en el celular y probar voz, avisos, huella y WhatsApp.
+- [x] En HyperOS: batería sin restricciones e inicio automático para Jarvis.
+- [ ] Decidir si la app lee los contactos del celular, además de los de Google.
+- [ ] Actualizar la ficha técnica con la Fase 4A.
 
 ## Problemas conocidos
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
-- La app todavía no se probó en un celular real: puede necesitar ajustes después de la primera instalación.
+- Jarvis solo ve los contactos guardados en Google: los guardados en el teléfono o la SIM no aparecen.
+- A veces Gemini gratuito responde error 503 por saturación: se resuelve reintentando en un minuto.
 - En la app, conectar Google abre el navegador: al terminar hay que volver a la app.
 - Los nombres que no estén en "Nombres protegidos" no se ocultan al modelo. Los del cronograma se agregan solos.
 - Un PDF escaneado, sin texto, todavía no se puede leer: hay que exportarlo desde el archivo original.
@@ -50,7 +53,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- Probar la app 4A en el Redmi Note 14 Pro y corregir lo que haga falta.
+- Decidir el orden: mini-fase de solidez (copias de seguridad, vigilancia diaria) o pasar directo a la 4B.
 - **Fase 4B:** APK de prueba con Vosk para ver si reconoce "Jarvis"; después, escucha con la pantalla apagada.
 - **Fase 4C:** anunciar llamadas y atender o rechazar por voz.
 - **Fase 4D:** modo sin conexión.
