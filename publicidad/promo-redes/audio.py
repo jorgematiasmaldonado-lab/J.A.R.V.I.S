@@ -1,5 +1,5 @@
 # =====================================================================
-# J.A.R.V.I.S. · Video promocional para redes: banda sonora (60 s, estéreo)
+# J.A.R.V.I.S. · Video promocional para redes: banda sonora (~92 s, estéreo)
 # Autor: Maldonado Jorge Matias
 #
 # Síntesis propia (sin derechos de terceros), sincronizada con el guion
@@ -9,13 +9,24 @@
 #   python3 audio.py audio.wav
 # Necesita numpy.
 # =====================================================================
+import json
+import os
 import sys
 import wave
 
 import numpy as np
 
+# Ritmo del video: los tiempos del guion (0 a 60 s) se estiran con tiempos.json
+PUNTOS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tiempos.json"), encoding="utf-8"))["puntos"]
+
+
+def V(x):
+    """Segundo del guion → segundo del video."""
+    return float(np.interp(x, [p[0] for p in PUNTOS], [p[1] for p in PUNTOS]))
+
+
 SR = 44100
-DUR = 60.0
+DUR = V(60.0)
 N = int(SR * DUR)
 t = np.arange(N) / SR
 izq = np.zeros(N)
@@ -85,7 +96,7 @@ for k, a in enumerate(inicio_compases):
 
 # ---------------- Bajo (desde que aparece el Cerebro) ----------------
 for k, a in enumerate(inicio_compases):
-    if a < 4.6 or a > 52.6:
+    if a < V(4.6) or a > V(52.6):
         continue
     raiz = ACORDES[k % 4][0] - 24
     for b in range(4):
@@ -98,7 +109,7 @@ for k, a in enumerate(inicio_compases):
 # ---------------- Arpegio (backend, frontend y avances) ----------------
 SEMI = NEGRA / 4
 for k, a in enumerate(inicio_compases):
-    if a < 7.4 or a > 52.0:
+    if a < V(7.4) or a > V(52.0):
         continue
     acorde = ACORDES[k % 4]
     patron = [acorde[0] + 12, acorde[1] + 12, acorde[2] + 12, acorde[1] + 24]
@@ -112,8 +123,8 @@ for k, a in enumerate(inicio_compases):
 # ---------------- Platillos ----------------
 ruido = azar.standard_normal(int(0.08 * SR))
 platillo = np.diff(ruido, prepend=0) * envolvente(len(ruido), 0.001, 60)
-for a in np.arange(7.4, 52.6, NEGRA / 2):
-    fuerza = 0.035 if a < 31 else 0.055
+for a in np.arange(V(7.4), V(52.6), NEGRA / 2):
+    fuerza = 0.035 if a < V(31) else 0.055
     if int(round(a / (NEGRA / 2))) % 2:  # contratiempos más marcados
         fuerza *= 1.6
     sumar(a, fuerza * platillo, 0.3)
@@ -130,7 +141,7 @@ def barrido(a, largo=1.3, fuerza=0.16):
 
 
 for a in (2.3, 4.55, 17.4, 24.5, 31.1, 44.1, 49.8, 53.0):
-    barrido(a)
+    barrido(V(a))
 
 # ---------------- Golpes: logo inicial y cierre ----------------
 def impacto(a, fuerza=0.5):
@@ -149,25 +160,25 @@ def campana(a, base, fuerza=0.07):
     sumar(a, fuerza * s * envolvente(n, 0.002, 1.6))
 
 
-impacto(4.65, 0.22)         # destello: aparece J.A.R.V.I.S.
-campana(5.1, nota(81))
-impacto(31.3, 0.24)         # MODO DEFENSA
-impacto(40.4, 0.18)         # intrusión detectada
-impacto(53.0, 0.2)          # cierre
-campana(53.4, nota(76), 0.06)
-campana(54.1, nota(81))
-campana(55.4, nota(84), 0.05)  # "¿Querés saber más?"
+impacto(V(4.65), 0.22)         # destello: aparece J.A.R.V.I.S.
+campana(V(5.1), nota(81))
+impacto(V(31.3), 0.24)         # MODO DEFENSA
+impacto(V(40.4), 0.18)         # intrusión detectada
+impacto(V(53.0), 0.2)          # cierre
+campana(V(53.4), nota(76), 0.06)
+campana(V(54.1), nota(81))
+campana(V(55.4), nota(84), 0.05)  # "¿Querés saber más?"
 
 # Arranque tipo terminal: tecleo y "OK"
 for i in range(4):
-    a0 = 0.1 + i * 0.45
+    a0 = V(0.1 + i * 0.45)
     for j in range(9):
         n = int(0.012 * SR)
         sumar(a0 + j * 0.035, 0.03 * azar.standard_normal(n) * envolvente(n, 0.0005, 300), 0.2)
     if i:
         n = int(0.12 * SR)
         tt = np.arange(n) / SR
-        sumar(a0 + 0.4, 0.05 * np.sin(2 * np.pi * 1320 * tt) * envolvente(n, 0.002, 30))
+        sumar(V(0.1 + i * 0.45 + 0.4), 0.05 * np.sin(2 * np.pi * 1320 * tt) * envolvente(n, 0.002, 30))
 
 # Alarma de intrusión (dos tonos), 40.4 – 42.6 s
 for i in range(7):
@@ -175,21 +186,21 @@ for i in range(7):
     tt = np.arange(n) / SR
     f = 880 if i % 2 == 0 else 660
     onda = np.sign(np.sin(2 * np.pi * f * tt)) * 0.5 + np.sin(2 * np.pi * f * tt) * 0.5
-    sumar(40.4 + i * 0.32, 0.05 * paso_bajo(onda, 3000) * envolvente(n, 0.004, 6))
+    sumar(V(40.4 + i * 0.32), 0.05 * paso_bajo(onda, 3000) * envolvente(n, 0.004, 6))
 
 # Escudo y "amenaza bloqueada": acorde que sube
 for i, m in enumerate((69, 76, 81)):
     n = int(1.2 * SR)
     tt = np.arange(n) / SR
-    sumar(41.4 + i * 0.08, 0.04 * np.sin(2 * np.pi * nota(m) * tt) * envolvente(n, 0.01, 2.5), 0.3 - i * 0.3)
-campana(42.6, nota(88), 0.05)
+    sumar(V(41.4) + i * 0.08, 0.04 * np.sin(2 * np.pi * nota(m) * tt) * envolvente(n, 0.01, 2.5), 0.3 - i * 0.3)
+campana(V(42.6), nota(88), 0.05)
 
 # Despliegue de agentes y subagentes: "blips" dorados
 for i in range(15):
     n = int(0.07 * SR)
     tt = np.arange(n) / SR
     f = 900 + (i * 211) % 800
-    sumar(44.2 + (0.65 * i if i < 3 else 1.2 + 0.2 * i), 0.04 * np.sin(2 * np.pi * f * tt) * envolvente(n, 0.002, 40), 0.5 if i % 2 else -0.5)
+    sumar(V(44.2 + (0.65 * i if i < 3 else 1.2 + 0.2 * i)), 0.04 * np.sin(2 * np.pi * f * tt) * envolvente(n, 0.002, 40), 0.5 if i % 2 else -0.5)
 
 # ---------------- "Blips": cada dato que viaja por el Cerebro ----------------
 def consulta(t0, herramientas):
@@ -202,7 +213,7 @@ def consulta(t0, herramientas):
 
 EVENTOS = (consulta(7.2, [1, 2]) + consulta(11.6, [1]) + consulta(14.2, [1])
            + consulta(24.7, [1]) + consulta(27.6, [1, 2]))
-EVENTOS = [e for e in EVENTOS if e < 31]
+EVENTOS = [V(e) for e in EVENTOS if e < 31]
 for i, a in enumerate(EVENTOS):
     n = int(0.09 * SR)
     tt = np.arange(n) / SR

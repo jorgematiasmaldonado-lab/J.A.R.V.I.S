@@ -1,4 +1,4 @@
-# Video promocional de J.A.R.V.I.S. para redes (60 s)
+# Video promocional de J.A.R.V.I.S. para redes (~92 s)
 
 **Autor:** Maldonado Jorge Matias
 
@@ -11,7 +11,9 @@ Video para **Instagram, WhatsApp y Facebook**, hablándole al público de vos. G
 
 Estilo de ciencia ficción: arranque tipo terminal, rayas de holograma, esquinas y datos de HUD, destellos y títulos con desfase de color.
 
-| Segundos | Escena |
+**Ritmo:** el guion está escrito en "segundos del guion" (0 a 60) y `tiempos.json` los estira para que cada frase quede en pantalla entre 4,4 y 4,8 segundos (el video dura unos 92). Para cambiar el ritmo de una frase, se cambia su tramo ahí: la escena, el render y la música lo siguen solos. Las rotaciones y parpadeos usan el tiempo real del video, así que no se ven en cámara lenta.
+
+| Segundos del guion | Escena |
 |---|---|
 | 0 – 2.4 | Arranque: "INICIANDO PROTOCOLO J.A.R.V.I.S." |
 | 2.4 – 4.7 | Gancho: "¿Y si tu celular pensara con vos?" y destello |
@@ -29,16 +31,17 @@ El MODO DEFENSA es una **animación de la visión** del proyecto (todavía no ex
 |---|---|
 | `render.js` | Abre la web con Playwright, maneja el reloj del navegador y captura los 1800 cuadros de cada formato. |
 | `escena.js` | Capa de ciencia ficción: arranque, frases, el MODO DEFENSA (dibujado en canvas) y cierre. |
+| `tiempos.json` | Ritmo del video: pares [segundo del guion, segundo del video]. |
 | `audio.py` | Música de síntesis propia (sin derechos de terceros), sincronizada con el guion. Necesita numpy. |
 
 ## Regenerar
 
-Necesita Node con Playwright (el de `pruebas-web/`), Python con numpy, ffmpeg y las fuentes Inter y JetBrains Mono. Cada formato tarda unos 30 minutos. El contacto del cierre va por variables de entorno: el número de WhatsApp no se guarda en el repo.
+Necesita Node con Playwright (el de `pruebas-web/`), Python con numpy, ffmpeg y las fuentes Inter y JetBrains Mono. Cada formato tarda unos 45 minutos. El contacto del cierre va por variables de entorno: el número de WhatsApp no se guarda en el repo.
 
 ```bash
 cd publicidad/promo-redes
 export CONTACTO_EMAIL="..." CONTACTO_WHATSAPP="..."
-node render.js cuadros-vertical vertical      # vista previa: node render.js prueba vertical 2 9 33
+node render.js cuadros-vertical vertical      # vista previa: node render.js prueba vertical 6 36 66 (segundos del video)
 node render.js cuadros-feed feed
 python3 audio.py audio.wav
 for f in vertical feed; do

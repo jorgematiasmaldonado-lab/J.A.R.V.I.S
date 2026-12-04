@@ -5,7 +5,8 @@
 // Capa de ciencia ficción que se dibuja encima de la web REAL de Jarvis
 // (con datos de demostración): arranque tipo terminal, frases, y el acto
 // "MODO DEFENSA" (la visión de ciberseguridad, dibujada en canvas).
-// window.__escena(t) muestra el instante t (segundos).
+// window.__escena(t, T): t es el segundo del guion (qué se muestra) y T el
+// segundo real del video (rotaciones, parpadeos); ver tiempos.json.
 // window.__CONTACTO = { email, whatsapp } se define antes de cargarla.
 // Todo el texto se arma con textContent.
 // =====================================================================
@@ -263,7 +264,7 @@
     }
   }
 
-  function dibujarDefensa(t) {
+  function dibujarDefensa(t, T) {
     const dpr = devicePixelRatio || 1;
     const W = innerWidth, H = innerHeight;
     if (lienzo.width !== Math.round(W * dpr)) { lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr); }
@@ -286,7 +287,7 @@
     }
 
     // Radar
-    const ang = t * 1.6;
+    const ang = T * 1.6;
     const gr = g.createConicGradient ? g.createConicGradient(ang, CX, CY) : null;
     if (gr) {
       gr.addColorStop(0, rgba(enAlerta ? ROJO : CIAN, .22)); gr.addColorStop(.12, rgba(CIAN, 0)); gr.addColorStop(1, rgba(CIAN, 0));
@@ -299,7 +300,7 @@
 
     // Sistemas en órbita
     const nodos = SISTEMAS.map((nombre, i) => {
-      const a = -Math.PI / 2 + i * Math.PI * 2 / SISTEMAS.length + t * .05;
+      const a = -Math.PI / 2 + i * Math.PI * 2 / SISTEMAS.length + T * .05;
       return { nombre, x: CX + R * Math.cos(a), y: CY + R * Math.sin(a), a, k: eo(lin(t, 34.4 + i * .18, 34.9 + i * .18)) };
     });
     // Enlaces núcleo → sistemas, con pulsos de vigilancia
@@ -308,7 +309,7 @@
       const rojo = i === ATACADO && enAlerta;
       g.strokeStyle = rgba(rojo ? ROJO : CIAN, .28 * n.k); g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(CX, CY); g.lineTo(n.x, n.y); g.stroke();
-      const p = ((t * .7 + i * .37) % 1);
+      const p = ((T * .7 + i * .37) % 1);
       brillo(CX + (n.x - CX) * p, CY + (n.y - CY) * p, 7, rojo ? ROJO : CIAN2, .9 * n.k);
     });
 
@@ -321,8 +322,8 @@
         if (llegada <= 0) return;
         const frena = escudo > 0 ? 1 - escudo * .55 : 1; // el escudo los frena antes del nodo
         const px = ox + (blanco.x - ox) * llegada * frena, py = oy + (blanco.y - oy) * llegada * frena;
-        const a = (1 - bloqueado) * (.6 + .4 * ruido(Math.floor(t * 30) + j));
-        rayo(ox, oy, px, py, ROJO, a, Math.floor(t * 20) * 7 + j * 31, 2.2);
+        const a = (1 - bloqueado) * (.6 + .4 * ruido(Math.floor(T * 30) + j));
+        rayo(ox, oy, px, py, ROJO, a, Math.floor(T * 20) * 7 + j * 31, 2.2);
         brillo(px, py, 20, ROJO, a * .8);
       });
       textoC("ORIGEN 185.***.**.12", W * .72, H * .08 + 8, 10, ROJO, (1 - bloqueado) * eo(ataque));
@@ -332,19 +333,19 @@
       const a = escudo * (1 - lin(t, 44.0, 44.6));
       for (let k = 0; k < 3; k++) {
         g.strokeStyle = rgba(CIAN2, a * (.9 - k * .25)); g.lineWidth = 2.2 - k * .6;
-        hexagono(blanco.x, blanco.y, 34 + k * 8 + Math.sin(t * 9 + k) * 1.5, t * .8 + k * .3); g.stroke();
+        hexagono(blanco.x, blanco.y, 34 + k * 8 + Math.sin(T * 9 + k) * 1.5, T * .8 + k * .3); g.stroke();
       }
       brillo(blanco.x, blanco.y, 70, CIAN, .25 * a);
     }
 
     // Núcleo de J.A.R.V.I.S.
-    const pulso = 1 + .06 * Math.sin(t * 5);
+    const pulso = 1 + .06 * Math.sin(T * 5);
     const cNucleo = enAlerta ? ROJO : CIAN;
     brillo(CX, CY, R * .55 * pulso, cNucleo, .35);
     brillo(CX, CY, R * .28 * pulso, BLANCO, .8);
     for (let k = 0; k < 3; k++) {
       g.strokeStyle = rgba(k === 1 ? ORO : CIAN2, .7); g.lineWidth = 1.6;
-      g.beginPath(); g.arc(CX, CY, R * (.2 + k * .07), t * (k % 2 ? -1.2 : 1.6) + k, t * (k % 2 ? -1.2 : 1.6) + k + Math.PI * 1.3); g.stroke();
+      g.beginPath(); g.arc(CX, CY, R * (.2 + k * .07), T * (k % 2 ? -1.2 : 1.6) + k, T * (k % 2 ? -1.2 : 1.6) + k + Math.PI * 1.3); g.stroke();
     }
     textoC("J.A.R.V.I.S.", CX, CY + R * .42, 11, BLANCO, .9);
 
@@ -353,7 +354,7 @@
       AGENTES.forEach(([nombre, grados], i) => {
         const k = eo(lin(despliegue, i * .2, .6 + i * .2));
         if (k <= 0) return;
-        const a = grados * Math.PI / 180 + t * .12;
+        const a = grados * Math.PI / 180 + T * .12;
         const ax = CX + R * .62 * Math.cos(a) * k, ay = CY + R * .62 * Math.sin(a) * k;
         g.strokeStyle = rgba(ORO, .8 * k); g.lineWidth = 1.6; g.beginPath(); g.moveTo(CX, CY); g.lineTo(ax, ay); g.stroke();
         brillo(ax, ay, 26, ORO, .45 * k);
@@ -369,7 +370,7 @@
           const sx = ax + (destino.x - ax) * kk * .78, sy = ay + (destino.y - ay) * kk * .78;
           g.strokeStyle = rgba(ORO, .35 * kk); g.lineWidth = 1; g.setLineDash([3, 4]);
           g.beginPath(); g.moveTo(ax, ay); g.lineTo(sx, sy); g.stroke(); g.setLineDash([]);
-          g.save(); g.translate(sx, sy); g.rotate(Math.PI / 4 + t * 2);
+          g.save(); g.translate(sx, sy); g.rotate(Math.PI / 4 + T * 2);
           g.fillStyle = rgba(ORO, .95 * kk); g.fillRect(-4, -4, 8, 8); g.restore();
           brillo(sx, sy, 12, ORO, .5 * kk);
         }
@@ -385,7 +386,7 @@
       brillo(n.x, n.y, 30, c, (rojo ? .5 : .22) * n.k);
       g.fillStyle = rgba("4,14,26", .95 * n.k); hexagono(n.x, n.y, 19 * n.k, 0); g.fill();
       g.strokeStyle = rgba(c, .95 * n.k); g.lineWidth = rojo ? 2.6 : 1.8; hexagono(n.x, n.y, 19 * n.k, 0); g.stroke();
-      if (protegido > 0) { g.strokeStyle = rgba(ORO, .8 * protegido); g.lineWidth = 1.2; hexagono(n.x, n.y, 25, t * .6); g.stroke(); }
+      if (protegido > 0) { g.strokeStyle = rgba(ORO, .8 * protegido); g.lineWidth = 1.2; hexagono(n.x, n.y, 25, T * .6); g.stroke(); }
       const fuera = n.y > CY ? 1 : -1;
       textoC(n.nombre, n.x, n.y + fuera * 34, 10, c, n.k, 700);
       textoC(rojo ? "BAJO ATAQUE" : protegido > .5 ? "PROTEGIDO" : "VIGILADO", n.x, n.y + fuera * 47, 8, rojo ? ROJO : protegido > .5 ? ORO : CIAN, .8 * n.k);
@@ -393,7 +394,7 @@
 
     // Avisos sobre el sistema atacado
     if (detectado > 0 && t < 44.2) {
-      const parpadeo = t < 42.6 ? (Math.floor(t * 6) % 2 ? 1 : .45) : 1;
+      const parpadeo = t < 42.6 ? (Math.floor(T * 6) % 2 ? 1 : .45) : 1;
       const texto = t < 41.4 ? "⚠ INTENTO DE INTRUSIÓN" : t < 42.6 ? "ESCUDO ACTIVADO" : "✓ AMENAZA BLOQUEADA";
       const c = t < 41.4 ? ROJO : t < 42.6 ? CIAN2 : ORO;
       const bx = Math.min(W - 110, Math.max(110, blanco.x)), by = blanco.y + (blanco.y > CY ? 78 : -70);
@@ -412,7 +413,8 @@
   // ------------------------------------------------------------------
   // Línea de tiempo
   // ------------------------------------------------------------------
-  window.__escena = (t) => {
+  window.__escena = (t, T = t) => {
+    // t: segundo del guion (qué se muestra) · T: segundo real del video (movimiento continuo)
     const host = document.fullscreenElement || document.body;
     if (capa.parentNode !== host) host.append(capa);
 
@@ -457,12 +459,12 @@
     const vca = vent(t, 49.8, 53.0, .35);
     // Detrás de los carteles grandes, la red queda en segundo plano
     lienzo.style.opacity = (vd * (1 - .72 * Math.max(vc, vca))).toFixed(3);
-    if (vd > 0) dibujarDefensa(t);
+    if (vd > 0) dibujarDefensa(t, T);
     cartel.style.opacity = vc.toFixed(3);
-    const temblor = t > 31.2 && t < 31.9 ? (ruido(Math.floor(t * 30)) - .5) * 14 : 0;
+    const temblor = t > 31.2 && t < 31.9 ? (ruido(Math.floor(T * 30)) - .5) * 14 : 0;
     cG.style.transform = `translateX(${temblor.toFixed(1)}px) scale(${(.85 + .15 * eb(lin(t, 31.3, 31.8))).toFixed(3)})`;
     entrar(cS, t, 32.0);
-    alerta.style.opacity = (t > 40.4 && t < 42.6 ? .45 + .4 * (Math.floor(t * 6) % 2) : 0).toFixed(3);
+    alerta.style.opacity = (t > 40.4 && t < 42.6 ? .45 + .4 * (Math.floor(T * 6) % 2) : 0).toFixed(3);
 
     // Camino al 100 %
     camino.style.opacity = vca.toFixed(3);
@@ -470,7 +472,7 @@
     caG.textContent = `${pct} %`;
     caI.style.width = `${pct}%`;
     caS.style.left = `${pct}%`; caS.style.width = `${100 - pct}%`;
-    caS.style.opacity = (lin(t, 51.6, 51.9) * (Math.floor(t * 4) % 2 ? 1 : .4)).toFixed(3);
+    caS.style.opacity = (lin(t, 51.6, 51.9) * (Math.floor(T * 4) % 2 ? 1 : .4)).toFixed(3);
     entrar(caD, t, 51.8);
 
     // Cierre
@@ -487,7 +489,7 @@
     filasCont.forEach((f, i) => entrar(f, t, 56.0 + i * .4));
 
     // Holograma
-    barrido.style.top = `${((t * .35) % 1.2 * 100 - 10).toFixed(1)}%`;
+    barrido.style.top = `${((T * .35) % 1.2 * 100 - 10).toFixed(1)}%`;
     const conHud = t > 4.7 && t < 53;
     esquinas.forEach((e) => { e.style.opacity = conHud ? "1" : "0"; });
     hudI.style.opacity = hudD.style.opacity = conHud ? "1" : "0";
@@ -495,8 +497,8 @@
     const rojo = t > 40.4 && t < 42.6;
     hudI.textContent = enDefensa ? (rojo ? "JARVIS // ALERTA" : "JARVIS // MODO DEFENSA") : "JARVIS // EN LÍNEA";
     hudI.style.color = rojo ? "#ff4d5e" : "";
-    const s = Math.floor(t), cs = Math.floor((t % 1) * 100);
-    hudD.textContent = `${enDefensa ? "VISIÓN · AL 100 %" : "SISTEMA REAL"}  T+00:${String(s).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+    const m = Math.floor(T / 60), s = Math.floor(T % 60), cs = Math.floor((T % 1) * 100);
+    hudD.textContent = `${enDefensa ? "VISIÓN · AL 100 %" : "SISTEMA REAL"}  T+0${m}:${String(s).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
     esquinas.forEach((e) => { e.style.borderColor = rojo ? "rgba(255,77,94,.9)" : ""; });
   };
   window.__escena(0);

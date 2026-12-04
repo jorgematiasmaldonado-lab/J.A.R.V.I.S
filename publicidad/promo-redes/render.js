@@ -1,5 +1,5 @@
 // =====================================================================
-// J.A.R.V.I.S. · Video promocional para redes (60 s, 30 cuadros/s)
+// J.A.R.V.I.S. · Video promocional para redes (~92 s, 30 cuadros/s)
 // Autor: Maldonado Jorge Matias
 //
 // Graba la web REAL de Jarvis (pantalla Cerebro y Chat) con Supabase
@@ -8,7 +8,7 @@
 //
 //   node render.js <salida> vertical            1080×1920: Reels, Historias, Estados, Facebook
 //   node render.js <salida> feed                1080×1350 (4:5): publicaciones del feed
-//   node render.js <salida> vertical 2 9 33     solo esos segundos (vista previa)
+//   node render.js <salida> vertical 2 9 33     solo esos segundos del video (vista previa)
 //
 // El contacto del cierre va por variables de entorno (no se guarda acá):
 //   CONTACTO_EMAIL=...  CONTACTO_WHATSAPP="+54 9 ..."
@@ -20,7 +20,19 @@ const path = require("node:path");
 const { abrir, conSesion } = require("../../pruebas-web/pruebas/comun.js");
 const CONTACTO = { email: process.env.CONTACTO_EMAIL || "", whatsapp: process.env.CONTACTO_WHATSAPP || "" };
 
-const FPS = 30, DURACION = 60;
+// Ritmo: el guion está escrito en "segundos del guion" (0 a 60) y tiempos.json
+// los estira para que cada frase quede en pantalla el tiempo justo para leerla.
+const PUNTOS = JSON.parse(fs.readFileSync(path.join(__dirname, "tiempos.json"), "utf8")).puntos;
+function interpolar(x, de, a) {
+  for (let i = 1; i < PUNTOS.length; i++) {
+    const [p0, p1] = [PUNTOS[i - 1], PUNTOS[i]];
+    if (x <= p1[de] || i === PUNTOS.length - 1) return p0[a] + (p1[a] - p0[a]) * Math.min(1, Math.max(0, (x - p0[de]) / (p1[de] - p0[de])));
+  }
+  return x;
+}
+const aVideo = (t) => interpolar(t, 0, 1);   // segundo del guion → segundo del video
+const aGuion = (T) => interpolar(T, 1, 0);   // segundo del video → segundo del guion
+const FPS = 30, DURACION = aVideo(60);
 const salida = path.resolve(process.argv[2] || "cuadros");
 const formato = process.argv[3] === "feed" ? "feed" : "vertical";
 const VISTA = formato === "feed" ? { width: 720, height: 900 } : { width: 540, height: 960 };
@@ -73,8 +85,9 @@ const GUION = [
   [24.5, "CLIC #btnCerebroCompleta"],
   ...consulta(24.7, "WEB", ["buscar_contacto"]),
   ...consulta(27.6, "ANDROID", ["noticias", "crear_tarea"]),
-].sort((a, b) => a[0] - b[0]);
-for (let t = 17.7; t < 24.1; t += .28 + ((t * 7.3) % .2)) GUION.push([t, `window.__ondas.golpeOnda(${(.55 + ((t * 13.1) % .45)).toFixed(2)})`]);
+].map(([t, accion]) => [aVideo(t), accion]);
+// Golpes de la onda de voz (en segundos del video: ritmo de habla real)
+for (let t = aVideo(17.7); t < aVideo(24.1); t += .28 + ((t * 7.3) % .2)) GUION.push([t, `window.__ondas.golpeOnda(${(.55 + ((t * 13.1) % .45)).toFixed(2)})`]);
 GUION.sort((a, b) => a[0] - b[0]);
 
 (async () => {
@@ -111,11 +124,11 @@ GUION.sort((a, b) => a[0] - b[0]);
   await p.evaluate((c) => { window.__CONTACTO = c; }, CONTACTO);
   await p.evaluate(fs.readFileSync(path.join(__dirname, "escena.js"), "utf8"));
 
-  const total = DURACION * FPS;
+  const total = Math.round(DURACION * FPS);
   const cuadros = muestras.length ? muestras.map((x) => Math.round(x * FPS)) : [...Array(total).keys()];
   let ms = 0, g = 0;
   for (let f = 0; f <= Math.max(...cuadros); f++) {
-    const t = f / FPS;
+    const t = f / FPS; // segundo del video
     while (g < GUION.length && GUION[g][0] <= t) {
       const [, accion] = GUION[g++];
       if (accion.startsWith("CLIC ")) await p.click(accion.slice(5));
@@ -124,11 +137,11 @@ GUION.sort((a, b) => a[0] - b[0]);
     const objetivo = Math.round(t * 1000);
     if (objetivo > ms) { await p.clock.runFor(objetivo - ms); ms = objetivo; }
     if (!cuadros.includes(f) && muestras.length) continue;
-    await p.evaluate((tt) => {
-      window.__escena(tt);
+    await p.evaluate(([tt, guion]) => {
+      window.__escena(guion, tt);
       // Animaciones CSS (anillos del reactor) al ritmo del video
       for (const a of document.getAnimations()) { a.pause(); a.currentTime = tt * 1000; }
-    }, t);
+    }, [t, aGuion(t)]);
     await p.screenshot({ path: path.join(salida, `c${String(f).padStart(5, "0")}.jpg`), type: "jpeg", quality: 93 });
     if (f % 150 === 0) console.log(`cuadro ${f}/${total}`);
   }
