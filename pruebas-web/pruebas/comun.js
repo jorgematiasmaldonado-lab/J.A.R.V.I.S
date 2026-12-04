@@ -64,12 +64,13 @@ const sesion = (aal = "aal2") => ({ access_token: jwt(aal), refresh_token: "r", 
  * opciones.acciones: (cuerpo) => respuesta de jarvis-acciones
  * opciones.chat:     (cuerpo) => [[evento, datos], …] de jarvis-chat
  * opciones.auth:     (ruta, pedido) => respuesta, o undefined para la de siempre
+ * opciones.escala:   píxeles por punto de las capturas (1 por defecto)
  */
 async function abrir(opciones = {}) {
   const sitio = prepararSitio();
   const servidor = await servir(sitio);
   const navegador = await chromium.launch();
-  const ctx = await navegador.newContext({ viewport: opciones.viewport ?? { width: 390, height: 844 } });
+  const ctx = await navegador.newContext({ viewport: opciones.viewport ?? { width: 390, height: 844 }, deviceScaleFactor: opciones.escala ?? 1 });
   const pagina = await ctx.newPage();
   const errores = [];
   pagina.on("pageerror", (e) => errores.push(e.message));
