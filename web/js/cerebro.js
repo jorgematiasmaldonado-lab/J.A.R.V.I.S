@@ -10,6 +10,8 @@
 //   - Tablero: cantidades reales (recuerdos, nombres protegidos…).
 //   - Mapa de memoria: los vectores reales de los recuerdos proyectados
 //     en 2D (análisis de componentes principales, en el navegador).
+//   - Sinapsis: rayos entre neuronas vecinas; más seguidos cuanto más
+//     trabaja Jarvis, y en ráfaga cuando un dato llega al núcleo.
 // No escribe nada en la base: solo consultas de lectura.
 // =====================================================================
 
@@ -19,6 +21,7 @@ import { $, el } from "./ui.js";
 // ---------------- Colores y utilidades ----------------
 const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", AMBAR = "252,211,77", VIOLETA = "167,139,250";
 const ROJO = "248,113,113", ROJO2 = "254,202,202", ORO = "251,191,36", ORO2 = "253,230,138";
+const ELECTRICO = "165,180,252"; // azul eléctrico de los rayos (contrasta con el cian de la red)
 const COLOR_CATEGORIA = { persona: VIOLETA, proyecto: CIAN2, preferencia: ORO2, dato: BLANCO };
 const rgba = (c, a) => `rgba(${c},${a})`;
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -47,7 +50,7 @@ const SERVICIO_DE = {
   buscar_en_drive: "GOOGLE", leer_archivo_drive: "GOOGLE", buscar_contacto: "GOOGLE",
   estado_proyecto: "GITHUB", listar_proyectos: "GITHUB", noticias: "RSS",
 };
-const CANALES = [["WEB", "PWA"], ["TELEGRAM", "BOT"], ["ANDROID", "PRÓXIMAMENTE"]];
+const CANALES = [["WEB", "PWA"], ["TELEGRAM", "BOT"], ["ANDROID", "APP"]];
 const SERVICIOS = [["GEMINI", "MODELO"], ["GOOGLE", "CALENDAR · DRIVE"], ["OPEN-METEO", "CLIMA"], ["GITHUB", "SOLO LECTURA"], ["RSS", "NOTICIAS"]];
 /** Nombre corto en el celular (cinco servicios en una fila). */
 const CORTO = { "OPEN-METEO": "METEO" };
@@ -62,7 +65,7 @@ let semilla = 7;
 const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
 
 // ---------------- Esfera neuronal ----------------
-let PUNTOS = [], ARISTAS = [], CIRCUITOS = [], CHISPAS = [];
+let PUNTOS = [], ARISTAS = [], CIRCUITOS = [], CHISPAS = [], VECINOS = [];
 function crearEsfera(n) {
   semilla = 7;
   PUNTOS = []; ARISTAS = [];
@@ -75,6 +78,9 @@ function crearEsfera(n) {
       .filter(([k]) => k > i).sort((a, b) => a[1] - b[1]).slice(0, 3)
       .forEach(([k]) => ARISTAS.push([i, k, rnd()]));
   }
+  VECINOS = PUNTOS.map(() => []);
+  for (const [i, k] of ARISTAS) { VECINOS[i].push(k); VECINOS[k].push(i); }
+  RAYOS = [];
   CIRCUITOS = Array.from({ length: 28 }, () => ({ a: rnd() * 6.283, r0: .78 + rnd() * .2, largo: .12 + rnd() * .22, giro: (rnd() < .5 ? -1 : 1) * (.07 + rnd() * .15), fase: rnd() * 10, vel: .6 + rnd() * 1.4 }));
   CHISPAS = Array.from({ length: 30 }, () => [rnd(), rnd(), rnd(), rnd()]);
 }
@@ -170,13 +176,14 @@ function cruzarEscudo() {
   paquete("ESCUDO", "NUCLEO", CIAN2, .7);
 }
 let mapa = [];                 // [{x, y, color}] normalizados 0..1
-const conectado = { WEB: true, TELEGRAM: false, ANDROID: false, GEMINI: true, GOOGLE: false, "OPEN-METEO": true, GITHUB: false, RSS: true };
+const conectado = { WEB: true, TELEGRAM: false, ANDROID: true, GEMINI: true, GOOGLE: false, "OPEN-METEO": true, GITHUB: false, RSS: true };
 
 /** Programa un paquete de datos; devuelve cuándo llega. */
 function paquete(de, a, color, dur = .7, etiqueta = "") {
   const t = Math.max(reloj(), cursor);
   paquetes.push({ de, a, color, t0: t, dur: reducido ? dur * 1.5 : dur, etiqueta });
   activaciones.push({ nombre: a, desde: t + dur * .8, hasta: t + dur + 1.1, color });
+  if (a === "NUCLEO" || a === "MEMORIA") rafagas.push({ t: t + dur, n: a === "NUCLEO" ? 5 : 3, color });
   cursor = t + dur * .9;
   return t + dur;
 }
@@ -507,6 +514,146 @@ function esferaAlambre(tg, color) {
   g.restore();
 }
 
+// ---------------- Sinapsis: rayos entre neuronas ----------------
+let RAYOS = [], rafagas = [], proximoRayo = 0;
+const MAX_RAYOS = 18;
+
+/** Generador rápido con semilla (cada rayo "chisporrotea" igual en el mismo instante). */
+function azar(semillaRayo) {
+  let x = (semillaRayo * 2654435761) >>> 0 || 1;
+  return () => ((x ^= x << 13, x ^= x >>> 17, x ^= x << 5) >>> 0) / 4294967296;
+}
+
+/** Una neurona del frente de la esfera (para que el rayo se vea). */
+function neuronaVisible(P, r) {
+  for (let i = 0; i < 12; i++) {
+    const k = Math.floor(r() * P.length);
+    if (P[k][2] < .15) return k;
+  }
+  return Math.floor(r() * P.length);
+}
+
+/**
+ * Nace un rayo. Tres formas:
+ *   camino: salta de 3 a 6 neuronas vecinas (la sinapsis en cadena)
+ *   arco:   une dos zonas lejanas del cerebro
+ *   plasma: sale del centro del reactor hacia una neurona de la superficie
+ */
+function nuevoRayo(P, t, color, fuerte = false) {
+  if (!VECINOS.length || RAYOS.length >= MAX_RAYOS) return;
+  const semillaRayo = Math.floor(Math.random() * 1e9);
+  const r = azar(semillaRayo);
+  const tirada = r();
+  const forma = tirada < .5 ? "camino" : tirada < .75 ? "arco" : "plasma";
+  const camino = forma === "plasma" ? [-1, neuronaVisible(P, r)] : [neuronaVisible(P, r)];
+  if (forma === "arco") {
+    let k = camino[0];
+    for (let i = 0; i < 20 && (k === camino[0] || P[k][2] > .2 || Math.hypot(P[k][0] - P[camino[0]][0], P[k][1] - P[camino[0]][1]) < L.R * .7); i++) {
+      k = Math.floor(r() * P.length);
+    }
+    camino.push(k);
+  } else if (forma === "camino") {
+    const pasos = 3 + Math.floor(r() * 4);
+    for (let i = 0; i < pasos; i++) {
+      const v = VECINOS[camino.at(-1)].filter((x) => !camino.includes(x));
+      if (!v.length) break;
+      camino.push(v[Math.floor(r() * v.length)]);
+    }
+  }
+  if (camino.length < 2) return;
+  RAYOS.push({
+    camino, forma, t0: t, semilla: semillaRayo, color, fuerte, rama: r() < .55,
+    dur: (reducido ? .9 : .38) + r() * .35 + (fuerte ? .25 : 0),
+  });
+}
+
+/** Línea quebrada entre dos puntos (desplazamiento del punto medio). */
+function quebrar(x1, y1, x2, y2, amplitud, r, niveles) {
+  let pts = [[x1, y1], [x2, y2]];
+  let amp = amplitud;
+  for (let n = 0; n < niveles; n++) {
+    const sig = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      const dx = bx - ax, dy = by - ay, largo = Math.hypot(dx, dy) || 1;
+      const d = (r() - .5) * amp;
+      sig.push([(ax + bx) / 2 - dy / largo * d, (ay + by) / 2 + dx / largo * d], pts[i]);
+    }
+    pts = sig;
+    amp *= .55;
+  }
+  return pts;
+}
+
+function trazar(pts, color, alfa, ancho) {
+  g.strokeStyle = rgba(color, alfa); g.lineWidth = ancho;
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.stroke();
+}
+
+/** Crea los rayos del cuadro (según la actividad) y los dibuja. */
+function sinapsis(P, t, act, rojoK) {
+  // Ritmo: tranquilo en reposo, tormenta cuando procesa
+  const porSegundo = (reducido ? .5 : 4) + (reducido ? 1.2 : 9) * cl((act - .35) / .65) + (reducido ? .8 : 6) * rojoK;
+  const colorBase = mezcla(ELECTRICO, ROJO2, rojoK);
+  if (t >= proximoRayo) {
+    nuevoRayo(P, t, Math.random() < .18 ? ORO2 : colorBase);
+    proximoRayo = t + (-Math.log(1 - Math.random()) / porSegundo);
+  }
+  rafagas = rafagas.filter((b) => {
+    if (t < b.t) return true;
+    for (let i = 0; i < b.n; i++) nuevoRayo(P, t, i ? colorBase : b.color, true);
+    return false;
+  });
+  RAYOS = RAYOS.filter((ry) => t <= ry.t0 + ry.dur);
+  if (!RAYOS.length) return;
+
+  // Cambia la forma ~30 veces por segundo: el rayo "chisporrotea"
+  const cuadro = reducido ? 0 : Math.floor(t * 30);
+  g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round";
+  for (const ry of RAYOS) {
+    const k = (t - ry.t0) / ry.dur;
+    // destello: sube rápido, parpadea y se apaga
+    const parpadeo = reducido ? 1 : .65 + .35 * Math.sin(t * 90 + ry.semilla);
+    const a = Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k * .35) * parpadeo * (ry.fuerte ? 1 : .8);
+    if (a <= .02) continue;
+    const r = azar(ry.semilla + cuadro * 7919);
+    // avance: el rayo "viaja" por el camino en el primer tercio de su vida
+    const tramos = ry.camino.length - 1, hasta = Math.min(tramos, Math.ceil(tramos * Math.min(1, k * 3)));
+    const pts = [];
+    const pos = (i) => (i < 0 ? [L.cx, L.cy] : P[i]);
+    for (let i = 0; i < hasta; i++) {
+      const [x1, y1] = pos(ry.camino[i]), [x2, y2] = pos(ry.camino[i + 1]);
+      const largo = Math.hypot(x2 - x1, y2 - y1);
+      const tramo = quebrar(x1, y1, x2, y2, Math.min(ry.forma === "camino" ? 16 : 30, largo * .4), r, largo > 60 ? 5 : largo > 25 ? 4 : 3);
+      pts.push(...(i ? tramo.slice(1) : tramo));
+    }
+    if (pts.length < 2) continue;
+    const ancho = (ry.fuerte ? 1.35 : 1) * (L.vertical ? .85 : 1);
+    trazar(pts, ry.color, .1 * a, 18 * ancho);          // resplandor
+    trazar(pts, ry.color, .25 * a, 8 * ancho);          // halo
+    trazar(pts, ry.color, .75 * a, 3.2 * ancho);        // cuerpo
+    trazar(pts, "255,255,255", a, 1.4 * ancho);         // núcleo blanco
+    // ramita que se abre hacia un costado
+    if (ry.rama && pts.length > 6) {
+      const [bx, by] = pts[Math.floor(pts.length * (.3 + r() * .4))];
+      const ang = r() * Math.PI * 2, lg = L.R * (.12 + r() * .16);
+      const rama = quebrar(bx, by, bx + Math.cos(ang) * lg, by + Math.sin(ang) * lg, lg * .5, r, 3);
+      trazar(rama, ry.color, .4 * a, 2.2 * ancho);
+      trazar(rama, BLANCO, .7 * a, .8 * ancho);
+    }
+    // las neuronas que disparan se encienden
+    for (const i of [ry.camino[0], ry.camino[hasta]]) {
+      if (i < 0) continue;
+      const [x, y] = P[i];
+      brillo(x, y, 14 * ancho, ry.color, .6 * a);
+      punto(x, y, 2.4 * ancho, BLANCO, a);
+    }
+  }
+  g.restore();
+}
+
 function dibujar() {
   const t = reloj();
   const dpr = canvas.width / W;
@@ -585,6 +732,7 @@ function dibujar() {
     g.beginPath(); g.arc(x, y, .6 + 1.1 * prof, 0, Math.PI * 2); g.fill();
   }
   g.restore();
+  sinapsis(P, t, act, rojoK);
   // centro del reactor
   const pulso = 1 + .05 * Math.sin(t * 4) + .1 * (act - .35) * Math.abs(Math.sin(t * 9));
   brillo(L.cx, L.cy, L.R * .5 * pulso, mezcla("207,250,254", ROJO2, rojoK), .6);
@@ -633,7 +781,7 @@ function dibujar() {
   }
 
   // Canales y servicios
-  CANALES.forEach(([n, s]) => nodo(L.canales[n].x, L.canales[n].y, n, L.vertical ? "" : (conectado[n] ? s : n === "ANDROID" ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t)));
+  CANALES.forEach(([n, s]) => nodo(L.canales[n].x, L.canales[n].y, n, L.vertical ? "" : (conectado[n] ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t)));
   SERVICIOS.forEach(([n, s]) => nodo(L.servicios[n].x, L.servicios[n].y, L.vertical ? (CORTO[n] ?? n) : n, L.vertical ? "" : (conectado[n] ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t), L.vertical ? L.nwS : L.nw));
 
   // Lecturas del HUD (solo en pantallas anchas, donde hay lugar)
@@ -727,7 +875,7 @@ export function cerrar() {
   corriendo = false;
   cancelAnimationFrame(rafId);
   clearInterval(temporizadorTablero);
-  paquetes = []; activaciones = [];
+  paquetes = []; activaciones = []; RAYOS = []; rafagas = [];
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
 

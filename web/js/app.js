@@ -266,7 +266,7 @@ async function procesar(texto) {
   agregarMsg("user", texto);
   setEstado("pensando", "PROCESANDO");
   const inicioConsulta = Date.now();
-  cerebro.mensajeEnviado("WEB");
+  cerebro.mensajeEnviado(esApp() ? "ANDROID" : "WEB");
 
   const burbuja = agregarMsg("jarvis", "");
   burbuja.classList.add("escribiendo");

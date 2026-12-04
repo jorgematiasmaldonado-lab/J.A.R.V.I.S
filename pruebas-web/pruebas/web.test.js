@@ -75,3 +75,24 @@ test("confirmar en la web: sin huella, abre wa.me en otra pestaña y no llama a 
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
+
+test("Cerebro: se abre, dibuja (con rayos de sinapsis) y no da errores", async () => {
+  const j = await abrir({ viewport: { width: 1280, height: 760 } });
+  const p = j.pagina;
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('[data-panel="panelCerebro"]');
+    await p.waitForTimeout(1500);
+    // Algo se dibujó en el centro del lienzo
+    const brillante = await p.evaluate(() => {
+      const c = document.querySelector("#canvasCerebro");
+      const d = c.getContext("2d").getImageData(c.width / 2 - 20, c.height * .4 - 20, 40, 40).data;
+      let max = 0; for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i] + d[i + 1] + d[i + 2]);
+      return max;
+    });
+    assert.ok(brillante > 600, "el núcleo se ve");
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
