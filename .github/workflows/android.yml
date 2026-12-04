@@ -82,7 +82,7 @@ jobs:
         working-directory: app/android
         env:
           JARVIS_VERSION_CODE: ${{ github.run_number }}
-          JARVIS_VERSION_NAME: 4A.${{ github.run_number }}
+          JARVIS_VERSION_NAME: 4S.${{ github.run_number }}
         run: |
           set -o pipefail
           chmod +x gradlew
@@ -147,7 +147,7 @@ jobs:
           RUN: ${{ github.run_number }}
           SHA: ${{ github.sha }}
         run: |
-          notas="J.A.R.V.I.S. para Android, versión 4A.${RUN}.
+          notas="J.A.R.V.I.S. para Android, versión 4S.${RUN}.
 
           Instalación: descargue JARVIS.apk desde el celular y ábralo. La primera vez Android pide permitir instalar apps de esta fuente.
           Las versiones nuevas se instalan encima, sin perder la sesión.
@@ -155,5 +155,5 @@ jobs:
           Huella SHA-256 del certificado (para comprobar que es el original):
           ${HUELLA_CERTIFICADO}"
           gh release create "app-v${RUN}" JARVIS.apk --repo "$REPO" --target "$SHA" \
-            --title "J.A.R.V.I.S. para Android · 4A.${RUN}" --notes "$notas" --latest
+            --title "J.A.R.V.I.S. para Android · 4S.${RUN}" --notes "$notas" --latest
           echo "✓ Publicado: https://github.com/${REPO}/releases/latest/download/JARVIS.apk"

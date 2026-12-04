@@ -10,14 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**88 %** · **Fase 4A — App de Android.** Terminada y probada en el celular: todo funciona.
+**90 %** · **Fase 4S — Solidez.** El código está listo; falta aprobar los despliegues y configurar la copia de seguridad.
 
 ## Último trabajo hecho
-- La app de Android quedó publicada en GitHub y se instaló en el Redmi Note 14 Pro.
-- Se probaron voz, avisos, huella y WhatsApp en el celular: todo funciona.
-- Se corrigió el enlace de descarga que daba error 404.
-- La firma de la app se creó sola y quedó guardada en Supabase.
-- Jarvis ahora avisa con claridad cuando falta habilitar una API de Google, en vez de pedir reconectar.
+- Botón de pánico: cierra todas las sesiones al instante, cancela confirmaciones y pausa Telegram. También con /panico.
+- Vigilancia diaria a las ocho: si algo falla, Jarvis avisa por Telegram cómo arreglarlo.
+- Copia de seguridad semanal, cifrada con una llave que solo tiene usted.
+- Pruebas automáticas de la web y la app: si fallan, no se publica nada.
+- El Cerebro tiene rayos de sinapsis entre neuronas, más intensos cuando Jarvis trabaja.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -39,7 +39,12 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar el despliegue del backend y la publicación de la app de Android.
 - [x] Instalar JARVIS.apk en el celular y probar voz, avisos, huella y WhatsApp.
 - [x] En HyperOS: batería sin restricciones e inicio automático para Jarvis.
-- [ ] Decidir si la app lee los contactos del celular, además de los de Google.
+- [x] Decidir el orden: solidez, después 4B y después contactos del celular.
+- [ ] Aprobar los despliegues de la Fase 4S: backend, web y app.
+- [ ] Crear las llaves de la copia en la PC y guardar la privada con su frase.
+- [ ] Crear el entorno "copias" en GitHub, cargar sus secretos y hacer la primera copia.
+- [ ] Probar el botón de pánico y después reactivar Telegram.
+- [ ] Leer los contactos del celular en la app, además de los de Google.
 - [ ] Actualizar la ficha técnica con la Fase 4A.
 
 ## Problemas conocidos
@@ -53,7 +58,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- Decidir el orden: mini-fase de solidez (copias de seguridad, vigilancia diaria) o pasar directo a la 4B.
+- Configurar la copia de seguridad y probar el botón de pánico.
 - **Fase 4B:** APK de prueba con Vosk para ver si reconoce "Jarvis"; después, escucha con la pantalla apagada.
+- Contactos del celular en la app, para no depender solo de Google.
 - **Fase 4C:** anunciar llamadas y atender o rechazar por voz.
 - **Fase 4D:** modo sin conexión.

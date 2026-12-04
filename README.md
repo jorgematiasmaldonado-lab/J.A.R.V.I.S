@@ -73,10 +73,13 @@ supabase/
 app/                         app de Android (Capacitor 8.6.2): muestra la misma web
   capacitor.config.json      webDir = ../web
   android/…/JarvisNativoPlugin.java   código nativo propio: huella, voz, abrir WhatsApp
+pruebas-web/                 pruebas de la web y la app en un navegador real (Playwright, todo simulado)
 docs/plantillas/              ESTADO.md y bloque de CLAUDE.md para sus otros repositorios
 scripts/                     buscar-secretos, configurar-web, verificar-publicado, revisar-noticias, verificar-librerias,
-                             conexion-db y firmar-apk (firma de la app guardada en Supabase Vault)
-.github/workflows/           pages (web), supabase (backend), android (APK), secretos, noticias (revisa las fuentes)
+                             conexion-db y firmar-apk (firma de la app guardada en Supabase Vault),
+                             generar-llaves-copia, copia-cifrar y restaurar-copia (copias de seguridad)
+.github/workflows/           pages (web), supabase (backend), android (APK), pruebas-web, copia (semanal),
+                             secretos, noticias (revisa las fuentes)
 ```
 
 ---
@@ -486,7 +489,47 @@ Cómo se arma: el workflow **App Android** compila la web con Capacitor (sin cla
 
 Las versiones nuevas se instalan **encima** desde el mismo enlace, sin perder la sesión. La huella del certificado está en cada Release para comprobar que el APK es el original.
 
-## Costos (Fases 0 a 4A)
+## Solidez (Fase 4S)
+
+### Pruebas automáticas de la web y la app
+`pruebas-web/` abre la web en Chromium con Supabase y el celular **simulados** (sin claves ni datos reales) y prueba: inicio de sesión, que el texto del modelo nunca se muestre como HTML, *Confirmar* en la web y en la app (con huella), avisos, voz, el botón de pánico y el Cerebro. *Publicar web* y *App Android* las corren antes de publicar: **si una falla, no se publica nada.**
+
+Para correrlas en la compu: `cd pruebas-web && npm ci && npx playwright install chromium && npm test`.
+
+### Botón de pánico
+Ajustes → **Botón de pánico**: escribir `CERRAR` (y huella en el celular) → **Cerrar todo**. También por Telegram: `/panico` y responder `CERRAR` en 2 minutos.
+- Toda sesión iniciada antes deja de valer **al instante**, aunque su token no haya vencido o se renueve (la base compara la hora del inicio de sesión con la del pánico).
+- Se cancelan las tarjetas de *Confirmar* pendientes y **Telegram queda en pausa** (no responde ni envía avisos).
+- No se borra ningún dato ni se desconecta Google o GitHub.
+- Para volver: iniciar sesión con código + app de autenticación. Telegram se reactiva en Ajustes → Conexiones → **Reactivar**.
+
+### Vigilancia diaria (08:00)
+El reloj revisa: modelo (Gemini), Telegram, Google, GitHub (y cuánto falta para que venza el token), ETAC, fallas del propio reloj, antigüedad de la copia de seguridad, errores e intentos de acceso rechazados de las últimas 24 h. Si algo falla, avisa por Telegram con **qué pasa y cómo arreglarlo**. Si todo anda, solo escribe los lunes. El resultado se ve en Ajustes → Conexiones → *Salud del sistema*. No usa cupo de Gemini (solo consulta los datos del modelo).
+
+### Copia de seguridad semanal cifrada
+Los domingos 03:23 el workflow **Copia de seguridad**:
+1. **Controla desde afuera** que la base y las funciones respondan y que la vigilancia diaria haya corrido. Si algo falla avisa por Telegram; si la base no responde, el workflow falla y **GitHub le manda un email**.
+2. Copia la base (estructura + datos de Jarvis + su usuario y su MFA; **sin sesiones**).
+3. La **cifra con su llave pública** (OpenSSL CMS, AES-256-GCM) antes de guardarla. Solo su llave privada, que no está en ningún servidor, la puede abrir; si alguien modifica el archivo, no se abre.
+4. La guarda **13 semanas** como artefacto del workflow.
+
+No incluye las claves de Supabase Vault ni los secrets de las funciones (quedan en Supabase).
+
+#### Configurar la copia (15 minutos, una sola vez)
+1. **Crear las llaves en su PC** (Git Bash en Windows): descargue `scripts/generar-llaves-copia.sh` del repositorio, abra Git Bash en una carpeta suya y corra `bash generar-llaves-copia.sh`. Elija una frase (12+ caracteres).
+2. **Guarde** `jarvis-copia-PRIVADA.pem` **y su frase** en un pendrive y/o en su gestor de contraseñas. Si pierde cualquiera de las dos, las copias no se pueden abrir. **Nunca** la suba a GitHub, a Supabase ni al chat.
+3. GitHub → **Settings → Environments → New environment** `copias`. **Sin** *Required reviewers* (así corre solo el domingo) y con *Deployment branches* = solo `main`.
+4. En el entorno `copias`:
+   - **Environment secrets:** `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_REF` (los mismos valores que en `produccion`) y `TELEGRAM_BOT_TOKEN` (el token del bot, opcional: para el aviso de "algo no responde").
+   - **Environment variables:** `SUPABASE_DB_CONEXION` (la misma que en `produccion`) y `COPIA_CERTIFICADO` (el contenido completo de `jarvis-copia-publica.pem`, de `-----BEGIN CERTIFICATE-----` a `-----END CERTIFICATE-----`).
+5. GitHub → **Actions → Copia de seguridad → Run workflow** para hacer la primera. Al terminar, Ajustes muestra la fecha de la última copia.
+
+#### Restaurar una copia
+1. GitHub → Actions → Copia de seguridad → la ejecución que quiera → **Artifacts** → descargar y descomprimir el `.zip` (adentro está el `.cms`).
+2. En Git Bash: `bash restaurar-copia.sh copia-jarvis-AAAA-MM-DD.cms jarvis-copia-PRIVADA.pem` → pide la frase y deja los `.sql` en `copia-abierta/`.
+3. Para cargarla en un proyecto nuevo de Supabase: aplicar las migraciones (workflow *Backend*), después `psql "<conexión>" -f datos-auth.sql` y `psql "<conexión>" -f datos-public.sql`, y volver a cargar los secrets de las funciones y la clave de cifrado de nombres. **Borre `copia-abierta/` al terminar**: tiene sus datos sin cifrar.
+
+## Costos (Fases 0 a 4S)
 
 | Servicio | Plan | Costo |
 |---|---|---|
@@ -506,6 +549,9 @@ Las versiones nuevas se instalan **encima** desde el mismo enlace, sin perder la
 | Conector a Gestión de Personal ETAC | Usa el plan gratis de Supabase de ETAC | USD 0 · una lectura de resúmenes cada 5 minutos como máximo |
 | Reglamentos y manuales | Vectores con la capa gratuita de Gemini; texto cifrado en Supabase | USD 0 · cada fragmento cuenta para el tope diario de embeddings |
 | App de Android (Capacitor, GitHub Actions y Releases) | Gratis | USD 0 · sin Play Store; cada APK tarda unos minutos de Actions (repo público: gratis) |
+| Pruebas web (Playwright en GitHub Actions) | Gratis | USD 0 · unos minutos de Actions por publicación (repo público: gratis) |
+| Copia de seguridad semanal (artefactos de Actions, 13 semanas) | Gratis | USD 0 · el archivo cifrado pesa pocos MB |
+| Vigilancia diaria | Incluida | USD 0 · no gasta cupo de Gemini |
 | **Total** | | **USD 0 / mes** |
 
 Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GEMINI_CAPA=paga` en los secrets. Nada más cambia.
@@ -525,6 +571,12 @@ App de Android (Fase 4A), con versión fija en `app/package.json` y `package-loc
 | Capacitor (core, android, cli) | 8.6.2 | Envuelve la web en la app. No se carga en la web: el puente lo inyecta Android |
 | @capacitor/local-notifications | 8.3.1 | Alarmas y notificaciones del celular |
 | AndroidX Biometric (Google) | 1.1.0 | Huella / PIN |
+
+Pruebas (solo en GitHub, nunca van en la web ni en la app), con versión fija en `pruebas-web/package-lock.json`:
+
+| Librería | Versión | Para qué |
+|---|---|---|
+| Playwright (Microsoft) | 1.63.0 | Abrir la web en Chromium y probarla |
 
 pdf.js se aloja en la web porque su *worker* no admite SRI desde un CDN. Se abre con `isEvalSupported: false` y solo se descarga al cargar un documento.
 

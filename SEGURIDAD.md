@@ -141,6 +141,18 @@
 | **Gradle Wrapper alterado** | El workflow compara `gradle-wrapper.jar` con el hash oficial de Gradle antes de compilar. | Paso del workflow |
 | **Auditoría** | La confirmación de WhatsApp registra solo que se abrió el enlace, no el número ni el texto. | `confirmaciones.ts` |
 
+## Revisión Fase 4S (solidez)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Celular o compu robados con la sesión abierta** | Botón de pánico (Ajustes o `/panico` + `CERRAR` en Telegram): `es_dueno()` y el servidor rechazan toda sesión iniciada antes del pánico, aunque se renueve (claim `amr`); se borran las sesiones de Auth, se cancelan las confirmaciones y Telegram queda en pausa (no responde ni envía avisos). | Pruebas en una base local; E2E del botón; pruebas de `sesionVigente` |
+| **Que alguien dispare el pánico** | Solo el dueño con sesión y MFA (web) o desde su chat vinculado (Telegram), escribiendo `CERRAR`. No es una herramienta del modelo. | Esquema de la acción; E2E |
+| **Pérdida de datos** | Copia semanal cifrada con la llave **pública** del dueño (OpenSSL CMS, AES-256-GCM, autenticado). La llave privada no está en GitHub ni en Supabase. Se niega a usar una llave privada pegada por error. | Script probado: cifra, abre con la frase correcta y rechaza frase mala o archivo modificado |
+| **Copia sin cifrar en GitHub** | La carpeta sin cifrar se borra antes de subir; el workflow falla si queda. Sin sesiones ni refresh tokens. | Pasos del workflow |
+| **Fallas silenciosas** | Vigilancia diaria (Telegram) + control externo semanal desde GitHub (email de GitHub si la base no responde). | Pruebas de los chequeos |
+| **Cambios que rompen la web** | Pruebas en navegador real antes de publicar la web y la app. | Workflow *Pruebas web* |
+| **Texto de la vigilancia** | Solo nombres de servicios, cantidades y fechas: ningún dato personal. | `vigilancia.ts` |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |
@@ -153,11 +165,10 @@
 | `verify_jwt` del gateway desactivado | Bajo | La función verifica el token contra Auth en cada pedido | Reactivarlo si Supabase lo recomienda con las claves nuevas |
 | Supabase Free pausa el proyecto por inactividad | Disponibilidad | El reloj consulta la base cada minuto, pero no está confirmado que eso cuente como actividad | Revisar si se pausa en una semana sin uso; si pasa, se evalúa en la Fase 5 |
 | Quien obtenga la clave `service_role` puede descifrar los nombres | Medio | La clave solo vive en los secrets de Supabase; Vault guarda la clave de datos cifrada | Rotar `service_role` si se sospecha una filtración (ver abajo) |
-| Sin botón de pánico | Medio | "Cerrar en todos" + rotar la clave en AI Studio | Fase 5 |
 
 ## Si sospecho que algo se filtró
 
 1. **Clave de Gemini:** borrarla en AI Studio, crear otra y cargarla en Supabase → Edge Functions → Secrets.
-2. **Sesión:** Ajustes → **Cerrar en todos**. Si hace falta, Supabase → Authentication → Users → tu usuario → cerrar sesiones / quitar el factor MFA y volver a darlo de alta.
+2. **Sesión:** Ajustes → **Botón de pánico** (o `/panico` en Telegram). También sirve **Cerrar en todos**. Si hace falta, Supabase → Authentication → Users → tu usuario → cerrar sesiones / quitar el factor MFA y volver a darlo de alta.
 3. **Token de GitHub o de Supabase:** revocarlo en su panel y cargar uno nuevo en los Secrets del repositorio.
 4. Revisar la tabla `actividad` (accesos denegados, horarios raros).
