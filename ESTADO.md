@@ -18,6 +18,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El logo de JMM está en el encabezado y en la pantalla de carga.
 - En Ajustes hay una tarjeta "Acerca de" con el desarrollador y su email.
 - Jarvis sabe quién lo creó y para qué, sin que el nombre ni el email lleguen a Gemini.
+- Hay un video que muestra el Cerebro y explica el frontend y el backend.
+- Hay un video promocional para redes, en formato vertical y cuadrado, con el modo defensa.
+- Las frases del promocional ahora pasan más lento: el video dura un minuto y medio.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -48,6 +51,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Actualizar la ficha técnica con la Fase 4A.
 - [ ] Aprobar los despliegues de los retoques de estética: backend, web y app.
 - [ ] Preguntarle a Jarvis "¿quién te creó?" y ver la onda de voz en el celular.
+- [ ] Publicar el video promocional en Instagram, WhatsApp y Facebook.
 
 ## Problemas conocidos
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
