@@ -1,0 +1,150 @@
+# =====================================================================
+# J.A.R.V.I.S. · Copia de seguridad semanal cifrada + control externo
+# Autor: Maldonado Jorge Matias
+#
+# Domingos 03:23 (Córdoba), o a mano desde Actions:
+#   1. Control desde AFUERA de Supabase: ¿responde la base? ¿responden
+#      las funciones? ¿corrió la vigilancia diaria? Si algo falla, avisa
+#      por Telegram. Si la base no responde, el workflow falla y GitHub
+#      le manda un email (aviso automático de tareas programadas).
+#   2. Copia de la base (estructura + datos, sin sesiones) con la
+#      herramienta oficial de Supabase.
+#   3. Se cifra con la llave PÚBLICA (COPIA_CERTIFICADO) antes de guardarse:
+#      solo la llave privada del dueño, que no está en ningún servidor, la
+#      puede abrir. Se guarda 13 semanas como artefacto del workflow.
+#
+# Entorno "copias" (SIN aprobación, solo rama main):
+#   Secrets:   SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_REF, TELEGRAM_BOT_TOKEN (opcional)
+#   Variables: SUPABASE_DB_CONEXION, COPIA_CERTIFICADO
+# =====================================================================
+name: Copia de seguridad
+
+on:
+  schedule:
+    - cron: "23 6 * * 0"   # domingos 03:23 en Córdoba
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI: supabase@2.122.1
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: copias
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      DB_CONEXION: ${{ vars.SUPABASE_DB_CONEXION }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Conexión a la base
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          bash scripts/conexion-db.sh
+
+      - name: Control externo (base, funciones y vigilancia diaria)
+        run: |
+          set -uo pipefail
+          problemas=()
+          # 1) La base: si no responde, se corta acá (GitHub avisa por email)
+          if ! fila=$(psql "$DB_URL" -X -At -F '|' -v ON_ERROR_STOP=1 -c "
+              select coalesce(a.telegram_chat_id, a.telegram_pausado_chat)::text,
+                     coalesce(((now() at time zone a.zona_horaria)::date - c.vigilancia_fecha)::text, 'nunca')
+                from public.dueno d join public.ajustes a on a.user_id = d.user_id, public.config_privada c limit 1" 2>&1); then
+            echo "::error::La base de Supabase no responde. Revise supabase.com/dashboard (¿proyecto pausado?)."
+            exit 1
+          fi
+          chat="${fila%%|*}"; dias="${fila##*|}"
+          echo "::add-mask::$chat"
+          echo "CHAT_TELEGRAM=$chat" >> "$GITHUB_ENV"
+          # 2) Las funciones: cualquier respuesta propia (204/401/403) significa que están vivas
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X OPTIONS \
+            "https://${PROJECT_REF}.supabase.co/functions/v1/jarvis-chat" -H "Origin: https://ejemplo-no-permitido.com" || echo 000)
+          case "$codigo" in 2??|401|403) echo "✓ Funciones vivas (HTTP $codigo)";;
+            *) problemas+=("Las funciones de Supabase no responden (HTTP $codigo).");; esac
+          # 3) La vigilancia diaria (la hace el reloj): si no corrió, el reloj está parado
+          if [[ "$dias" == "nunca" ]]; then
+            echo "La vigilancia diaria todavía no corrió nunca (normal antes de la primera mañana)."
+          elif (( dias > 1 )); then
+            problemas+=("La vigilancia diaria no corre hace ${dias} días: el reloj interno (pg_cron) podría estar parado.")
+          else
+            echo "✓ Vigilancia diaria al día"
+          fi
+          if (( ${#problemas[@]} )); then
+            printf '::warning::%s\n' "${problemas[@]}"
+            texto="⚠️ Control semanal desde GitHub: $(printf '\n• %s' "${problemas[@]}")"
+            if [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "$chat" ]]; then
+              curl -s -o /dev/null --max-time 30 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+                --data-urlencode "chat_id=${chat}" --data-urlencode "text=${texto}" || true
+            fi
+          fi
+
+      - name: Copia de la base (sin sesiones)
+        run: |
+          set -euo pipefail
+          mkdir -p copia
+          npx --yes "$SUPABASE_CLI" db dump --db-url "$DB_URL" -f copia/esquema.sql
+          npx --yes "$SUPABASE_CLI" db dump --db-url "$DB_URL" --data-only --use-copy -s public -f copia/datos-public.sql
+          npx --yes "$SUPABASE_CLI" db dump --db-url "$DB_URL" --data-only --use-copy -s auth \
+            -x auth.sessions,auth.refresh_tokens,auth.mfa_challenges,auth.flow_state,auth.audit_log_entries,auth.one_time_tokens \
+            -f copia/datos-auth.sql
+          # Comprobación: la copia tiene las tablas de Jarvis
+          for t in dueno ajustes mensajes memorias actividad; do
+            grep -q "public.${t}\b\|\"public\".\"${t}\"" copia/datos-public.sql || { echo "::error::La copia no tiene la tabla ${t}."; exit 1; }
+          done
+          cat > copia/LEEME.txt <<EOF2
+          Copia de J.A.R.V.I.S. del $(date -u +%Y-%m-%dT%H:%MZ) (código ${GITHUB_SHA:0:7}).
+          esquema.sql       estructura de la base
+          datos-public.sql  datos de Jarvis (tareas, memoria, documentos, actividad...)
+          datos-auth.sql    su usuario y su verificación en dos pasos (sin sesiones)
+          NO incluye: las claves de Supabase Vault ni los secrets de las funciones.
+          Para restaurar: README → "Restaurar una copia".
+          EOF2
+          du -sh copia/*
+
+      - name: Cifrar (llave pública)
+        env:
+          COPIA_CERTIFICADO: ${{ vars.COPIA_CERTIFICADO }}
+        run: |
+          echo "NOMBRE=copia-jarvis-$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          bash scripts/copia-cifrar.sh copia "copia-jarvis-$(date -u +%Y-%m-%d).cms"
+          test ! -e copia || { echo "::error::Quedó la copia sin cifrar."; exit 1; }
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.NOMBRE }}
+          path: ${{ env.NOMBRE }}.cms
+          retention-days: 91
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Anotar la copia (la vigilancia diaria lo revisa)
+        run: |
+          bytes=$(stat -c %s "${NOMBRE}.cms")
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -c "update public.config_privada set copia_ultima = now(), copia_bytes = ${bytes} where id = 1"
+          echo "✓ Copia ${NOMBRE} guardada (${bytes} bytes cifrados, se conserva 13 semanas)."
+
+      - name: Avisar si falló
+        if: failure()
+        run: |
+          if [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${CHAT_TELEGRAM:-}" ]]; then
+            curl -s -o /dev/null --max-time 30 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${CHAT_TELEGRAM}" \
+              --data-urlencode "text=⚠️ Falló la copia de seguridad semanal. Detalle en GitHub → Actions → Copia de seguridad." || true
+          fi
