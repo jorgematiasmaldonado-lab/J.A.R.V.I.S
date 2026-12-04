@@ -26,12 +26,25 @@ const MAX_TEXTO = 20_000;
 async function pedir(userId: string, url: string, como: "json" | "texto" = "json"): Promise<unknown> {
   const r = await fetch(url, { headers: { Authorization: `Bearer ${await accesoGoogle(userId)}` }, signal: AbortSignal.timeout(15_000) });
   if (r.status === 403 || r.status === 401) {
-    await r.body?.cancel();
-    throw new ErrorGoogle("Google no me dio permiso para eso; vuelva a conectar Google en Ajustes y marque Drive y contactos");
+    throw new ErrorGoogle(motivoRechazo(url, r.status, await r.text().catch(() => "")));
   }
   if (r.status === 404) { await r.body?.cancel(); throw new ErrorGoogle("ese archivo ya no existe o no tengo acceso"); }
   if (!r.ok) { await r.body?.cancel(); throw new ErrorGoogle(`Google respondió ${r.status}`); }
   return como === "json" ? await r.json() : await r.text();
+}
+
+/**
+ * Explica por qué Google rechazó el pedido. Distingue "la API no está
+ * habilitada en Google Cloud" (se arregla en la consola, no reconectando)
+ * de "falta el permiso" (se arregla volviendo a conectar). Lógica pura.
+ */
+export function motivoRechazo(url: string, estado: number, cuerpo: string): string {
+  const servicio = url.includes("people.googleapis.com") || url.includes("/v1/people/") ? "People API" : "Google Drive API";
+  if (estado === 403 && /SERVICE_DISABLED|accessNotConfigured|has not been used in project|is disabled/i.test(cuerpo)) {
+    return `la ${servicio} no está habilitada en Google Cloud. El permiso está dado, pero falta habilitarla en ` +
+      `console.cloud.google.com → APIs y servicios → Biblioteca → ${servicio} → Habilitar. No hace falta reconectar Google`;
+  }
+  return "Google no me dio permiso para eso; vuelva a conectar Google en Ajustes y marque Drive y contactos";
 }
 
 // deno-lint-ignore no-control-regex
