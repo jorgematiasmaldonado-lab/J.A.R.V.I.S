@@ -126,7 +126,7 @@ jobs:
           bash scripts/copia-cifrar.sh copia "copia-jarvis-$(date -u +%Y-%m-%d).cms"
           test ! -e copia || { echo "::error::Quedó la copia sin cifrar."; exit 1; }
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.NOMBRE }}
           path: ${{ env.NOMBRE }}.cms
