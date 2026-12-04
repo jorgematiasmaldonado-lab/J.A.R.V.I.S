@@ -127,7 +127,7 @@ export async function verificarUsuario(req: Request, canal: string): Promise<Usu
   if (claims.aal !== "aal2") throw new ErrorAcceso(403, "mfa_requerido", "Falta completar la verificación en dos pasos");
 
   // 4) Registrado como dueño
-  const { data: dueno, error: errDueno } = await admin().from("dueno").select("user_id").eq("user_id", user.id).maybeSingle();
+  const { data: dueno, error: errDueno } = await admin().from("dueno").select("user_id, sesiones_desde").eq("user_id", user.id).maybeSingle();
   if (errDueno) {
     // Un error de la base NO es "no es dueño": se informa como lo que es
     console.error("No se pudo consultar la tabla dueno:", errDueno.message);
@@ -138,7 +138,27 @@ export async function verificarUsuario(req: Request, canal: string): Promise<Usu
     throw new ErrorAcceso(403, "no_es_dueno", "Falta registrar el dueño en la base (README, paso 4)");
   }
 
+  // 5) Sesión iniciada después del último botón de pánico
+  if (!sesionVigente(claims, dueno.sesiones_desde as string | null)) {
+    throw new ErrorAcceso(401, "sesion_cerrada", "La sesión se cerró con el botón de pánico. Inicie sesión de nuevo");
+  }
+
   return { id: user.id, email };
+}
+
+/**
+ * ¿La sesión se inició después del último pánico? Usa el claim "amr" (la
+ * hora de cada verificación: email, TOTP), que se conserva al renovar el
+ * token: así un token renovado de una sesión vieja también queda afuera.
+ * Lógica pura (la misma regla que public.es_dueno() en la base).
+ */
+export function sesionVigente(claims: Record<string, unknown>, desde: string | null | undefined): boolean {
+  if (!desde) return true;
+  const corte = Math.floor(Date.parse(desde) / 1000);
+  if (!Number.isFinite(corte)) return true;
+  const amr = Array.isArray(claims.amr) ? claims.amr as { timestamp?: unknown }[] : [];
+  const ultima = Math.max(0, ...amr.map((m) => Number(m?.timestamp)).filter(Number.isFinite));
+  return ultima >= corte;
 }
 
 // ---------------------------------------------------------------------

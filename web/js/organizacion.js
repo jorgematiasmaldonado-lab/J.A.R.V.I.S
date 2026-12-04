@@ -186,6 +186,24 @@ function textoGithub(c) {
   return dias <= 30 ? `Conectado. ⚠️ El token vence en ${dias} día(s) (${fecha}): conviene renovarlo.` : `Conectado. El token vence el ${fecha}.`;
 }
 
+/** Resultado de la vigilancia diaria: resumen y, si hay, los problemas con su arreglo. */
+function mostrarSalud(c) {
+  const lista = $("conexSaludLista");
+  lista.replaceChildren();
+  const fecha = (iso) => new Date(iso).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+  const copia = c.copia_ultima ? ` Última copia de seguridad: ${fecha(c.copia_ultima)}.` : " Todavía no hay copia de seguridad.";
+  if (!Array.isArray(c.salud)) {
+    $("conexSaludEstado").textContent = "Todavía no se hizo la primera revisión." + copia;
+    return;
+  }
+  const malos = c.salud.filter((x) => !x.ok);
+  $("conexSaludEstado").textContent = (malos.length ? `⚠️ ${malos.length} problema(s)` : `Todo en orden (${c.salud.length} revisiones)`) +
+    ` · revisado el ${fecha(c.salud_hora)}.` + copia;
+  for (const m of malos) {
+    lista.append(el("li", "", `${m.nombre}: ${m.detalle}.${m.arreglo ? " " + m.arreglo : ""}`));
+  }
+}
+
 export async function cargarConexiones() {
   $("telegramVinculo").hidden = true;
   $("conexMsg").textContent = "";
@@ -201,15 +219,18 @@ export async function cargarConexiones() {
     $("btnGoogle").dataset.modo = faltan ? "permisos" : c.google ? "desconectar" : "conectar";
     $("btnGoogle").disabled = !c.google && !c.google_configurado;
     $("conexTelegramEstado").textContent = c.telegram ? "Vinculado: recibe avisos y puede hablar con Jarvis." :
+      c.telegram_pausado ? "⚠️ En pausa por el botón de pánico: no responde ni envía avisos." :
       c.telegram_configurado ? "No vinculado." : "Falta configurar el bot en el servidor (README, Fase 2).";
-    $("btnTelegram").textContent = c.telegram ? "Desvincular" : "Vincular";
-    $("btnTelegram").disabled = !c.telegram && !c.telegram_configurado;
+    $("btnTelegram").textContent = c.telegram ? "Desvincular" : c.telegram_pausado ? "Reactivar" : "Vincular";
+    $("btnTelegram").disabled = !c.telegram && !c.telegram_pausado && !c.telegram_configurado;
     $("conexGithubEstado").textContent = textoGithub(c);
+    mostrarSalud(c);
     $("conexEtacEstado").textContent = !c.etac_configurado ? "Falta cargar el usuario de solo lectura en el servidor (README, Fase 3C-2)."
       : c.etac ? `Conectado: ${c.etac_personas} persona(s). Datos de ETAC del ${c.etac_actualizado ? new Date(c.etac_actualizado).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "—"}.`
       : `Con problemas: ${c.etac_error ?? "no responde"}.`;
   } catch (e) {
-    $("conexGoogleEstado").textContent = $("conexTelegramEstado").textContent = $("conexGithubEstado").textContent = $("conexEtacEstado").textContent = "No se pudo consultar.";
+    $("conexGoogleEstado").textContent = $("conexTelegramEstado").textContent = $("conexGithubEstado").textContent = $("conexEtacEstado").textContent =
+      $("conexSaludEstado").textContent = "No se pudo consultar.";
     $("conexMsg").textContent = e.message;
   }
 }
@@ -239,7 +260,12 @@ $("btnTelegram").onclick = async () => {
   const b = $("btnTelegram");
   b.disabled = true;
   try {
-    if (estadoConexiones?.telegram) {
+    if (!estadoConexiones?.telegram && estadoConexiones?.telegram_pausado) {
+      await api.telegramReactivar();
+      $("conexMsg").textContent = "Telegram reactivado: vuelve a responder y a enviar avisos.";
+      await cargarConexiones();
+      $("conexMsg").textContent = "Telegram reactivado: vuelve a responder y a enviar avisos.";
+    } else if (estadoConexiones?.telegram) {
       if (!confirm("¿Desvincular Telegram? Dejará de recibir avisos por ahí.")) return;
       await api.telegramDesvincular();
       await cargarConexiones();

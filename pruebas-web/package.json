@@ -1,0 +1,11 @@
+{
+  "name": "jarvis-pruebas-web",
+  "private": true,
+  "description": "J.A.R.V.I.S. · Pruebas de la web y de la app (solo se usan en GitHub, no se publican). Autor: Maldonado Jorge Matias",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 pruebas/*.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

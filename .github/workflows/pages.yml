@@ -13,7 +13,7 @@ name: Publicar web
 on:
   push:
     branches: [main]
-    paths: ["web/**", "scripts/configurar-web.sh", "scripts/verificar-librerias.sh", ".github/workflows/pages.yml"]
+    paths: ["web/**", "pruebas-web/**", "scripts/configurar-web.sh", "scripts/verificar-librerias.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,10 +26,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  probar:
+    uses: ./.github/workflows/pruebas-web.yml
+
   # Dos trabajos separados, como la plantilla oficial de GitHub: así el
   # archivo subido ya está registrado cuando el segundo lo busca (en un
   # solo trabajo, a veces fallaba con "No artifacts named github-pages").
   construir:
+    needs: probar
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

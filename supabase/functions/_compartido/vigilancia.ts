@@ -1,0 +1,152 @@
+// =====================================================================
+// J.A.R.V.I.S. · Vigilancia diaria de la salud del sistema
+// Autor: Maldonado Jorge Matias
+//
+// Una vez por día (08:00) el reloj revisa que cada pieza responda:
+// modelo, Telegram, Google, GitHub, ETAC, el propio reloj, la copia de
+// seguridad y los errores e intentos de acceso de las últimas 24 h.
+// Si algo falla, avisa por Telegram con qué pasa y cómo arreglarlo.
+// Si todo anda, solo escribe los lunes ("todo en orden").
+// Nada de lo que se revisa ni se envía contiene datos personales.
+// =====================================================================
+
+import { accesoGoogle } from "./google.ts";
+import { githubConfigurado, revisarToken } from "./github.ts";
+import { etacConfigurado, leerEtac } from "./etac.ts";
+import { estadoWebhook, nombreDelBot, telegramConfigurado } from "./telegram.ts";
+import { admin } from "./seguridad.ts";
+
+export interface Chequeo {
+  nombre: string;
+  ok: boolean;
+  detalle: string;
+  arreglo?: string;
+}
+
+const DIA = 86_400_000;
+export const DIAS_MAXIMOS_COPIA = 8;
+
+// ---------------------------------------------------------------------
+// Lógica pura (con pruebas)
+// ---------------------------------------------------------------------
+
+/** Revisa la antigüedad de la última copia de seguridad. */
+export function chequeoCopia(ultima: string | null, ahora = new Date()): Chequeo {
+  if (!ultima) {
+    return { nombre: "Copia de seguridad", ok: false, detalle: "todavía no se hizo ninguna",
+      arreglo: "Siga los pasos de «Copia de seguridad» en el README y apruebe la primera copia en GitHub." };
+  }
+  const dias = Math.floor((ahora.getTime() - Date.parse(ultima)) / DIA);
+  return dias > DIAS_MAXIMOS_COPIA
+    ? { nombre: "Copia de seguridad", ok: false, detalle: `la última tiene ${dias} días`,
+      arreglo: "En GitHub → Actions → «Copia de seguridad», revise si falló o si GitHub pausó la tarea programada." }
+    : { nombre: "Copia de seguridad", ok: true, detalle: dias === 0 ? "de hoy" : `de hace ${dias} día(s)` };
+}
+
+/** Revisa el vencimiento del token de GitHub. */
+export function chequeoGithub(r: { ok: boolean; vence: string | null; error?: string }, ahora = new Date()): Chequeo {
+  if (!r.ok) return { nombre: "GitHub", ok: false, detalle: r.error ?? "no responde", arreglo: "Revise el token GITHUB_TOKEN en Supabase → Edge Functions → Secrets." };
+  if (!r.vence) return { nombre: "GitHub", ok: true, detalle: "responde" };
+  const dias = Math.ceil((Date.parse(r.vence) - ahora.getTime()) / DIA);
+  return dias <= 30
+    ? { nombre: "GitHub", ok: false, detalle: `el token vence en ${dias} día(s)`, arreglo: "Cree un token nuevo de solo lectura en GitHub y reemplace GITHUB_TOKEN en Supabase." }
+    : { nombre: "GitHub", ok: true, detalle: `token vigente por ${dias} días` };
+}
+
+/** Errores e intentos de acceso de las últimas 24 h. */
+export function chequeosActividad(errores: number, accesosDenegados: number): Chequeo[] {
+  return [
+    errores >= 3
+      ? { nombre: "Errores", ok: false, detalle: `${errores} error(es) en las últimas 24 h`, arreglo: "Mire la pestaña Actividad para ver cuáles fueron." }
+      : { nombre: "Errores", ok: true, detalle: errores ? `${errores} error(es) aislado(s)` : "ninguno" },
+    accesosDenegados >= 5
+      ? { nombre: "Accesos", ok: false, detalle: `${accesosDenegados} intento(s) de acceso rechazados en 24 h`,
+        arreglo: "Si no fue usted, considere el botón de pánico y cambie la contraseña de su correo." }
+      : { nombre: "Accesos", ok: true, detalle: accesosDenegados ? `${accesosDenegados} intento(s) rechazado(s)` : "sin intentos rechazados" },
+  ];
+}
+
+/**
+ * Arma el mensaje para Telegram. Devuelve null si no hay que escribir
+ * (todo bien y no es lunes).
+ */
+export function armarInforme(chequeos: Chequeo[], op: { nombre: string; esLunes: boolean }): string | null {
+  const malos = chequeos.filter((c) => !c.ok);
+  if (!malos.length) {
+    if (!op.esLunes) return null;
+    return `🛡️ Revisión semanal, ${op.nombre}: todo en orden.\n` + chequeos.map((c) => `✓ ${c.nombre}: ${c.detalle}`).join("\n");
+  }
+  return `⚠️ ${op.nombre}, encontré ${malos.length} problema(s) en la revisión diaria:\n\n` +
+    malos.map((c) => `✗ ${c.nombre}: ${c.detalle}.${c.arreglo ? `\n   → ${c.arreglo}` : ""}`).join("\n\n") +
+    `\n\nLo demás anda bien (${chequeos.length - malos.length} de ${chequeos.length}).`;
+}
+
+// ---------------------------------------------------------------------
+// Revisión (con red)
+// ---------------------------------------------------------------------
+
+async function intentar(nombre: string, f: () => Promise<Chequeo>, arreglo: string): Promise<Chequeo> {
+  try {
+    return await f();
+  } catch (e) {
+    return { nombre, ok: false, detalle: (e as Error).message.slice(0, 160), arreglo };
+  }
+}
+
+/** Gemini: consulta los datos del modelo (no genera texto ni gasta cupo). */
+async function chequeoModelo(): Promise<Chequeo> {
+  const clave = Deno.env.get("GEMINI_API_KEY");
+  const modelo = Deno.env.get("LLM_MODELO") ?? "gemini-flash-lite-latest";
+  if (!clave) return { nombre: "Modelo", ok: false, detalle: "falta GEMINI_API_KEY", arreglo: "Cárguela en Supabase → Edge Functions → Secrets." };
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}`, {
+    headers: { "x-goog-api-key": clave }, signal: AbortSignal.timeout(15_000),
+  });
+  await r.body?.cancel();
+  if (r.ok) return { nombre: "Modelo", ok: true, detalle: `${modelo} responde` };
+  if (r.status === 404) return { nombre: "Modelo", ok: false, detalle: `el modelo «${modelo}» ya no existe`, arreglo: "Cambie LLM_MODELO en Supabase por un modelo vigente (aistudio.google.com)." };
+  if (r.status === 400 || r.status === 401 || r.status === 403) {
+    return { nombre: "Modelo", ok: false, detalle: "Google rechazó la clave de Gemini", arreglo: "Cree una clave nueva en aistudio.google.com y reemplace GEMINI_API_KEY en Supabase." };
+  }
+  return { nombre: "Modelo", ok: false, detalle: `Gemini respondió ${r.status}`, arreglo: "Suele ser pasajero; si se repite mañana, revise aistudio.google.com." };
+}
+
+async function chequeoTelegram(pausado: boolean): Promise<Chequeo> {
+  if (!telegramConfigurado()) return { nombre: "Telegram", ok: true, detalle: "no configurado" };
+  if (pausado) return { nombre: "Telegram", ok: false, detalle: "en pausa por el botón de pánico", arreglo: "Si ya está todo bien, reactívelo en Ajustes → Conexiones." };
+  await nombreDelBot();
+  const w = await estadoWebhook();
+  if (!w.url) return { nombre: "Telegram", ok: false, detalle: "el bot no tiene webhook", arreglo: "Desvincule y vuelva a vincular Telegram en Ajustes." };
+  if (w.fechaError && Date.now() - w.fechaError.getTime() < DIA) {
+    return { nombre: "Telegram", ok: false, detalle: `último error al recibir mensajes: ${w.ultimoError ?? "desconocido"}`, arreglo: "Revise los registros de jarvis-telegram en Supabase." };
+  }
+  return { nombre: "Telegram", ok: true, detalle: "el bot responde" };
+}
+
+export async function revisarSalud(userId: string, op: { googleConectado: boolean; etacConectado: boolean; telegramPausado: boolean }): Promise<Chequeo[]> {
+  const db = admin();
+  const hace24 = new Date(Date.now() - DIA).toISOString();
+  const [modelo, telegram, google, github, etac, reloj, copia, errores, denegados] = await Promise.all([
+    intentar("Modelo", chequeoModelo, "Revise GEMINI_API_KEY y LLM_MODELO en Supabase."),
+    intentar("Telegram", () => chequeoTelegram(op.telegramPausado), "Revise TELEGRAM_BOT_TOKEN en Supabase."),
+    op.googleConectado
+      ? intentar("Google", async () => { await accesoGoogle(userId); return { nombre: "Google", ok: true, detalle: "el permiso sigue vigente" }; },
+        "Vuelva a conectar Google en Ajustes → Conexiones.")
+      : Promise.resolve<Chequeo>({ nombre: "Google", ok: true, detalle: "no conectado" }),
+    githubConfigurado() ? revisarToken().then((r) => chequeoGithub(r)) : Promise.resolve<Chequeo>({ nombre: "GitHub", ok: true, detalle: "no configurado" }),
+    etacConfigurado() && op.etacConectado
+      ? intentar("ETAC", async () => { const d = await leerEtac(); return { nombre: "ETAC", ok: true, detalle: `${d.personas.length} persona(s)` }; },
+        "Revise el usuario de solo lectura de ETAC (secrets ETAC_* en Supabase).")
+      : Promise.resolve<Chequeo>({ nombre: "ETAC", ok: true, detalle: "no conectado" }),
+    db.rpc("reloj_fallas_24h").then(({ data, error }): Chequeo => {
+      if (error) return { nombre: "Reloj", ok: false, detalle: error.message, arreglo: "Revise el workflow Backend (paso «Configurar el reloj»)." };
+      const n = Number(data);
+      return n > 0
+        ? { nombre: "Reloj", ok: false, detalle: `${n} ejecución(es) fallida(s) en 24 h`, arreglo: "Revise los registros de jarvis-cron en Supabase → Edge Functions." }
+        : { nombre: "Reloj", ok: true, detalle: n < 0 ? "funciona (sin historial)" : "sin fallas" };
+    }),
+    db.from("config_privada").select("copia_ultima").eq("id", 1).maybeSingle().then(({ data }) => chequeoCopia(data?.copia_ultima ?? null)),
+    db.from("actividad").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("ok", false).neq("tipo", "acceso_denegado").gte("creado", hace24),
+    db.from("actividad").select("id", { count: "exact", head: true }).eq("tipo", "acceso_denegado").gte("creado", hace24),
+  ]);
+  return [modelo, telegram, google, github, etac, reloj, copia, ...chequeosActividad(errores.count ?? 0, denegados.count ?? 0)];
+}

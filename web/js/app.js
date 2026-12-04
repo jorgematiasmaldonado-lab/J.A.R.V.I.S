@@ -66,11 +66,14 @@ async function iniciar() {
 }
 
 /** Decide qué pantalla mostrar según el estado de la sesión. */
+// Mensaje para mostrar en la pantalla de inicio (p. ej. después del pánico)
+let avisoLogin = "";
+
 async function enrutar() {
   const estado = await auth.estadoSesion();
   if (estado === "lista") return entrarApp();
   mostrarVista("vistaLogin");
-  mensajeLogin("");
+  mensajeLogin(avisoLogin);
   if (estado === "sin_sesion") mostrarPasoLogin("formEmail");
   else if (estado === "mfa_verificar") mostrarPasoLogin("formMfa");
   else if (estado === "mfa_alta") await prepararAltaMfa();
@@ -85,6 +88,7 @@ let factorAlta = null;
 $("formEmail").onsubmit = async (e) => {
   e.preventDefault();
   emailIngresado = $("loginEmail").value.trim().toLowerCase();
+  avisoLogin = "";
   if (!emailIngresado) return;
   bloquearForm(e.target, true);
   try {
@@ -479,6 +483,36 @@ $("btnSalirTodo").onclick = async () => {
   await auth.cerrarSesion(true);
   cerrarModal();
   await enrutar();
+};
+
+// ---------------------------------------------------------------------
+// Botón de pánico: escribir CERRAR (+ huella o PIN en el celular)
+// ---------------------------------------------------------------------
+$("panicoPalabra").oninput = () => {
+  $("btnPanico").disabled = $("panicoPalabra").value.trim().toUpperCase() !== "CERRAR";
+};
+$("btnPanico").onclick = async () => {
+  const b = $("btnPanico");
+  b.disabled = true;
+  $("panicoMsg").textContent = "";
+  try {
+    if (esApp()) {
+      const v = await verificarIdentidad("Cerrar todas las sesiones de Jarvis");
+      if (!v.ok && !v.sinBloqueo) throw new Error("no se verificó su identidad. No se hizo nada");
+    }
+    const r = await api.panico($("panicoPalabra").value.trim().toUpperCase());
+    voz.activarManosLibres(false);
+    voz.callar();
+    avisoLogin = r.mensaje ?? "Listo: se cerraron todas las sesiones.";
+    await auth.cerrarSesion(false).catch(() => {});
+    cerrarModal();
+    await enrutar();
+  } catch (e) {
+    $("panicoMsg").textContent = "No se pudo: " + e.message;
+    b.disabled = false;
+  } finally {
+    $("panicoPalabra").value = "";
+  }
 };
 
 $("btnCerrarModal").onclick = cerrarModal;

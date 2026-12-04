@@ -163,6 +163,8 @@ async function llamarFuncion(nombre, cuerpo) {
   }
   let j = {};
   try { j = await r.json(); } catch { /* sin cuerpo */ }
+  // Si la sesión se cerró con el botón de pánico (desde otro equipo), se sale también acá
+  if (r.status === 401 && j.error === "sesion_cerrada") await sb.auth.signOut({ scope: "local" }).catch(() => {});
   if (!r.ok) throw new ErrorApi(j.mensaje ?? MENSAJES[j.error] ?? `error ${r.status} del servidor`, j.error ?? "http", r.status);
   return j;
 }
@@ -298,6 +300,8 @@ export async function cancelarRecordatorio(id) {
 export const conexiones = () => llamarAcciones({ accion: "conexiones" });
 export const telegramCodigo = () => llamarAcciones({ accion: "telegram_codigo" });
 export const telegramDesvincular = () => llamarAcciones({ accion: "telegram_desvincular" });
+export const telegramReactivar = () => llamarAcciones({ accion: "telegram_reactivar" });
+export const panico = (confirmacion) => llamarAcciones({ accion: "panico", confirmacion });
 export const googleIniciar = () => llamarFuncion("jarvis-google", { accion: "iniciar" });
 export const googleDesconectar = () => llamarFuncion("jarvis-google", { accion: "desconectar" });
 

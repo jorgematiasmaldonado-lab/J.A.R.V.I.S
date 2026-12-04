@@ -6,6 +6,8 @@
 //   1. Sincronizar el calendario (cada 15 min) y programar avisos.
 //   2. Enviar recordatorios vencidos e insistir.
 //   3. Enviar el resumen matutino.
+//   4-5. Copiar nombres de contactos y de ETAC a "Nombres protegidos".
+//   6. Vigilancia diaria de la salud del sistema (08:00, Fase 4S).
 // Autenticación: encabezado x-jarvis-reloj con un secreto generado dentro
 // de la base (config_privada). No acepta llamadas de navegadores.
 // =====================================================================
@@ -19,7 +21,8 @@ import { ALCANCE_CONTACTOS } from "../_compartido/google.ts";
 import { sincronizarContactos } from "../_compartido/google-datos.ts";
 import { etacConfigurado, sincronizarNombresEtac } from "../_compartido/etac.ts";
 import { admin, registrarActividad } from "../_compartido/seguridad.ts";
-import { compararSeguro } from "../_compartido/telegram.ts";
+import { compararSeguro, enviar } from "../_compartido/telegram.ts";
+import { armarInforme, revisarSalud } from "../_compartido/vigilancia.ts";
 import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
 
 const SYNC_CADA_MINUTOS = 14;
@@ -40,7 +43,7 @@ Deno.serve(async (req) => {
 async function atender(req: Request): Promise<Response> {
   if (req.method !== "POST") return json(405, { error: "metodo_no_permitido" });
   const db = admin();
-  const { data: c } = await db.from("config_privada").select("secreto_reloj, ultima_sync").eq("id", 1).maybeSingle();
+  const { data: c } = await db.from("config_privada").select("secreto_reloj, ultima_sync, vigilancia_fecha").eq("id", 1).maybeSingle();
   if (!c || !compararSeguro(req.headers.get("x-jarvis-reloj") ?? "", c.secreto_reloj)) return json(401, { error: "no_autorizado" });
 
   const { data: dueno } = await db.from("dueno").select("user_id").limit(1).maybeSingle();
@@ -48,10 +51,11 @@ async function atender(req: Request): Promise<Response> {
   const userId = dueno.user_id as string;
 
   const { data: aj } = await db.from("ajustes")
-    .select(`${COLUMNAS_AJUSTES}, resumen_activo, resumen_hora, ultimo_resumen, avisar_eventos, google_alcances, contactos_sincronizado, etac_conectado, etac_sincronizado`).eq("user_id", userId).maybeSingle();
+    .select(`${COLUMNAS_AJUSTES}, resumen_activo, resumen_hora, ultimo_resumen, avisar_eventos, google_alcances, contactos_sincronizado, etac_conectado, etac_sincronizado, telegram_pausado_chat`).eq("user_id", userId).maybeSingle();
   const ajustes = { ...AJUSTES_POR_DEFECTO, ...(aj ?? {}) } as Ajustes & {
     resumen_activo: boolean; resumen_hora: string; ultimo_resumen: string | null; avisar_eventos: boolean;
     google_alcances: string[] | null; contactos_sincronizado: string | null; etac_conectado: boolean; etac_sincronizado: string | null;
+    telegram_pausado_chat: number | null;
   };
   const h: Horarios = { zona: ajustes.zona_horaria, noMolestarDesde: ajustes.no_molestar_desde, noMolestarHasta: ajustes.no_molestar_hasta };
   const ahora = new Date();
@@ -125,6 +129,28 @@ async function atender(req: Request): Promise<Response> {
       } catch (e) {
         informe.etac = { error: (e as Error).message };
         await registrarActividad(userId, { tipo: "reloj", herramienta: "sincronizar_etac", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
+      }
+    }
+  }
+  // 6) Vigilancia diaria (desde las 08:00, una vez por día)
+  if (horaLocal >= "08:00" && (!c.vigilancia_fecha || c.vigilancia_fecha < hoy)) {
+    let q = db.from("config_privada").update({ vigilancia_fecha: hoy }).eq("id", 1);
+    q = c.vigilancia_fecha ? q.eq("vigilancia_fecha", c.vigilancia_fecha) : q.is("vigilancia_fecha", null);
+    const { data: tomado } = await q.select("id");
+    if (tomado?.length) {
+      try {
+        const chequeos = await revisarSalud(userId, {
+          googleConectado: ajustes.google_conectado, etacConectado: ajustes.etac_conectado, telegramPausado: !!ajustes.telegram_pausado_chat,
+        });
+        await db.from("config_privada").update({ vigilancia_resultado: chequeos, vigilancia_hora: ahora.toISOString() }).eq("id", 1);
+        const malos = chequeos.filter((x) => !x.ok).length;
+        const texto = armarInforme(chequeos, { nombre: ajustes.nombre_trato, esLunes: new Date(`${hoy}T12:00:00Z`).getUTCDay() === 1 });
+        if (texto && ajustes.telegram_chat_id) await enviar(ajustes.telegram_chat_id, texto);
+        informe.vigilancia = { problemas: malos, avisado: !!(texto && ajustes.telegram_chat_id) };
+        await registrarActividad(userId, { tipo: "reloj", herramienta: "vigilancia", canal: "reloj", ok: malos === 0, resultado: informe.vigilancia });
+      } catch (e) {
+        informe.vigilancia = { error: (e as Error).message };
+        await registrarActividad(userId, { tipo: "reloj", herramienta: "vigilancia", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
       }
     }
   }

@@ -1,0 +1,43 @@
+# =====================================================================
+# J.A.R.V.I.S. · Pruebas de la web y de la app (navegador real)
+# Autor: Maldonado Jorge Matias
+#
+# Abre la web en Chromium con Supabase y el celular SIMULADOS (sin
+# claves ni datos reales) y prueba: inicio de sesión, chat sin HTML del
+# modelo, Confirmar en la web y en la app (huella), avisos, voz y el
+# botón de pánico. "Publicar web" y "App Android" lo usan antes de
+# publicar: si una prueba falla, no se publica nada.
+# =====================================================================
+name: Pruebas web
+
+on:
+  pull_request:
+    paths: ["web/**", "pruebas-web/**", ".github/workflows/pruebas-web.yml"]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Playwright (versión exacta del package-lock, sin scripts de instalación)
+        working-directory: pruebas-web
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Probar
+        working-directory: pruebas-web
+        run: npm test

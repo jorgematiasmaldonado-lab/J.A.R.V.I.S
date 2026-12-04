@@ -415,6 +415,8 @@
     </div>
     <div class="min-w-0"><p>GitHub (solo lectura)</p><p id="conexGithubEstado" class="text-[11px] text-cyan-600">Consultando…</p></div>
     <div class="min-w-0"><p>Gestión de Personal ETAC (solo lectura)</p><p id="conexEtacEstado" class="text-[11px] text-cyan-600">Consultando…</p></div>
+    <div class="min-w-0"><p>Salud del sistema (revisión diaria, 08:00)</p><p id="conexSaludEstado" class="text-[11px] text-cyan-600">Consultando…</p>
+      <ul id="conexSaludLista" class="text-[11px] text-amber-300 list-disc pl-4"></ul></div>
     <label class="flex items-start gap-2 text-xs">
       <input id="cfgEtacSalud" type="checkbox" class="accent-cyan-400 mt-0.5">
       <span>Incluir carpetas médicas, licencias médicas y ART de ETAC (datos de salud: solo tipo y fechas, sin diagnósticos)</span>
@@ -450,6 +452,18 @@
     <div class="flex gap-2">
       <button id="btnSalir" class="flex-1 border border-cyan-800 rounded py-2">Cerrar sesión</button>
       <button id="btnSalirTodo" class="flex-1 border border-red-800 text-red-300 rounded py-2">Cerrar en todos</button>
+    </div>
+
+    <p class="text-[11px] text-red-400 tracking-widest pt-2">BOTÓN DE PÁNICO</p>
+    <div class="border border-red-900 rounded p-3 space-y-2 text-xs">
+      <p>Si perdió el celular o cree que alguien entró a Jarvis: cierra <strong>todas</strong> las sesiones al instante (incluso las de otros equipos), cancela las confirmaciones pendientes y pone Telegram en pausa. No borra ningún dato.</p>
+      <p class="text-cyan-700">También desde Telegram: envíe <code>/panico</code> y responda CERRAR.</p>
+      <div class="flex gap-2">
+        <input id="panicoPalabra" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="Escriba CERRAR"
+          class="min-w-0 flex-1 bg-slate-950 border border-red-900 rounded px-2 py-2">
+        <button id="btnPanico" class="shrink-0 bg-red-900/60 border border-red-700 text-red-100 rounded px-3 py-2 disabled:opacity-40" disabled>Cerrar todo</button>
+      </div>
+      <p id="panicoMsg" class="text-red-300 min-h-4"></p>
     </div>
 
     <div class="pt-4 flex flex-col items-center gap-1 border-t border-cyan-900">

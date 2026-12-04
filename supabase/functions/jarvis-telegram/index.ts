@@ -11,6 +11,8 @@
 //      app (con sesión y MFA), que vence a los 15 minutos.
 //   4. Las acciones sensibles se confirman con botones; los audios no se
 //      procesan (no se pueden seudonimizar antes de transcribirlos).
+//   5. /panico + la palabra CERRAR (en 2 minutos) cierra todo. Después,
+//      Telegram queda en pausa hasta que se reactive desde Ajustes.
 // =====================================================================
 
 import { ErrorConfirmacion, resolver } from "../_compartido/confirmaciones.ts";
@@ -18,6 +20,7 @@ import { conversar, ErrorConversacion, prepararConversacion } from "../_comparti
 import type { Adjunto } from "../_compartido/herramientas/tipos.ts";
 import type { AccionPendiente } from "../_compartido/confirmaciones.ts";
 import { sha256Hex } from "../_compartido/google.ts";
+import { ejecutarPanico, esPalabraPanico, MINUTOS_PARA_CONFIRMAR, PALABRA_PANICO, pedidoVigente, textoPanico } from "../_compartido/panico.ts";
 import { admin, registrarActividad } from "../_compartido/seguridad.ts";
 import { cerrarMensaje, compararSeguro, enviar, escribiendo, parsearActualizacion, responderBoton } from "../_compartido/telegram.ts";
 
@@ -49,7 +52,7 @@ async function atender(req: Request): Promise<Response> {
   const { data: dueno } = await db.from("dueno").select("user_id").limit(1).maybeSingle();
   if (!dueno) return ok();
   const userId = dueno.user_id as string;
-  const { data: aj } = await db.from("ajustes").select("telegram_chat_id, nombre_trato").eq("user_id", userId).maybeSingle();
+  const { data: aj } = await db.from("ajustes").select("telegram_chat_id, telegram_pausado_chat, panico_pedido, nombre_trato").eq("user_id", userId).maybeSingle();
   const chatDueno = aj?.telegram_chat_id ? Number(aj.telegram_chat_id) : null;
   const nombre = aj?.nombre_trato ?? "señor";
 
@@ -67,6 +70,16 @@ async function atender(req: Request): Promise<Response> {
         return ok();
       }
     }
+  }
+
+  // ---------------- En pausa por el botón de pánico ----------------
+  const chatPausado = aj?.telegram_pausado_chat ? Number(aj.telegram_pausado_chat) : null;
+  if (chatPausado !== null && u.chatId === chatPausado && u.deId === chatPausado) {
+    if (u.tipo === "boton") await responderBoton(u.callbackId, "Jarvis está en pausa");
+    else if (u.privado) {
+      await enviar(u.chatId, "Estoy en pausa por el botón de pánico. Para reactivarme, inicie sesión de nuevo y vaya a Ajustes → Conexiones → Telegram.");
+    }
+    return ok();
   }
 
   // ---------------- Solo el dueño ----------------
@@ -113,6 +126,33 @@ async function atender(req: Request): Promise<Response> {
   if (!u.texto || u.esOtro) {
     await enviar(u.chatId, "Por ahora solo leo mensajes de texto.");
     return ok();
+  }
+  // ---------------- Botón de pánico ----------------
+  if (u.texto.trim().toLowerCase() === "/panico" || u.texto.trim().toLowerCase() === "/pánico") {
+    await db.from("ajustes").update({ panico_pedido: new Date().toISOString() }).eq("user_id", userId);
+    await enviar(u.chatId, `⚠️ ¿Cerrar todo, ${nombre}? Se cierran todas las sesiones de Jarvis (web y celular), se cancelan las confirmaciones pendientes y Telegram queda en pausa. No se borra ningún dato.\n\nPara confirmar, responda ${PALABRA_PANICO} en los próximos ${MINUTOS_PARA_CONFIRMAR} minutos. Cualquier otra respuesta lo cancela.`);
+    return ok();
+  }
+  if (aj?.panico_pedido) {
+    await db.from("ajustes").update({ panico_pedido: null }).eq("user_id", userId);
+    if (pedidoVigente(aj.panico_pedido as string) && esPalabraPanico(u.texto)) {
+      try {
+        await enviar(u.chatId, "🔒 " + textoPanico(await ejecutarPanico(userId, "telegram")));
+      } catch (e) {
+        console.error("pánico:", (e as Error).message);
+        await enviar(u.chatId, "No pude completar el pánico. Use «Cerrar todo» en Ajustes o cambie la contraseña de su correo.");
+      }
+      return ok();
+    }
+    if (esPalabraPanico(u.texto)) {
+      await enviar(u.chatId, `Pasaron más de ${MINUTOS_PARA_CONFIRMAR} minutos. Si quiere cerrar todo, envíe /panico otra vez.`);
+      return ok();
+    }
+    if (pedidoVigente(aj.panico_pedido as string)) {
+      await enviar(u.chatId, "Pánico cancelado. No se hizo nada.");
+      return ok();
+    }
+    // Un pedido viejo sin respuesta: se descarta y el mensaje sigue normal
   }
   if (u.texto === "/start") {
     await enviar(u.chatId, `A su disposición, ${nombre}.`);

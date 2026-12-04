@@ -1,0 +1,77 @@
+// =====================================================================
+// J.A.R.V.I.S. · Pruebas de la web (navegador común)
+// Autor: Maldonado Jorge Matias
+// =====================================================================
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { abrir, conSesion, sesion, enMinutos } = require("./comun.js");
+
+const WA = "https://wa.me/5493515551234?text=Llego%20tarde";
+
+test("inicio de sesión: borra datos viejos, pide código y después la app de autenticación", async () => {
+  const j = await abrir({
+    auth: (ruta, q) => {
+      if (ruta === "/auth/v1/otp") return {};
+      if (ruta === "/auth/v1/verify") { const s = sesion("aal1"); return { ...s, user: { ...s.user, factors: [] } }; }
+      if (ruta === "/auth/v1/user") return { ...sesion().user, factors: [] };
+      if (ruta === "/auth/v1/factors" && q.method() === "POST") {
+        return { id: "f1", type: "totp", friendly_name: "Jarvis", totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>', secret: "SECRETOPRUEBA", uri: "otpauth://x" } };
+      }
+    },
+  });
+  try {
+    await j.pagina.addInitScript(() => { localStorage.setItem("jarvis_key", "AIzaVIEJA"); localStorage.setItem("jarvis_historial", "[1]"); });
+    await j.pagina.goto(j.url);
+    await j.pagina.waitForSelector("#formEmail:not([hidden])");
+    assert.equal(await j.pagina.evaluate(() => localStorage.getItem("jarvis_key")), null, "la clave vieja se borra del navegador");
+    await j.pagina.fill("#loginEmail", "yo@ejemplo.com");
+    await j.pagina.click("#formEmail button");
+    await j.pagina.waitForSelector("#formCodigo:not([hidden])");
+    await j.pagina.fill("#loginCodigo", "123456");
+    await j.pagina.click("#formCodigo button:not([type])");
+    await j.pagina.waitForSelector("#pasoMfaAlta:not([hidden])");
+    await j.pagina.waitForFunction(() => document.querySelector("#mfaSecreto").textContent.includes("SECRETOPRUEBA"));
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
+
+test("chat: la respuesta del modelo se muestra como texto, nunca como HTML", async () => {
+  const j = await abrir({
+    chat: () => [["estado", { texto: "CONSULTANDO" }], ["texto", { t: "Veintiocho grados, " }], ["texto", { t: '<img src=x onerror="window.__xss=1">señor.' }],
+      ["fin", { texto: 'Veintiocho grados, <img src=x onerror="window.__xss=1">señor.', aviso: null, adjuntos: [] }]],
+  });
+  try {
+    await conSesion(j.pagina);
+    await j.pagina.goto(j.url);
+    await j.pagina.waitForSelector("#vistaApp:not([hidden])");
+    await j.pagina.fill("#txt", "¿Cómo está el clima?");
+    await j.pagina.press("#txt", "Enter");
+    await j.pagina.waitForFunction(() => [...document.querySelectorAll("#msgs > div")].some((d) => d.textContent.includes("Veintiocho")));
+    await j.pagina.waitForTimeout(300);
+    assert.equal(await j.pagina.evaluate(() => window.__xss), undefined, "no se ejecuta código del modelo");
+    assert.equal(await j.pagina.locator("#msgs img").count(), 0, "no aparece ninguna etiqueta HTML del modelo");
+    assert.deepEqual(j.registro.chats, ["¿Cómo está el clima?"]);
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
+
+test("confirmar en la web: sin huella, abre wa.me en otra pestaña y no llama a nada nativo", async () => {
+  let confirmados = 0;
+  const j = await abrir({
+    rest: { "/rest/v1/acciones_pendientes": [{ id: "11111111-1111-1111-1111-111111111111", tipo: "enviar_whatsapp", resumen: "Abrir WhatsApp con un mensaje para Carlos Gómez", detalle: ["Mensaje: «Llego tarde»"], vence: enMinutos(60) }] },
+    acciones: (c) => { if (c.accion === "confirmar") { confirmados++; return { estado: "confirmada", resultado: { abrir: WA } }; } },
+  });
+  try {
+    await conSesion(j.pagina);
+    await j.pagina.goto(j.url);
+    await j.pagina.waitForSelector("[data-accion] button");
+    const ventana = j.pagina.waitForEvent("popup");
+    await j.pagina.click('[data-accion] button:has-text("Confirmar")');
+    const pop = await ventana;
+    await pop.waitForLoadState().catch(() => {});
+    assert.equal(confirmados, 1);
+    assert.ok(pop.url().startsWith("https://wa.me/5493515551234"));
+    assert.equal(await j.pagina.evaluate(() => window.__nativo), undefined);
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});

@@ -75,6 +75,18 @@ export async function configurarWebhook(url: string, secreto: string): Promise<v
   });
 }
 
+/** Estado del webhook: el último error que Telegram tuvo al llamarnos (si hubo). */
+export async function estadoWebhook(): Promise<{ url: boolean; ultimoError: string | null; fechaError: Date | null; pendientes: number }> {
+  const r = await llamar("getWebhookInfo", {});
+  const fecha = typeof r.last_error_date === "number" ? new Date(r.last_error_date * 1000) : null;
+  return {
+    url: !!r.url,
+    ultimoError: typeof r.last_error_message === "string" ? r.last_error_message.slice(0, 200) : null,
+    fechaError: fecha,
+    pendientes: Number(r.pending_update_count ?? 0),
+  };
+}
+
 export async function nombreDelBot(): Promise<string> {
   const r = await llamar("getMe", {});
   return String(r.username ?? "");

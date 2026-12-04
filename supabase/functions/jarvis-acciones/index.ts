@@ -13,6 +13,8 @@
 //   conexiones       {}       estado de Google, Telegram y GitHub
 //   telegram_codigo  {}       activa el bot y da un código de vínculo de un solo uso
 //   telegram_desvincular {}
+//   telegram_reactivar {}    vuelve a activar Telegram después del pánico
+//   panico { confirmacion: "CERRAR" }   cierra todo (Fase 4S)
 //   resumen_ahora    {}       genera (y envía) el resumen del día
 //   nombres_listar / nombre_crear / nombre_borrar   nombres protegidos (cifrados)
 //   licencias_cargar   { archivo, filas[] }  cronograma confirmado por el dueño
@@ -53,6 +55,7 @@ import {
 import { configurarWebhook, ErrorTelegram, nombreDelBot, telegramConfigurado } from "../_compartido/telegram.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "../_compartido/tiempo.ts";
 import { motivoProhibido } from "../_compartido/memoria.ts";
+import { ejecutarPanico, esPalabraPanico, PALABRA_PANICO, textoPanico } from "../_compartido/panico.ts";
 import { crearEmbeddings } from "../_compartido/llm/embeddings.ts";
 import { ErrorLLM } from "../_compartido/llm/tipos.ts";
 import { CATEGORIAS, type Categoria, editarMemoria, ErrorMemoria, guardarMemoria, guardarPerfil } from "../_compartido/memoria.ts";
@@ -115,6 +118,12 @@ const ESQUEMAS: Record<string, Esquema> = {
   conexiones: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   telegram_codigo: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   telegram_desvincular: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
+  telegram_reactivar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
+  panico: {
+    type: "object",
+    properties: { accion: { type: "string" }, confirmacion: { type: "string", minLength: 6, maxLength: 6 } },
+    required: ["accion", "confirmacion"],
+  },
   resumen_ahora: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   nombres_listar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   nombre_crear: {
@@ -353,6 +362,8 @@ async function atender(req: Request): Promise<Response> {
           google: aj.google_conectado,
           google_configurado: !!(Deno.env.get("GOOGLE_CLIENT_ID") && Deno.env.get("GOOGLE_CLIENT_SECRET") && Deno.env.get("APP_URL")),
           telegram: !!aj.telegram_chat_id,
+          telegram_pausado: await telegramPausado(userId),
+          ...(await saludGuardada()),
           telegram_configurado: telegramConfigurado(),
           limite_llm_dia: config.limiteLlmDia,
         });
@@ -373,6 +384,19 @@ async function atender(req: Request): Promise<Response> {
         await admin().from("ajustes").update({ telegram_chat_id: null }).eq("user_id", userId);
         await registrarActividad(userId, { tipo: "vinculo", herramienta: "telegram_desvinculado", canal: "web" });
         return respuestaJson(req, 200, { ok: true });
+      }
+      case "telegram_reactivar": {
+        const { data, error } = await admin().rpc("telegram_reactivar", { p_user: userId });
+        if (error) throw new Error(error.message);
+        await registrarActividad(userId, { tipo: "vinculo", herramienta: "telegram_reactivado", canal: "web" });
+        return respuestaJson(req, 200, { ok: !!data });
+      }
+      case "panico": {
+        if (!esPalabraPanico(p.confirmacion as string)) {
+          return respuestaJson(req, 400, { error: "peticion_invalida", mensaje: `Para confirmar hay que escribir ${PALABRA_PANICO}.` });
+        }
+        const r = await ejecutarPanico(userId, "web");
+        return respuestaJson(req, 200, { ...r, mensaje: textoPanico(r) });
       }
       case "nombres_listar": {
         const lista = await cargarSeudonimos(userId);
@@ -471,4 +495,16 @@ async function atender(req: Request): Promise<Response> {
     throw e;
   }
   return respuestaJson(req, 400, { error: "peticion_invalida" });
+}
+
+/** ¿Telegram quedó en pausa por el botón de pánico? */
+async function telegramPausado(userId: string): Promise<boolean> {
+  const { data } = await admin().from("ajustes").select("telegram_pausado_chat").eq("user_id", userId).maybeSingle();
+  return !!data?.telegram_pausado_chat;
+}
+
+/** Resultado de la última vigilancia diaria (lo calcula el reloj a las 08:00). */
+async function saludGuardada(): Promise<Record<string, unknown>> {
+  const { data } = await admin().from("config_privada").select("vigilancia_resultado, vigilancia_hora, copia_ultima").eq("id", 1).maybeSingle();
+  return { salud: data?.vigilancia_resultado ?? null, salud_hora: data?.vigilancia_hora ?? null, copia_ultima: data?.copia_ultima ?? null };
 }
