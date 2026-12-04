@@ -41,3 +41,7 @@ publicidad/cerebro-avances/cuadros/
 publicidad/cerebro-avances/prueba/
 publicidad/cerebro-avances/*.mp4
 publicidad/cerebro-avances/*.wav
+publicidad/promo-redes/cuadros-*/
+publicidad/promo-redes/prueba/
+publicidad/promo-redes/*.mp4
+publicidad/promo-redes/*.wav
