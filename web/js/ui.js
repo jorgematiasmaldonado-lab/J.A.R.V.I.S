@@ -6,6 +6,8 @@
 // muestra con textContent, nunca con innerHTML.
 // =====================================================================
 
+import { ondasActivas } from "./ondas.js";
+
 export const $ = (id) => document.getElementById(id);
 
 const CLASE_REACTOR = "reactor w-48 h-48 lg:w-64 lg:h-64 mt-6 shrink-0 ";
@@ -14,6 +16,7 @@ const CLASE_REACTOR = "reactor w-48 h-48 lg:w-64 lg:h-64 mt-6 shrink-0 ";
 export function setEstado(clase, texto) {
   $("reactor").className = CLASE_REACTOR + clase;
   $("estado").textContent = texto;
+  ondasActivas(clase === "hablando");
 }
 
 const ESTILOS = {

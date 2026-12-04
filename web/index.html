@@ -42,6 +42,8 @@
     <span class="anillo r1"></span><span class="anillo r2"></span><span class="anillo r3"></span><span class="nucleo"></span>
   </div>
   <p class="text-xs tracking-[.4em] text-cyan-500">INICIANDO SISTEMAS</p>
+  <img src="img/jmm.png" alt="JMM Gestiones &amp; Tecnología" class="w-28 opacity-75 mt-6">
+  <p class="text-[10px] tracking-[.15em] text-cyan-700">Desarrollado por Maldonado Jorge Matias</p>
 </section>
 
 <!-- ============================ LOGIN ============================ -->
@@ -109,7 +111,10 @@
       <h1 class="text-xl tracking-[.4em] text-cyan-300">J.A.R.V.I.S.</h1>
       <p id="estado" class="text-xs text-cyan-500 tracking-widest" aria-live="polite">EN LÍNEA</p>
     </div>
-    <button id="btnConfig" class="text-cyan-400 border border-cyan-700 rounded-lg px-3 py-1 text-sm">⚙ Ajustes</button>
+    <div class="flex items-center gap-3 shrink-0">
+      <img src="img/jmm.png" alt="JMM Gestiones &amp; Tecnología" class="h-[26px] opacity-85">
+      <button id="btnConfig" class="text-cyan-400 border border-cyan-700 rounded-lg w-9 h-9 text-lg leading-none" aria-label="Ajustes" title="Ajustes">⚙</button>
+    </div>
   </header>
 
   <!-- Pestañas -->
@@ -133,9 +138,12 @@
       <button id="reactor" class="reactor w-48 h-48 lg:w-64 lg:h-64 mt-6 shrink-0" aria-label="Hablar con Jarvis">
         <span class="anillo r1"></span><span class="anillo r2"></span><span class="anillo r3"></span><span class="nucleo"></span>
       </button>
-      <p id="interim" class="h-6 mt-3 text-sm text-cyan-400 italic text-center"></p>
+      <div class="relative w-full flex justify-center">
+        <p id="interim" class="h-6 mt-3 text-sm text-cyan-400 italic text-center"></p>
+        <canvas id="ondas" class="ondas" aria-hidden="true"></canvas>
+      </div>
       <label class="flex items-center gap-2 mt-1 text-xs text-cyan-500">
-        <input id="chkManos" type="checkbox" class="accent-cyan-400"> Manos libres (decí "Jarvis…")
+        <input id="chkManos" type="checkbox" class="accent-cyan-400"> Manos libres (diga "Jarvis…")
       </label>
     </div>
     <div id="msgs" class="msgs w-full max-w-xl flex-1 min-h-0 lg:h-full overflow-y-auto mt-4 lg:mt-6 space-y-3 pb-4" aria-live="polite"></div>
@@ -466,9 +474,15 @@
       <p id="panicoMsg" class="text-red-300 min-h-4"></p>
     </div>
 
-    <div class="pt-4 flex flex-col items-center gap-1 border-t border-cyan-900">
-      <img src="img/jmm.png" alt="JMM Gestiones &amp; Tecnología" class="w-32 opacity-80 mt-3">
-      <p class="text-[10px] text-cyan-700 text-center">Desarrollado por Maldonado Jorge Matias · versión <span id="version"></span></p>
+    <div class="acerca mt-4 border border-cyan-800 rounded-lg p-4 flex flex-col items-center gap-2 text-center">
+      <p class="text-[11px] tracking-[.3em] text-cyan-400">ACERCA DE J.A.R.V.I.S.</p>
+      <img src="img/jmm.png" alt="JMM Gestiones &amp; Tecnología" class="w-40 my-2">
+      <p class="text-[11px] text-cyan-600">Diseñado y desarrollado por</p>
+      <p class="text-sm text-cyan-100 tracking-wider">Maldonado Jorge Matias</p>
+      <p class="text-xs text-cyan-400">JMM Gestiones &amp; Tecnología</p>
+      <a href="mailto:jorgematiasmaldonado@gmail.com" class="text-xs text-cyan-300 underline decoration-cyan-700 break-all">jorgematiasmaldonado@gmail.com</a>
+      <p class="text-[11px] text-cyan-700 mt-1">Asistente personal · uso exclusivo del dueño</p>
+      <p class="text-[10px] text-cyan-800">Versión <span id="version"></span></p>
     </div>
   </div>
 </div>

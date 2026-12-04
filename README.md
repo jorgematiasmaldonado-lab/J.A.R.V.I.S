@@ -50,6 +50,7 @@ web/                         lo que se publica en GitHub Pages
   js/paneles.js              pantallas Memoria (perfil, recuerdos, nombres) y Actividad
   js/organizacion.js         pantalla Hoy, conexiones (Google, Telegram) y avisos en la app
   js/cerebro.js              pantalla Cerebro: visualización en vivo (canvas, solo lectura)
+  js/ondas.js                onda de voz debajo del reactor mientras Jarvis habla
   js/adjuntos.js             fuentes de noticias y ficha de proyecto debajo de la respuesta
   js/lector-cronograma.js    lee el PDF del cronograma en el navegador (pdf.js)
   js/documentos.js           pantalla DOCS: cronograma (vista previa, versiones) y reglamentos/manuales

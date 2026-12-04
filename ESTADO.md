@@ -13,11 +13,11 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **90 %** · **Fase 4S — Solidez.** El código está listo; falta aprobar los despliegues y configurar la copia de seguridad.
 
 ## Último trabajo hecho
-- Botón de pánico: cierra todas las sesiones al instante, cancela confirmaciones y pausa Telegram. También con /panico.
-- Vigilancia diaria a las ocho: si algo falla, Jarvis avisa por Telegram cómo arreglarlo.
-- Copia de seguridad semanal, cifrada con una llave que solo tiene usted.
-- Pruebas automáticas de la web y la app: si fallan, no se publica nada.
-- El Cerebro tiene rayos de sinapsis entre neuronas, más intensos cuando Jarvis trabaja.
+- Debajo del reactor aparece una onda de voz mientras Jarvis habla.
+- El Cerebro suma rayos rojos, mezclados con los azules y dorados.
+- El logo de JMM está en el encabezado y en la pantalla de carga.
+- En Ajustes hay una tarjeta "Acerca de" con el desarrollador y su email.
+- Jarvis sabe quién lo creó y para qué, sin que el nombre ni el email lleguen a Gemini.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -46,6 +46,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Probar el botón de pánico y después reactivar Telegram.
 - [ ] Leer los contactos del celular en la app, además de los de Google.
 - [ ] Actualizar la ficha técnica con la Fase 4A.
+- [ ] Aprobar los despliegues de los retoques de estética: backend, web y app.
+- [ ] Preguntarle a Jarvis "¿quién te creó?" y ver la onda de voz en el celular.
 
 ## Problemas conocidos
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.

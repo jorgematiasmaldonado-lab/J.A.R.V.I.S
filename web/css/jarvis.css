@@ -77,3 +77,9 @@ body {
 #consolaCerebro { font-family: "JetBrains Mono", ui-monospace, monospace; }
 /* En celulares angostos las pestañas se achican un poco para que entren las seis */
 @media (max-width: 420px) { .pestana { letter-spacing: .08em; padding: .35rem .38rem; font-size: .6rem; } }
+
+/* Onda de voz: encima de la línea del texto interino (no mueve el chat) */
+.ondas { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 220px; height: 36px; opacity: 0; pointer-events: none; }
+
+/* Tarjeta "Acerca de" en Ajustes */
+.acerca { background: linear-gradient(180deg, rgba(8, 47, 73, .45), rgba(2, 6, 23, .6)); box-shadow: 0 0 18px rgba(34, 211, 238, .15) inset; }

@@ -13,6 +13,7 @@ import * as voz from "./voz.js";
 import { cargarActividad, cargarMemoria } from "./paneles.js";
 import { cargarConexiones, cargarHoy, conectarVoz, retornoDeGoogle, revisarAvisos } from "./organizacion.js";
 import * as cerebro from "./cerebro.js";
+import { golpeOnda, iniciarOndas } from "./ondas.js";
 import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
 import { programarAvisos } from "./notificaciones.js";
 import {
@@ -315,7 +316,9 @@ async function procesar(texto) {
 
 // ---------------- Conexión con la voz ----------------
 voz.alBloquear(() => ocupado);
+iniciarOndas($("ondas"));
 voz.conectar({
+  onPalabra: (fuerza) => golpeOnda(fuerza),
   onHablando: () => setEstado("hablando", "RESPONDIENDO"),
   onFinHablar: () => {
     if (!ocupado) setEstado("", ESTADO_REPOSO());

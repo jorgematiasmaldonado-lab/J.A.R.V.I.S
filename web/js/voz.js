@@ -37,7 +37,7 @@ export const prefs = {
 };
 
 // Callbacks que conecta app.js
-const cb = { onHablando: () => {}, onFinHablar: () => {}, onEscuchando: () => {}, onFinEscucha: () => {}, onInterino: () => {}, onOido: () => {}, onError: () => {} };
+const cb = { onPalabra: () => {}, onHablando: () => {}, onFinHablar: () => {}, onEscuchando: () => {}, onFinEscucha: () => {}, onInterino: () => {}, onOido: () => {}, onError: () => {} };
 export function conectar(callbacks) { Object.assign(cb, callbacks); }
 
 // =====================================================================
@@ -83,6 +83,7 @@ function decirNativo(texto) {
   const gen = generacion;
   pendientes++;
   if (!hablando) { hablando = true; cb.onHablando(); }
+  cb.onPalabra(1);
   llamar("hablar", { texto, velocidad: prefs.rate, tono: prefs.pitch, voz: prefs.voz })
     .catch(() => { /* sin voz en el celular */ })
     .finally(() => {
@@ -104,6 +105,7 @@ function decir(frase) {
   const gen = generacion;
   pendientes++;
   u.onstart = () => { if (gen === generacion && !hablando) { hablando = true; cb.onHablando(); } };
+  u.onboundary = (e) => { if (gen === generacion && e.name !== "sentence") cb.onPalabra(.7); };
   u.onend = u.onerror = () => {
     if (gen !== generacion) return; // frase de una respuesta ya cancelada
     pendientes = Math.max(0, pendientes - 1);

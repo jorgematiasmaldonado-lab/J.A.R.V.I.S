@@ -5,6 +5,7 @@
 // Antes de enviar cualquier texto al modelo, se reemplazan los datos
 // que identifican personas por códigos:
 //   [PERSONA_12]  nombres cargados en la tabla `seudonimos` (código estable)
+//   [CREADOR_1]   nombre y email del creador (fijos, ver creador.ts)
 //   [EMAIL_1]     direcciones de email
 //   [CUIL_1]      CUIL / CUIT
 //   [DNI_1]       documentos
@@ -18,9 +19,11 @@
 // automáticamente la lista de personal y los contactos.
 // =====================================================================
 
+import { ENTRADAS_CREADOR } from "./creador.ts";
+
 export interface EntradaSeudonimo {
   id: number;
-  tipo: "PERSONA" | "LUGAR" | "ORG";
+  tipo: "PERSONA" | "LUGAR" | "ORG" | "CREADOR";
   valor: string;
   alias?: string[];
 }
@@ -91,7 +94,8 @@ export class Seudonimizador {
   reemplazos = 0;
 
   constructor(entradas: EntradaSeudonimo[] = []) {
-    this.agregar(entradas);
+    // El nombre y el email del creador siempre van ocultos ([CREADOR_n])
+    this.agregar([...ENTRADAS_CREADOR, ...entradas]);
   }
 
   /**

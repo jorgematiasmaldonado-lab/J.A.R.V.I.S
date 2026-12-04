@@ -96,3 +96,34 @@ test("Cerebro: se abre, dibuja (con rayos de sinapsis) y no da errores", async (
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
+
+test("onda de voz: aparece solo mientras Jarvis habla; Acerca de muestra el logo y el contacto", async () => {
+  const j = await abrir();
+  try {
+    const p = j.pagina;
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    const opacidad = () => p.$eval("#ondas", (c) => Number(getComputedStyle(c).opacity));
+    assert.ok((await opacidad()) < .05, "en reposo la onda no se ve");
+
+    await p.evaluate(async () => (await import("./js/ui.js")).setEstado("hablando", "RESPONDIENDO"));
+    await p.waitForTimeout(700);
+    assert.ok((await opacidad()) > .8, "mientras habla, la onda se ve");
+
+    await p.evaluate(async () => (await import("./js/ui.js")).setEstado("", "EN LÍNEA"));
+    await p.waitForTimeout(1200);
+    assert.ok((await opacidad()) < .05, "al terminar de hablar, la onda se va");
+
+    // Logo en el encabezado y tarjeta "Acerca de" en Ajustes
+    assert.ok(await p.isVisible('header img[alt^="JMM"]'), "logo en el encabezado");
+    await p.click("#btnConfig");
+    const acerca = await p.textContent(".acerca");
+    assert.match(acerca, /Maldonado Jorge Matias/);
+    assert.match(acerca, /JMM Gestiones & Tecnología/);
+    assert.equal(await p.getAttribute('.acerca a', "href"), "mailto:jorgematiasmaldonado@gmail.com");
+    assert.deepEqual(j.errores, []);
+  } finally {
+    await j.cerrar();
+  }
+});

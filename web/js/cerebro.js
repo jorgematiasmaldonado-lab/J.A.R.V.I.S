@@ -10,8 +10,9 @@
 //   - Tablero: cantidades reales (recuerdos, nombres protegidos…).
 //   - Mapa de memoria: los vectores reales de los recuerdos proyectados
 //     en 2D (análisis de componentes principales, en el navegador).
-//   - Sinapsis: rayos entre neuronas vecinas; más seguidos cuanto más
-//     trabaja Jarvis, y en ráfaga cuando un dato llega al núcleo.
+//   - Sinapsis: rayos entre neuronas vecinas (azules, dorados y rojos);
+//     más seguidos cuanto más trabaja Jarvis, y en ráfaga cuando un dato
+//     llega al núcleo.
 // No escribe nada en la base: solo consultas de lectura.
 // =====================================================================
 
@@ -22,6 +23,7 @@ import { $, el } from "./ui.js";
 const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", AMBAR = "252,211,77", VIOLETA = "167,139,250";
 const ROJO = "248,113,113", ROJO2 = "254,202,202", ORO = "251,191,36", ORO2 = "253,230,138";
 const ELECTRICO = "165,180,252"; // azul eléctrico de los rayos (contrasta con el cian de la red)
+const ROJO_RAYO = "255,77,94";   // rojo eléctrico: uno de cada cuatro rayos, aprox.
 const COLOR_CATEGORIA = { persona: VIOLETA, proyecto: CIAN2, preferencia: ORO2, dato: BLANCO };
 const rgba = (c, a) => `rgba(${c},${a})`;
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -598,7 +600,8 @@ function sinapsis(P, t, act, rojoK) {
   const porSegundo = (reducido ? .5 : 4) + (reducido ? 1.2 : 9) * cl((act - .35) / .65) + (reducido ? .8 : 6) * rojoK;
   const colorBase = mezcla(ELECTRICO, ROJO2, rojoK);
   if (t >= proximoRayo) {
-    nuevoRayo(P, t, Math.random() < .18 ? ORO2 : colorBase);
+    const r = Math.random();
+    nuevoRayo(P, t, r < .14 ? ORO2 : r < .38 ? ROJO_RAYO : colorBase);
     proximoRayo = t + (-Math.log(1 - Math.random()) / porSegundo);
   }
   rafagas = rafagas.filter((b) => {

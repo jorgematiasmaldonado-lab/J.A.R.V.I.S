@@ -91,6 +91,7 @@
 | **PDF malicioso** | pdf.js 6.5.438 (posterior a la corrección del CVE-2024-4367) con `isEvalSupported: false`, sin XFA ni fuentes incrustadas. Máximo 15 MB y 40 páginas. | Código de `lector-cronograma.js` |
 | **Librería alterada** | pdf.js alojado y comparado **byte por byte** con el paquete oficial en cada publicación. CSP sin `unsafe-eval`; el *worker* es del mismo origen. | `scripts/verificar-librerias.sh` en el workflow de Pages |
 | **Nombres hacia Gemini** | Los nombres del cronograma pasan a *Nombres protegidos* con apodos (apellido solo si no se repite, y orden inverso). Gemini ve `[PERSONA_n]`. | Prueba Deno: "Gómez" y "Juan Carlos Gómez" se ocultan |
+| **Nombre y email del creador hacia Gemini** | El prompt dice "quién lo creó" con códigos `[CREADOR_1]` y `[CREADOR_2]`; el servidor los cambia por los datos reales al responder. Si el usuario los escribe, también se ocultan. | Prueba Deno `creador.test.ts`: el prompt no contiene el nombre ni el email |
 | **Escrituras desde la app** | La app ya no puede escribir `seudonimos` ni las tablas de licencias: todo pasa por `jarvis-acciones`, con validación de fechas, guardias y datos prohibidos. | Base local: `permission denied`; E2E: cero escrituras directas |
 | **Auditoría con datos personales** | `actividad` registra solo cantidades (versión, personas, franjas). | Prueba de integración |
 | **Respuestas inventadas** | Las fechas salen de consultas exactas (`consultar_licencias`). El prompt prohíbe calcularlas de memoria. | Integración: la herramienta contra la base real |

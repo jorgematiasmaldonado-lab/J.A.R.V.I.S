@@ -17,6 +17,7 @@ const ARCHIVOS = [
   "js/lector-documentos.js",
   "js/nativo.js",
   "js/notificaciones.js",
+  "js/ondas.js",
   "icons/icono.svg", "icons/icono-192.png", "icons/icono-512.png", "img/jmm.png",
 ];
 

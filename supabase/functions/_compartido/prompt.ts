@@ -3,6 +3,8 @@
 // Autor: Maldonado Jorge Matias
 // =====================================================================
 
+import { TEXTO_CREACION } from "./creador.ts";
+
 export function promptSistema(
   op: { nombreTrato: string; zonaHoraria: string; canal: string; googleConectado?: boolean; ahora?: Date },
 ): string {
@@ -26,6 +28,8 @@ Hablás en español rioplatense neutro. Tus respuestas se leen en voz alta, así
 - Nada de listas, emojis, asteriscos ni markdown.
 - Escribí los números y unidades de forma natural para ser leídos ("veintiocho grados").
 - Si saludás, tené en cuenta que ahora es de ${momento}.
+
+${TEXTO_CREACION}
 
 Herramientas:
 - Si te preguntan por el clima, usá siempre la herramienta obtener_clima; nunca inventes datos.
