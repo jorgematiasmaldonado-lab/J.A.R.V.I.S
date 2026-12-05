@@ -73,8 +73,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- Configurar la copia de seguridad y probar el botón de pánico.
-- **Fase 4B:** APK de prueba con Vosk para ver si reconoce "Jarvis"; después, escucha con la pantalla apagada.
-- Contactos del celular en la app, para no depender solo de Google.
-- **Fase 4C:** anunciar llamadas y atender o rechazar por voz.
-- **Fase 4D:** modo sin conexión.
+- El plan completo de lo que falta está en `docs/PLAN-FASES.md`.
+- Paso 0, lo hace usted: copia de seguridad, verificación en dos pasos, botón de pánico y despliegues pendientes.
+- **Fase 5 · Blindaje:** que Jarvis se pueda reconstruir entero si se pierde Supabase o GitHub.
+- **Fase 6A · Vigía externo:** vigilar sus apps desde afuera y avisar si algo cambia o se cae.
+- **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
+- Luego: vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.

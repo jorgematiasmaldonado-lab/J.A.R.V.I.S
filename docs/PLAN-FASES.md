@@ -1,0 +1,209 @@
+# Plan de las fases que faltan · J.A.R.V.I.S.
+
+**Autor:** Maldonado Jorge Matias
+**Armado:** 05/12/2026
+
+> Hoja de ruta desde el 90 % hasta Jarvis completo. Cada fase se programa **una por vez**:
+> al empezarla, Claude Code repasa este plan, presenta las decisiones con costo y **espera su confirmación**.
+> Nada de lo que está acá cuesta dinero salvo que se indique; si algo lo requiere, se avisa antes.
+
+## Orden recomendado
+
+| # | Fase | Para qué | Tamaño |
+|---|---|---|---|
+| 0 | Tareas suyas (sin programar) | Que hoy no se pueda perder nada | 1 tarde |
+| 1 | **Fase 5 · Blindaje** | Que Jarvis no se pierda ni se lo roben | 1 sesión |
+| 2 | **Fase 6A · Vigía externo** | Vigilar sus apps desde afuera | 1 sesión |
+| 3 | **Fase 4B · Palabra "Jarvis"** | Manos libres de verdad en el celular | 2 sesiones |
+| 4 | **Fase 4E · Contactos del celular** | Ver los contactos del teléfono y la SIM | 1 sesión |
+| 5 | **Fase 6B · Vigía del código** | Fallas y claves filtradas en sus 16 repositorios | 1 sesión |
+| 6 | **Fase 4C · Llamadas** | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
+| 7 | **Fase 6C · Vigía de las bases** | Intrusiones en Supabase y Firebase de sus apps | 2 sesiones |
+| 8 | **Fase 4D · Sin conexión** | Que Jarvis siga útil sin internet | 1 sesión |
+| 9 | **Fase 7 · Agentes** (visión) | Analista y Respuesta, coordinados por Jarvis | a definir |
+
+El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo demás.
+
+---
+
+## Paso 0 · Tareas suyas (antes de programar nada)
+
+1. **Copia de seguridad:** crear las llaves en la PC, guardar la llave privada y su frase en un pendrive y en el gestor de contraseñas, crear el entorno `copias` en GitHub y hacer la primera copia. Instrucciones en el README, "Configurar la copia".
+2. **Verificación en dos pasos** en Gmail, GitHub y Supabase, con app autenticadora o llave de acceso (no por SMS). Guardar los códigos de recuperación impresos o en el pendrive.
+3. **Telegram:** confirmar que la verificación en dos pasos esté activa.
+4. **Botón de pánico:** probarlo una vez y después reactivar Telegram.
+5. **Despliegues pendientes:** aprobar backend, web y app de la estética, e instalar la nueva APK.
+
+**Listo cuando:** Ajustes muestra la fecha de la primera copia y las tres cuentas piden el segundo paso.
+
+---
+
+## Fase 5 · Blindaje
+
+**Objetivo:** que, si se pierde Supabase o GitHub, Jarvis se pueda reconstruir completo; y cerrar los riesgos chicos que quedaron anotados en `SEGURIDAD.md`.
+
+**Qué se hace:**
+1. **Clave de datos dentro de la copia.** La clave que cifra los nombres y los documentos viaja dentro de la copia cifrada, que solo se abre con su llave privada. Así una restauración recupera todo.
+2. **Simulacro de restauración.** Un proyecto de Supabase de prueba, gratuito, donde se restaura la última copia y se verifica que todo se lee. Se borra al terminar.
+3. **Instructivo de desastre:** `docs/RECUPERACION.md`, paso a paso para "se perdió Supabase" y "se perdió GitHub", con la lista de secretos a regenerar. Solo los nombres, nunca los valores.
+4. **Acciones de GitHub fijadas por versión exacta**, para que nadie pueda cambiar lo que usan los despliegues.
+5. **Sesiones con vencimiento:** la sesión vence sola después de un tiempo y pide de nuevo el doble factor.
+6. **Límite por remitente en Telegram**, para que un desconocido no llene la auditoría.
+7. **Pausa de Supabase gratuito:** confirmar si el reloj alcanza para que el proyecto no se pause; si no, sumar un aviso.
+
+**Decisiones que va a tener que tomar:**
+- Cada cuánto vence la sesión. Propuesta: 7 días en el celular y 12 horas en la compu.
+- Si quiere un espejo automático del código fuera de GitHub, por ejemplo GitLab, gratis. Es un servicio más; por defecto, no.
+
+**Lo que hace usted:** crear el proyecto de prueba en Supabase y correr la restauración con su llave privada. Claude Code nunca la ve.
+
+**Listo cuando:** el simulacro restaura todo y los nombres cifrados se leen bien.
+
+---
+
+## Fase 6A · Vigía externo
+
+**Objetivo:** que Jarvis mire sus apps desde afuera, como cualquier visitante, y le avise si algo anda mal. No necesita ninguna clave de las apps.
+
+**Qué vigila, en cada app publicada:**
+- Si está en línea o caída, y cuánto tarda en responder.
+- Si la página cambió sin que usted publicara nada: un script extraño o un cambio visible. Se compara con una "huella" de la versión buena.
+- Cuántos días faltan para que venza el certificado de seguridad.
+- Si tiene las protecciones básicas del navegador: cabeceras de seguridad y HTTPS obligatorio.
+
+**Cómo funciona:**
+- Una tabla nueva `vigia_sitios` con la lista de apps: nombre, categoría y dirección, sin datos de clientes. Con protección y verificada como el resto.
+- El reloj de Jarvis las revisa cada 15 minutos. Si algo falla dos veces seguidas, avisa por Telegram con **qué pasa y qué hacer**.
+- Pantalla nueva **"Guardián"** en el Cerebro: los sistemas como nodos, en verde, amarillo o rojo, igual que en el video.
+- Herramienta nueva de lectura, `estado_guardian`: "Jarvis, ¿cómo están mis apps?".
+- Sin Gemini: la detección es con reglas fijas, así que no gasta cupo.
+
+**Decisiones que va a tener que tomar:**
+- Qué apps entran y con qué dirección. Las carga usted en Ajustes, no se suben al repositorio.
+- Cada cuánto revisar. Propuesta: 15 minutos.
+- Cuándo aprobar un cambio de la página como "nueva versión buena": un botón en Guardián.
+
+**Listo cuando:** apagar a propósito una app de prueba genera el aviso en Telegram y el nodo se pone rojo.
+
+---
+
+## Fase 4B · Palabra "Jarvis" (Vosk)
+
+**Objetivo:** que el celular escuche "Jarvis" sin cortarse, también con la pantalla apagada, sin mandar audio a internet.
+
+**Qué se hace:**
+1. **APK de prueba** con Vosk, reconocimiento de voz que funciona dentro del celular, y su modelo chico en español. Solo para medir si reconoce bien "Jarvis" con su voz y con ruido.
+2. Si la prueba anda: **servicio de escucha** de Android con aviso fijo en la barra, que funciona con la pantalla apagada.
+3. Al oír "Jarvis", se abre la app y empieza a escuchar la pregunta con el reconocimiento de siempre.
+
+**Decisiones que va a tener que tomar:**
+- **Sumar la librería Vosk:** es oficial, de código abierto y gratuita, pero es nueva, así que se le pide permiso con la versión exacta.
+- La APK crece unos 50 MB por el modelo de voz.
+- Consumo de batería: se mide en la prueba, antes de decidir si queda siempre encendida o solo en horarios.
+
+**Lo que hace usted:** instalar la APK de prueba y decir "Jarvis" en distintas situaciones: casa, auto, con la tele prendida.
+
+**Listo cuando:** reconoce 9 de cada 10 veces y no se activa sola más de una vez por día.
+
+---
+
+## Fase 4E · Contactos del celular
+
+**Objetivo:** que Jarvis vea también los contactos guardados en el teléfono y en la SIM, no solo los de Google.
+
+**Qué se hace:**
+- Permiso de contactos en la app. Se pide una sola vez y se puede quitar.
+- Los contactos **no se suben** a Supabase: se buscan dentro del celular cuando hace falta.
+- A Gemini llega solo el código, por ejemplo `[PERSONA_4]`, nunca el nombre ni el número.
+- Se integra con WhatsApp: "mandale a Juan que llego tarde" sigue pasando por *Confirmar*.
+
+**Decisiones que va a tener que tomar:** si los contactos del celular se mezclan con los de Google o se muestran aparte.
+
+**Listo cuando:** Jarvis encuentra un contacto que solo está en la SIM.
+
+---
+
+## Fase 6B · Vigía del código
+
+**Objetivo:** enterarse si alguno de sus 16 repositorios tiene una librería con falla conocida, una clave subida por error o código riesgoso.
+
+**Qué se hace:**
+- Activar en cada repositorio las herramientas gratuitas de GitHub: avisos de librerías, búsqueda de secretos y análisis de código. Ya funcionan en Jarvis.
+- Jarvis lee esos avisos una vez por día y los resume: "Dos apps tienen librerías para actualizar; ninguna clave expuesta".
+- Los avisos graves llegan por Telegram en el momento.
+- Se suman a la pantalla Guardián.
+
+**Decisiones que va a tener que tomar:**
+- Ampliar el token de lectura de GitHub que ya usa Jarvis para que alcance a todos los repositorios, solo con permisos de lectura de avisos de seguridad.
+- Repositorios privados: el análisis de código gratuito de GitHub está pensado para repositorios públicos. Se revisa uno por uno qué se puede activar sin costo, y no se activa nada pago sin avisarle.
+
+**Listo cuando:** una clave de prueba subida a propósito a un repositorio de prueba genera el aviso.
+
+---
+
+## Fase 4C · Llamadas
+
+**Objetivo:** que Jarvis anuncie quién llama y que usted pueda atender o rechazar con la voz.
+
+**Qué se hace:**
+- Permisos de Android para ver llamadas entrantes y atender o cortar.
+- Anuncio por voz: "Señor, lo llama [nombre]", buscado en sus contactos dentro del celular.
+- "Atender" o "rechazar" por voz, con la palabra "Jarvis" de la Fase 4B.
+- Nada de esto pasa por Gemini: se resuelve en el celular.
+
+**Decisiones que va a tener que tomar:**
+- Si se anuncia siempre o solo con auriculares o en el auto.
+- Android pide permisos delicados para esto; Google Play los restringe, pero como la APK se instala por fuera de la tienda no hay problema.
+
+**Listo cuando:** una llamada de prueba se anuncia y se atiende diciendo "atender".
+
+---
+
+## Fase 6C · Vigía de las bases
+
+**Objetivo:** detectar intentos de intrusión dentro de las apps que usan Supabase (9) y Firebase (1).
+
+**Qué vigila:**
+- Tablas que quedaron **sin protección**, es decir, legibles para cualquiera.
+- Muchos intentos fallidos de entrar en poco tiempo.
+- Usuarios nuevos que no deberían existir, en apps donde nadie se registra solo.
+- Picos raros de lecturas o de errores.
+
+**Cómo se conecta. Es la decisión más importante del plan:**
+- **Opción A, recomendada:** un pequeño **sensor** dentro de cada app, una función que calcula solo cantidades (intentos fallidos, usuarios nuevos, tablas sin protección) y se las pasa a Jarvis firmadas. Jarvis nunca tiene acceso a los datos de la app.
+- **Opción B:** una llave de administración de Supabase. Es más rápida de armar, pero esa llave permite hacer de todo en todos los proyectos. No se recomienda.
+
+**Reglas:**
+- A Jarvis y a Gemini solo llegan cantidades y nombres de sistemas. Nunca correos, IPs ni datos de clientes.
+- Las medidas, como cerrar registros o cambiar una clave, se le **proponen** con *Confirmar*. Jarvis nunca las ejecuta solo.
+
+**Antes de empezar:** confirmar que sus acuerdos con cada cliente permiten monitorear el sistema. En general, el soporte lo cubre.
+
+**Listo cuando:** diez intentos fallidos a propósito en una app de prueba generan el aviso.
+
+---
+
+## Fase 4D · Sin conexión
+
+**Objetivo:** que Jarvis no quede mudo sin internet.
+
+**Qué se hace:**
+- La app abre y muestra la última pantalla Hoy guardada.
+- Los mensajes que escriba sin señal quedan en cola y se envían solos al volver la conexión.
+- Respuestas locales simples: hora, fecha, próximos recordatorios ya descargados.
+- Aviso claro de "sin conexión" en el reactor.
+
+**Límite honesto:** sin internet no hay Gemini, así que no hay conversación libre.
+
+**Listo cuando:** en modo avión la app abre, responde la hora y envía la cola al volver.
+
+---
+
+## Fase 7 · Agentes de ciberseguridad (visión)
+
+Cuando las Fases 6A, 6B y 6C estén andando, el Vigía se convierte en el primero de un equipo:
+- **VIGÍA:** detecta. Es lo que arman las Fases 6.
+- **ANALISTA:** junta las señales y le explica la amenaza en palabras simples, con datos seudonimizados.
+- **RESPUESTA:** le propone medidas concretas, siempre con *Confirmar*.
+
+Se planifica en detalle al llegar, porque depende de cómo funcionen las Fases 6 en la práctica.
