@@ -52,8 +52,17 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Aprobar los despliegues de los retoques de estética: backend, web y app.
 - [ ] Preguntarle a Jarvis "¿quién te creó?" y ver la onda de voz en el celular.
 - [ ] Publicar el video promocional en Instagram, WhatsApp y Facebook.
+- [ ] Activar la verificación en dos pasos en Gmail, GitHub y Supabase, con app autenticadora, y guardar los códigos de recuperación fuera del celular.
+- [ ] Una vez por mes: bajar la última copia cifrada y el ZIP del repositorio a un pendrive y a un segundo lugar.
+- [ ] Fase 5 · Blindaje: meter la clave de cifrado de nombres dentro de la copia cifrada.
+- [ ] Fase 5 · Blindaje: simulacro de restauración en un proyecto de prueba.
+- [ ] Fase 5 · Blindaje: instructivo de qué hacer si se pierde Supabase o GitHub.
+- [ ] Fase 5 · Blindaje: fijar las acciones de GitHub por versión exacta y hacer que las sesiones venzan solas.
+- [ ] Fase 6 · Guardián: plan para que Jarvis vigile las demás apps de JMM y avise ante amenazas.
 
 ## Problemas conocidos
+- La copia semanal no incluye la clave que cifra los nombres: si se perdiera Supabase entero, esos datos no se podrían leer. Se resuelve en la Fase 5.
+- Las copias solo quedan guardadas en GitHub, por 91 días: hay que bajarlas una vez por mes.
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
 - Jarvis solo ve los contactos guardados en Google: los guardados en el teléfono o la SIM no aparecen.
 - A veces Gemini gratuito responde error 503 por saturación: se resuelve reintentando en un minuto.
