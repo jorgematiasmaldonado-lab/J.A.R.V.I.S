@@ -67,7 +67,13 @@ jobs:
               select coalesce(a.telegram_chat_id, a.telegram_pausado_chat)::text,
                      coalesce(((now() at time zone a.zona_horaria)::date - c.vigilancia_fecha)::text, 'nunca')
                 from public.dueno d join public.ajustes a on a.user_id = d.user_id, public.config_privada c limit 1" 2>&1); then
-            echo "::error::La base de Supabase no responde. Revise supabase.com/dashboard (¿proyecto pausado?)."
+            # Motivo real (psql nunca incluye la contraseña en el error)
+            motivo=$(printf '%s' "$fila" | grep -m1 -E 'FATAL|ERROR|error|timeout|could not' | cut -c1-200)
+            if printf '%s' "$fila" | grep -qi 'password authentication failed'; then
+              echo "::error::La contraseña de la base no es correcta. Revise el secreto SUPABASE_DB_PASSWORD del entorno 'copias': debe ser igual al de 'produccion'."
+            else
+              echo "::error::La base de Supabase no responde. Revise supabase.com/dashboard (¿proyecto pausado?). Detalle: ${motivo:-sin detalle}"
+            fi
             exit 1
           fi
           chat="${fila%%|*}"; dias="${fila##*|}"
