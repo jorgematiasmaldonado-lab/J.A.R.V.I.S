@@ -1,0 +1,343 @@
+// =====================================================================
+// J.A.R.V.I.S. · Pantalla Guardián (Fase 6A)
+// Autor: Maldonado Jorge Matias
+//
+// Jarvis en el centro y las apps del dueño girando en órbitas, con un
+// barrido de radar. Canvas sin librerías, mismo estilo que el Cerebro.
+//   6A-1: carga y muestra las apps (en gris: "esperando primer barrido").
+//   6A-2: el estado real (en línea / lento / alerta) lo llena el servidor.
+// Los nombres y direcciones solo se leen de la base del dueño (RLS) y se
+// muestran con textContent o en el canvas: nunca como HTML.
+// =====================================================================
+
+import * as api from "./api.js";
+import { $, el } from "./ui.js";
+
+// ---------------- Colores y utilidades ----------------
+const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", ROJO = "248,113,113", ORO = "251,191,36";
+const VERDE = "134,239,172", AMBAR = "252,211,77", GRIS = "148,163,184";
+const rgba = (c, a) => `rgba(${c},${a})`;
+const MONO = '"JetBrains Mono", ui-monospace, monospace';
+const ORBITAS = [.50, .73, .95];      // radios (proporción de R)
+const VELOCIDAD = [.10, -.065, .045]; // giro de cada órbita
+const CATEGORIA = {
+  gestion: "GESTIÓN", ventas: "VENTAS", stock: "STOCK", tesoreria: "TESORERÍA", flota: "FLOTA",
+  personal: "PERSONAL", app: "APP", web: "WEB", otra: "OTRA",
+};
+const colorDe = (s) => !s.activo ? GRIS : s.estado === "alerta" ? ROJO : s.estado === "aviso" ? AMBAR : s.estado === "ok" ? VERDE : GRIS;
+
+const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
+let corriendo = false, rafId = 0, temporizador = 0;
+let sitios = [];
+const reloj = () => performance.now() / 1000;
+
+// ---------------- Datos ----------------
+async function cargar() {
+  try {
+    sitios = await api.listarSitiosVigilados();
+  } catch (e) {
+    consola([["r", `✗ ${e.message}`]]);
+    return;
+  }
+  tablero();
+  lista();
+}
+
+/** Ubica cada app en una órbita, repartidas para que no se encimen. */
+function ubicar() {
+  const porOrbita = [[], [], []];
+  sitios.forEach((s, i) => porOrbita[i % 3].push(s));
+  porOrbita.forEach((grupo, o) =>
+    grupo.forEach((s, k) => { s._o = o; s._a = ((k + o / 3) / grupo.length) * Math.PI * 2 - Math.PI / 2; })
+  );
+}
+
+function tablero() {
+  ubicar();
+  const activos = sitios.filter((s) => s.activo);
+  const n = (f) => activos.filter(f).length;
+  const chip = (texto, valor, clase = "") => {
+    const c = el("span", "chip " + clase, texto + " ");
+    c.append(el("b", "", String(valor)));
+    return c;
+  };
+  const chips = [chip("SISTEMAS", activos.length), chip("EN LÍNEA", n((s) => s.estado === "ok"), "verde")];
+  const avisos = n((s) => s.estado === "aviso"), alertas = n((s) => s.estado === "alerta");
+  if (avisos) chips.push(chip("AVISOS", avisos, "ambar"));
+  if (alertas) chips.push(chip("ALERTAS", alertas, "rojo"));
+  $("gdChips").replaceChildren(...chips);
+
+  const lineas = [];
+  if (!sitios.length) {
+    lineas.push(["", "> guardián en línea · todavía no hay apps cargadas"]);
+    lineas.push(["a", "> toque «＋ APPS» para sumar la primera"]);
+  } else {
+    lineas.push(["", `> guardián en línea · ${activos.length} ${activos.length === 1 ? "sistema" : "sistemas"} bajo vigilancia`]);
+    const esperando = n((s) => !s.estado);
+    if (esperando) lineas.push(["a", `△ ${esperando} esperando el primer barrido (se activa en la próxima etapa)`]);
+    for (const s of activos.filter((x) => x.estado === "alerta" || x.estado === "aviso").slice(0, 3)) {
+      lineas.push([s.estado === "alerta" ? "r" : "a", `${s.estado === "alerta" ? "⚠" : "△"} ${s.nombre}: ${s.detalle ?? "revisar"}`]);
+    }
+    if (activos.length && !esperando && !alertas && !avisos) lineas.push(["v", "✓ todos en línea · sin cambios inesperados"]);
+  }
+  consola(lineas);
+}
+
+function consola(lineas) {
+  $("consolaGuardian").replaceChildren(...lineas.map(([clase, texto]) => el("div", clase, texto)));
+}
+
+// ---------------- Dibujo ----------------
+function brillo(x, y, r, c, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+function arco(r, a0, a1, c, a, ancho) {
+  g.strokeStyle = rgba(c, a); g.lineWidth = ancho; g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
+}
+
+/** Grilla hexagonal del fondo: se dibuja una vez por tamaño. */
+function crearFondo(dpr) {
+  fondo = document.createElement("canvas");
+  fondo.width = canvas.width; fondo.height = canvas.height;
+  const f = fondo.getContext("2d");
+  f.scale(dpr, dpr);
+  const s = 26, h = s * Math.sqrt(3);
+  f.strokeStyle = rgba(CIAN, .05); f.lineWidth = 1;
+  for (let y = -h; y < H + h; y += h) {
+    for (let x = -s * 3, i = 0; x < W + s * 3; x += s * 1.5, i++) {
+      const yy = y + (i % 2 ? h / 2 : 0);
+      f.beginPath();
+      for (let k = 0; k < 6; k++) { const an = Math.PI / 3 * k; f.lineTo(x + s * .55 * Math.cos(an), yy + s * .55 * Math.sin(an)); }
+      f.closePath(); f.stroke();
+    }
+  }
+}
+
+function dibujar() {
+  const t = reducido ? 0 : reloj();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  if (fondo) g.drawImage(fondo, 0, 0);
+  const dpr = canvas.width / W;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Órbitas con marcas
+  ORBITAS.forEach((o, i) => {
+    const r = R * o;
+    g.setLineDash(i === 1 ? [2, 6] : []); arco(r, 0, 7, CIAN, .16, 1); g.setLineDash([]);
+    for (let k = 0; k < 72; k++) {
+      const an = k / 72 * Math.PI * 2 + t * VELOCIDAD[i] * .5, l = k % 6 ? 3 : 7;
+      g.strokeStyle = rgba(CIAN, k % 6 ? .12 : .3); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r); g.lineTo(cx + Math.cos(an) * (r + l), cy + Math.sin(an) * (r + l)); g.stroke();
+    }
+  });
+
+  // Barrido de radar
+  const barrido = (t * .9) % (Math.PI * 2);
+  if (!reducido) {
+    for (let k = 0; k < 40; k++) {
+      const a0 = barrido - k * .02;
+      g.strokeStyle = rgba(CIAN, .22 * (1 - k / 40)); g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a0) * R * 1.02, cy + Math.sin(a0) * R * 1.02); g.stroke();
+    }
+    g.strokeStyle = rgba(CIAN2, .85); g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(barrido) * R * 1.02, cy + Math.sin(barrido) * R * 1.02); g.stroke();
+  }
+
+  // Posición de cada app
+  const pos = sitios.map((s) => {
+    const an = s._a + t * VELOCIDAD[s._o], r = R * ORBITAS[s._o];
+    return { s, an, x: cx + Math.cos(an) * r, y: cy + Math.sin(an) * r, c: colorDe(s) };
+  });
+
+  // Haces de escaneo del núcleo a cada app
+  pos.forEach((p, i) => {
+    const calma = !p.s.estado || p.s.estado === "ok" || !p.s.activo;
+    g.strokeStyle = rgba(p.c, calma ? .16 : .55); g.lineWidth = calma ? 1 : 1.6; g.setLineDash(calma ? [3, 7] : []);
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(p.x, p.y); g.stroke(); g.setLineDash([]);
+    if (p.s.activo && !reducido) {
+      const f = (t * .55 + i * .17) % 1;
+      brillo(cx + (p.x - cx) * f, cy + (p.y - cy) * f, calma ? 5 : 8, p.c, .9);
+    }
+  });
+
+  // Núcleo J.A.R.V.I.S.
+  const alerta = sitios.some((s) => s.activo && s.estado === "alerta");
+  const enEspera = sitios.length > 0 && sitios.every((s) => !s.estado);
+  brillo(cx, cy, R * .42, alerta ? ROJO : CIAN, .22);
+  arco(R * .30, t * .7, t * .7 + 4.4, CIAN2, .75, 2.2);
+  arco(R * .26, -t * 1.1, -t * 1.1 + 2.2, ORO, .6, 1.6);
+  arco(R * .26, -t * 1.1 + 3.2, -t * 1.1 + 4.6, CIAN2, .5, 1.6);
+  arco(R * .34, -t * .3, -t * .3 + 1.2, ROJO, alerta ? .8 : .35, 1);
+  for (let k = 0; k < 6; k++) {
+    const an = k / 6 * Math.PI * 2 + t * .4;
+    g.fillStyle = rgba(CIAN2, .55); g.beginPath(); g.arc(cx + Math.cos(an) * R * .38, cy + Math.sin(an) * R * .38, 1.8, 0, 7); g.fill();
+  }
+  brillo(cx, cy, R * .17, BLANCO, .55);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = rgba(BLANCO, .95); g.font = `600 ${Math.max(11, Math.round(R * .07))}px ${MONO}`;
+  g.fillText("J.A.R.V.I.S.", cx, cy - R * .01);
+  g.fillStyle = rgba(alerta ? ROJO : CIAN2, .9); g.font = `${Math.max(9, Math.round(R * .045))}px ${MONO}`;
+  g.fillText(alerta ? "MODO DEFENSA" : !sitios.length ? "SIN SISTEMAS" : enEspera ? "EN ESPERA" : "VIGILANDO", cx, cy + R * .09);
+
+  // Nodos de las apps
+  pos.forEach((p) => {
+    const d = Math.abs(((p.an - barrido) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+    const ping = reducido || !p.s.activo ? 0 : Math.max(0, 1 - Math.abs(Math.PI - d) / .35); // destello al pasar el radar
+    if (p.s.activo && p.s.estado === "alerta" && !reducido) {
+      const pul = (t * 1.4) % 1;
+      g.strokeStyle = rgba(ROJO, .8 * (1 - pul)); g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 14 + pul * 34, 0, 7); g.stroke();
+    }
+    brillo(p.x, p.y, 30, p.c, .14 + ping * .35);
+    g.beginPath();
+    for (let i = 0; i < 6; i++) { const an = Math.PI / 3 * i + Math.PI / 6; g.lineTo(p.x + 13 * Math.cos(an), p.y + 13 * Math.sin(an)); }
+    g.closePath(); g.fillStyle = "rgba(2,6,23,.88)"; g.fill();
+    g.strokeStyle = rgba(p.c, p.s.activo ? .95 : .5); g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = rgba(p.c, p.s.activo ? 1 : .5); g.beginPath(); g.arc(p.x, p.y, 3.6, 0, 7); g.fill();
+
+    const arriba = p.y < cy, ly = p.y + (arriba ? -24 : 26);
+    const nombre = p.s.nombre.toUpperCase();
+    g.font = `600 10.5px ${MONO}`; g.fillStyle = rgba(p.s.estado && p.s.estado !== "ok" ? p.c : BLANCO, p.s.activo ? .95 : .55);
+    g.fillText(nombre.length > 16 ? nombre.slice(0, 15) + "…" : nombre, p.x, ly);
+    const sub = !p.s.activo ? "EN PAUSA"
+      : p.s.estado === "alerta" ? "⚠ ALERTA"
+      : p.s.estado === "aviso" ? `LENTO · ${p.s.ms ?? "?"} ms`
+      : p.s.estado === "ok" ? `EN LÍNEA · ${p.s.ms ?? "?"} ms`
+      : "ESPERANDO BARRIDO";
+    g.font = `9px ${MONO}`; g.fillStyle = rgba(p.s.estado && p.s.estado !== "ok" ? p.c : p.s.estado === "ok" ? CIAN2 : GRIS, .85);
+    g.fillText(sub, p.x, ly + (arriba ? -12 : 12));
+  });
+}
+
+function bucle() {
+  if (!corriendo) return;
+  if (!document.hidden) dibujar();
+  // Con movimiento reducido: una imagen fija que se refresca de vez en cuando
+  rafId = reducido ? setTimeout(() => requestAnimationFrame(bucle), 1000) : requestAnimationFrame(bucle);
+}
+
+function ajustarTamano() {
+  const caja = canvas.parentElement.getBoundingClientRect();
+  W = Math.max(1, caja.width); H = Math.max(1, caja.height);
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  const vertical = H > W;
+  cx = W / 2; cy = H / 2;
+  // Las etiquetas necesitan ~40 px fuera de la órbita mayor
+  R = Math.max(40, Math.min(vertical ? W * .44 : W * .40, (H - 90) * .5));
+  crearFondo(dpr);
+}
+
+// ---------------- Lista para cargar apps ----------------
+function lista() {
+  const cont = $("gdLista");
+  if (!sitios.length) {
+    cont.replaceChildren(el("p", "text-xs text-cyan-700", "Todavía no cargó ninguna app."));
+    return;
+  }
+  cont.replaceChildren(...sitios.map((s) => {
+    const fila = el("div", "flex items-center gap-2 border border-cyan-900 rounded px-2 py-1.5 text-xs");
+    const texto = el("div", "flex-1 min-w-0");
+    texto.append(
+      el("div", "text-cyan-100 truncate", `${s.nombre} · ${CATEGORIA[s.categoria] ?? "OTRA"}${s.activo ? "" : " · en pausa"}`),
+      el("div", "text-cyan-700 truncate", s.url),
+    );
+    const editar = el("button", "border border-cyan-800 rounded px-2 py-1 text-cyan-300", "✎");
+    editar.setAttribute("aria-label", `Editar ${s.nombre}`);
+    editar.onclick = () => llenarFormulario(s);
+    const borrar = el("button", "border border-red-900 rounded px-2 py-1 text-red-300", "✕");
+    borrar.setAttribute("aria-label", `Dejar de vigilar ${s.nombre}`);
+    borrar.onclick = async () => {
+      if (!confirm(`¿Dejar de vigilar "${s.nombre}"?`)) return;
+      borrar.disabled = true;
+      try { await api.borrarSitioVigilado(s.id); await cargar(); } catch (e) { mensaje(e.message, true); borrar.disabled = false; }
+    };
+    fila.append(texto, editar, borrar);
+    return fila;
+  }));
+}
+
+function mensaje(texto, error = false) {
+  const m = $("gdMsg");
+  m.textContent = texto;
+  m.className = "text-xs min-h-4 " + (error ? "text-red-400" : "text-cyan-400");
+}
+
+function llenarFormulario(s = null) {
+  $("gdId").value = s?.id ?? "";
+  $("gdNombre").value = s?.nombre ?? "";
+  $("gdCategoria").value = s?.categoria ?? "gestion";
+  $("gdUrl").value = s?.url ?? "";
+  $("gdActivo").checked = s?.activo ?? true;
+  $("gdGuardar").textContent = s ? "Guardar cambios" : "Vigilar";
+  $("gdCancelarEdicion").hidden = !s;
+  mensaje("");
+  if (s) $("gdNombre").focus();
+}
+
+$("formGuardian").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const boton = $("gdGuardar");
+  boton.disabled = true;
+  try {
+    const id = Number($("gdId").value) || undefined;
+    await api.guardarSitioVigilado({
+      ...(id ? { id } : {}),
+      nombre: $("gdNombre").value.trim(), categoria: $("gdCategoria").value,
+      url: $("gdUrl").value.trim(), activo: $("gdActivo").checked,
+    });
+    llenarFormulario();
+    mensaje(id ? "✓ Cambios guardados." : "✓ App agregada a la vigilancia.");
+    await cargar();
+  } catch (e) {
+    mensaje(e.message, true);
+  } finally {
+    boton.disabled = false;
+  }
+};
+$("gdCancelarEdicion").onclick = () => llenarFormulario();
+// Al abrir la lista, ocupa el lugar del radar (en el celular no entran los dos)
+function mostrarAdmin(si) {
+  $("gdAdmin").hidden = !si;
+  $("guardianLienzo").hidden = si;
+  $("consolaGuardian").hidden = si;
+  $("gdPie").classList.toggle("flex-1", si);
+  $("gdPie").classList.toggle("overflow-y-auto", si);
+  $("btnGuardianApps").textContent = si ? "← VOLVER AL RADAR" : "＋ APPS VIGILADAS";
+  $("btnGuardianApps").setAttribute("aria-expanded", String(si));
+  if (si) $("gdNombre").focus(); else if (corriendo) ajustarTamano();
+}
+$("btnGuardianApps").onclick = () => mostrarAdmin($("gdAdmin").hidden);
+
+// ---------------- Abrir / cerrar ----------------
+export function abrir() {
+  canvas = $("canvasGuardian");
+  g = canvas.getContext("2d");
+  ajustarTamano();
+  if (!corriendo) {
+    corriendo = true;
+    rafId = requestAnimationFrame(bucle);
+  }
+  cargar();
+  clearInterval(temporizador);
+  temporizador = setInterval(() => { if (!document.hidden) cargar(); }, 60_000);
+}
+
+export function cerrar() {
+  if (!$("gdAdmin").hidden) mostrarAdmin(false);
+  corriendo = false;
+  cancelAnimationFrame(rafId); clearTimeout(rafId);
+  clearInterval(temporizador);
+  if (document.fullscreenElement === $("panelGuardian")) document.exitFullscreen?.().catch(() => {});
+}
+
+export function pantallaCompleta() {
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  else $("panelGuardian").requestFullscreen?.().catch(() => {});
+}
+
+new ResizeObserver(() => { if (corriendo) ajustarTamano(); }).observe($("guardianLienzo"));
+$("btnGuardianCompleta").onclick = pantallaCompleta;

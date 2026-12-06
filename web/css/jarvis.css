@@ -75,8 +75,24 @@ body {
 /* ---------------- Cerebro (Fase 2.5) ---------------- */
 #panelCerebro:fullscreen { background: radial-gradient(circle at 50% 40%, #0b2a3d 0%, #020617 65%); padding-top: env(safe-area-inset-top); }
 #consolaCerebro { font-family: "JetBrains Mono", ui-monospace, monospace; }
-/* En celulares angostos las pestañas se achican un poco para que entren las seis */
+/* En celulares angostos las pestañas se achican un poco para que entren las siete */
 @media (max-width: 420px) { .pestana { letter-spacing: .08em; padding: .35rem .38rem; font-size: .6rem; } }
+
+/* ---------------- Guardián (Fase 6A) ---------------- */
+#panelGuardian:fullscreen { background: radial-gradient(circle at 50% 42%, #0b2a3d 0%, #020617 68%); padding-top: env(safe-area-inset-top); }
+#panelGuardian { background: radial-gradient(circle at 50% 42%, rgba(11, 42, 61, .55) 0%, transparent 65%); }
+#panelGuardian, #consolaGuardian { font-family: "JetBrains Mono", ui-monospace, monospace; }
+#consolaGuardian .v { color: #86efac; }
+#consolaGuardian .a { color: #fde68a; }
+#consolaGuardian .r { color: #fca5a5; }
+.gd-titulo { font-size: 13px; color: #e0f7ff; letter-spacing: .3em; text-shadow: 0 0 8px rgba(34, 211, 238, .6); }
+.gd-titulo small { display: block; font-size: 10px; color: #67e8f9; letter-spacing: .18em; margin-top: 4px; opacity: .8; }
+#gdChips .chip { font-size: 10px; letter-spacing: .12em; color: #67e8f9; border: 1px solid rgba(34, 211, 238, .45); padding: 3px 7px; background: rgba(2, 6, 23, .55); }
+#gdChips .chip b { color: #e0f7ff; }
+#gdChips .chip.verde b { color: #86efac; }
+#gdChips .chip.ambar { border-color: rgba(252, 211, 77, .6); color: #fde68a; }
+#gdChips .chip.rojo { border-color: rgba(248, 113, 113, .7); color: #fecaca; text-shadow: 0 0 8px rgba(248, 113, 113, .8); }
+.gd-esq { position: absolute; width: 18px; height: 18px; border-color: rgba(103, 232, 249, .6); border-style: solid; pointer-events: none; }
 
 /* Onda de voz: encima de la línea del texto interino (no mueve el chat) */
 .ondas { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 220px; height: 36px; opacity: 0; pointer-events: none; }

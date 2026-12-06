@@ -11,6 +11,7 @@ const CACHE = "jarvis-__VERSION__";
 const ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest", "css/jarvis.css",
   "js/app.js", "js/api.js", "js/auth.js", "js/config.js", "js/supa.js", "js/ui.js", "js/voz.js", "js/paneles.js", "js/organizacion.js", "js/cerebro.js",
+  "js/guardian.js",
   "js/adjuntos.js",
   "js/documentos.js",
   "js/lector-cronograma.js",

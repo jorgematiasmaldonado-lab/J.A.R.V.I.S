@@ -166,6 +166,15 @@
 | **Acción de GitHub modificada después de fijar la etiqueta** | Todas las acciones fijadas por commit exacto, con su versión en un comentario. Dependabot las sigue actualizando. | Revisión de los workflows |
 | **No saber qué hacer el día del desastre** | `docs/RECUPERACION.md`: pausa, pérdida de Supabase, pérdida de GitHub y simulacro con `scripts/simulacro-contar.sql`, que solo muestra cantidades y huellas. | Simulacro anual |
 
+## Revisión Fase 6A-1 (Guardián: lista de apps)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Que el barrido futuro (6A-2) sirva para espiar la red interna** | Solo `https`, puerto 443, dominio con extensión real; se rechazan IP (también en formato raro), `localhost`, `.local`, `.internal` y parecidos, y direcciones con usuario o clave. La base repite la regla con un `check`. En la 6A-2 falta además revisar la IP real al consultar. | 2 pruebas de Deno (18 direcciones malas) y base local |
+| **Que la web escriba lo que quiera en la tabla** | `vigia_sitios` con RLS (`user_id = auth.uid()` y `es_dueno()`), sin permisos para `anon` y solo **lectura** para la web. Altas y bajas pasan por `jarvis-acciones`, con esquema, `motivoProhibido` y auditoría. | Base local; `verificar-publicado.sh` |
+| **Nombres de clientes en la auditoría o en Gemini** | La auditoría guarda id y categoría, nunca nombre ni dirección. El Guardián no usa el modelo. | Revisión del código |
+| **Nombre malicioso que inyecte HTML** | Todo con `textContent` o dibujado en el canvas. | Prueba E2E con un nombre `<img onerror>` |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

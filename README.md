@@ -534,6 +534,13 @@ Todo el paso a paso (proyecto nuevo, claves, Google, Telegram, app) está en **[
 ### Sesiones que vencen (Fase 5)
 Cada **7 días** Jarvis pide iniciar sesión de nuevo: código por email y app de autenticación. Lo controlan la base, el servidor y la web, con la hora de la última verificación, que **no** se estira al renovar el token. Así, una sesión robada deja de servir sola. El botón de pánico la corta antes.
 
+## Guardián (Fase 6A)
+Pestaña **GUARDIÁN**: Jarvis en el centro y sus apps girando en órbitas, con un barrido de radar.
+- **Cargar apps:** toque **＋ APPS VIGILADAS**. Nombre corto, categoría y dirección `https://`. Se pueden editar, poner en pausa o borrar.
+- El servidor solo acepta **dominios públicos con https**: nada de IP, `localhost`, redes internas ni usuario y contraseña en la dirección. Hasta 30 apps.
+- Los nombres y direcciones quedan **solo en su base**: no van al repositorio ni a Gemini. La auditoría guarda solo la categoría.
+- **6A-1:** las apps se ven en gris, "esperando barrido". El estado real (en línea, lento, alerta) llega con la **6A-2**.
+
 ## Costos (Fases 0 a 4S)
 
 | Servicio | Plan | Costo |

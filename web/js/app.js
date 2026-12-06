@@ -13,6 +13,7 @@ import * as voz from "./voz.js";
 import { cargarActividad, cargarMemoria } from "./paneles.js";
 import { cargarConexiones, cargarHoy, conectarVoz, retornoDeGoogle, revisarAvisos } from "./organizacion.js";
 import * as cerebro from "./cerebro.js";
+import * as guardian from "./guardian.js";
 import { golpeOnda, iniciarOndas } from "./ondas.js";
 import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
 import { programarAvisos } from "./notificaciones.js";
@@ -208,8 +209,9 @@ function mostrarPanel(id) {
     b.classList.toggle("activa", activa);
     b.setAttribute("aria-selected", String(activa));
   }
-  for (const p of ["panelChat", "panelHoy", "panelMemoria", "panelDocumentos", "panelActividad", "panelCerebro"]) $(p).hidden = p !== id;
+  for (const p of ["panelChat", "panelHoy", "panelMemoria", "panelDocumentos", "panelActividad", "panelCerebro", "panelGuardian"]) $(p).hidden = p !== id;
   if (id === "panelCerebro") cerebro.abrir(); else cerebro.cerrar();
+  if (id === "panelGuardian") guardian.abrir(); else guardian.cerrar();
   if (id === "panelHoy") cargarHoy();
   if (id === "panelMemoria") cargarMemoria();
   if (id === "panelActividad") cargarActividad();

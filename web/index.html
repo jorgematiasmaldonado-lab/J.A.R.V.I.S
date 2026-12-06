@@ -125,6 +125,7 @@
     <button class="pestana" role="tab" data-panel="panelDocumentos" aria-selected="false">DOCS</button>
     <button class="pestana" role="tab" data-panel="panelActividad" aria-selected="false">ACTIVIDAD</button>
     <button class="pestana" role="tab" data-panel="panelCerebro" aria-selected="false">CEREBRO</button>
+    <button class="pestana" role="tab" data-panel="panelGuardian" aria-selected="false">GUARDIÁN</button>
   </nav>
 
   <!-- Avisos de recordatorios dentro de la app -->
@@ -287,6 +288,50 @@
         <button class="bg-cyan-600 text-slate-950 font-bold rounded-lg px-3" aria-label="Enviar">➤</button>
       </form>
       <button id="btnRepetir" class="w-full border border-cyan-800 rounded-lg py-1.5 text-xs text-cyan-300 tracking-widest disabled:opacity-50">▶ REPETIR MIS ÚLTIMAS CONSULTAS</button>
+    </div>
+  </section>
+
+  <!-- ========== Panel: Guardián (Fase 6A) ========== -->
+  <section id="panelGuardian" class="flex-1 min-h-0 flex flex-col" role="tabpanel" hidden>
+    <div class="px-4 pt-2 flex flex-wrap items-start justify-between gap-2">
+      <div class="gd-titulo">GUARDIÁN<small>J.A.R.V.I.S. · SISTEMAS JMM</small></div>
+      <div id="gdChips" class="flex flex-wrap gap-1.5 justify-end"></div>
+    </div>
+    <div id="guardianLienzo" class="flex-1 min-h-[16rem] relative">
+      <canvas id="canvasGuardian" class="absolute inset-0 w-full h-full" role="img" aria-label="Jarvis en el centro vigilando sus apps, que giran a su alrededor"></canvas>
+      <span class="gd-esq" style="left:6px;top:6px;border-width:2px 0 0 2px"></span>
+      <span class="gd-esq" style="right:6px;top:6px;border-width:2px 2px 0 0"></span>
+      <span class="gd-esq" style="left:6px;bottom:6px;border-width:0 0 2px 2px"></span>
+      <span class="gd-esq" style="right:6px;bottom:6px;border-width:0 2px 2px 0"></span>
+      <button id="btnGuardianCompleta" class="absolute top-2 right-8 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-300 bg-slate-950/60" aria-label="Pantalla completa">⛶</button>
+    </div>
+    <div id="gdPie" class="px-4 pb-3 space-y-2 min-h-0" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))">
+      <div id="consolaGuardian" class="max-h-[6.6rem] overflow-hidden bg-slate-950/70 border border-cyan-900 rounded-lg px-3 py-2 text-[11px] leading-4 text-cyan-300" aria-live="polite"></div>
+      <button id="btnGuardianApps" class="w-full border border-cyan-800 rounded-lg py-1.5 text-xs text-cyan-300 tracking-widest" aria-expanded="false" aria-controls="gdAdmin">＋ APPS VIGILADAS</button>
+      <div id="gdAdmin" class="space-y-2" hidden>
+        <p class="text-xs text-cyan-600">Cargue las apps que quiere que Jarvis vigile. Solo direcciones públicas con https. Los nombres quedan en su base: no van al repositorio ni a Gemini.</p>
+        <form id="formGuardian" class="space-y-2">
+          <input type="hidden" id="gdId">
+          <div class="flex gap-2">
+            <input id="gdNombre" required minlength="2" maxlength="40" autocomplete="off" placeholder="Nombre corto" aria-label="Nombre de la app"
+                   class="flex-1 min-w-0 bg-slate-900 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-100">
+            <select id="gdCategoria" aria-label="Categoría" class="bg-slate-900 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-100">
+              <option value="gestion">Gestión</option><option value="ventas">Ventas</option><option value="stock">Stock</option>
+              <option value="tesoreria">Tesorería</option><option value="flota">Flota</option><option value="personal">Personal</option>
+              <option value="app">App</option><option value="web">Web</option><option value="otra">Otra</option>
+            </select>
+          </div>
+          <input id="gdUrl" type="url" required maxlength="300" autocomplete="off" placeholder="https://…" aria-label="Dirección de la app"
+                 class="w-full bg-slate-900 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-100">
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-1 text-xs text-cyan-400"><input type="checkbox" id="gdActivo" checked> Vigilar</label>
+            <p id="gdMsg" class="text-xs min-h-4 flex-1"></p>
+            <button type="button" id="gdCancelarEdicion" class="text-xs text-cyan-500" hidden>Cancelar</button>
+            <button id="gdGuardar" class="bg-cyan-600 text-slate-950 font-bold rounded px-3 py-1 text-xs disabled:opacity-50 shrink-0">Vigilar</button>
+          </div>
+        </form>
+        <div id="gdLista" class="space-y-2"></div>
+      </div>
     </div>
   </section>
 

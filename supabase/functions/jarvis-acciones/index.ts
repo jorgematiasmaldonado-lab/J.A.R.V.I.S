@@ -21,6 +21,7 @@
 //   licencias_documentos {} · licencias_ver { id } · licencias_borrar { id }
 //   documento_crear { titulo, tipo, archivo, paginas, total } · documento_fragmentos { id, fragmentos[] }
 //   documentos_listar {} · documento_borrar { id }      reglamentos y manuales (Fase 3B-2)
+//   guardian_guardar { id?, nombre, categoria, url, activo? } · guardian_borrar { id }   apps vigiladas (Fase 6A)
 // Misma seguridad que jarvis-chat: CORS, JWT, email, MFA (aal2), dueño,
 // límites y validación estricta. Todo queda en `actividad`.
 // =====================================================================
@@ -55,6 +56,7 @@ import {
 import { configurarWebhook, ErrorTelegram, nombreDelBot, telegramConfigurado } from "../_compartido/telegram.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "../_compartido/tiempo.ts";
 import { motivoProhibido } from "../_compartido/memoria.ts";
+import { borrarSitio, CATEGORIAS_GUARDIAN, type CategoriaGuardian, ErrorGuardian, guardarSitio } from "../_compartido/guardian.ts";
 import { ejecutarPanico, esPalabraPanico, PALABRA_PANICO, textoPanico } from "../_compartido/panico.ts";
 import { crearEmbeddings } from "../_compartido/llm/embeddings.ts";
 import { ErrorLLM } from "../_compartido/llm/tipos.ts";
@@ -208,6 +210,19 @@ const ESQUEMAS: Record<string, Esquema> = {
   },
   documentos_listar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   documento_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
+  guardian_guardar: {
+    type: "object",
+    properties: {
+      accion: { type: "string" },
+      id: { type: "integer", minimum: 1 },
+      nombre: { type: "string", minLength: 2, maxLength: 40 },
+      categoria: { type: "string", enum: [...CATEGORIAS_GUARDIAN] },
+      url: { type: "string", minLength: 12, maxLength: 300 },
+      activo: { type: "boolean" },
+    },
+    required: ["accion", "nombre", "categoria", "url"],
+  },
+  guardian_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
 };
 
 /** Fechas reales y en orden; guardia en mayúsculas; nombre sin datos prohibidos. */
@@ -416,6 +431,28 @@ async function atender(req: Request): Promise<Response> {
         await borrarSeudonimo(userId, p.id as number);
         await registrarActividad(userId, { tipo: "nombres", herramienta: "nombre_borrar", canal: "web" });
         return respuestaJson(req, 200, { ok: true });
+      }
+      case "guardian_guardar": {
+        const nombre = (p.nombre as string).trim();
+        const m = motivoProhibido(nombre);
+        if (m) return respuestaJson(req, 422, { error: "no_se_pudo", mensaje: `no guardo eso por seguridad: ${m}` });
+        try {
+          const id = await guardarSitio(userId, {
+            nombre, categoria: p.categoria as CategoriaGuardian, url: p.url as string, activo: p.activo as boolean | undefined,
+          }, p.id as number | undefined);
+          // En la auditoría: sin nombre ni dirección (quedan solo en la tabla del dueño)
+          await registrarActividad(userId, { tipo: "guardian", herramienta: "guardian_guardar", canal: "web", parametros: { id, categoria: p.categoria, edicion: !!p.id } });
+          return respuestaJson(req, 200, { id });
+        } catch (e) {
+          if (!(e instanceof ErrorGuardian)) throw e;
+          const estado = { url_invalida: 400, duplicado: 409, limite: 422, no_existe: 404 }[e.codigo];
+          return respuestaJson(req, estado, { error: e.codigo, mensaje: e.message });
+        }
+      }
+      case "guardian_borrar": {
+        const ok = await borrarSitio(userId, p.id as number);
+        await registrarActividad(userId, { tipo: "guardian", herramienta: "guardian_borrar", canal: "web", ok });
+        return respuestaJson(req, ok ? 200 : 404, ok ? { ok } : { error: "no_existe" });
       }
       case "licencias_cargar": {
         const filas = p.filas as FilaCronograma[];

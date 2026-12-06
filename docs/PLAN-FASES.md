@@ -65,6 +65,11 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 
 ## Fase 6A · Vigía externo
 
+**Estado:** 6A-1 hecha (tabla, carga de apps y pestaña **GUARDIÁN** propia). Falta la 6A-2: el barrido real.
+
+- **6A-1 (hecha):** tabla `vigia_sitios`, alta y baja de apps validada por el servidor y pantalla Guardián con Jarvis al centro y las apps en órbita. Mientras no haya barrido, se ven en gris: "esperando barrido".
+- **6A-2 (falta, con su confirmación):** revisión cada 15 minutos, avisos por Telegram, botón "Aprobar esta versión" y la herramienta `estado_guardian`.
+
 **Objetivo:** que Jarvis mire sus apps desde afuera, como cualquier visitante, y le avise si algo anda mal. No necesita ninguna clave de las apps.
 
 **Qué vigila, en cada app publicada:**
@@ -76,7 +81,7 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 **Cómo funciona:**
 - Una tabla nueva `vigia_sitios` con la lista de apps: nombre, categoría y dirección, sin datos de clientes. Con protección y verificada como el resto.
 - El reloj de Jarvis las revisa cada 15 minutos. Si algo falla dos veces seguidas, avisa por Telegram con **qué pasa y qué hacer**.
-- Pantalla nueva **"Guardián"** en el Cerebro: los sistemas como nodos, en verde, amarillo o rojo, igual que en el video.
+- Pantalla nueva **"Guardián"**, en una pestaña propia: los sistemas como nodos, en verde, amarillo o rojo, igual que en el video.
 - Herramienta nueva de lectura, `estado_guardian`: "Jarvis, ¿cómo están mis apps?".
 - Sin Gemini: la detección es con reglas fijas, así que no gasta cupo.
 

@@ -10,16 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**95 %** · **Fase 5 — Blindaje.** Todo funciona: la copia ya llega a Drive con las claves. Solo falta el simulacro de restauración.
+**96 %** · **Fase 6A — Guardián.** Ya está la pestaña Guardián y se pueden cargar las apps. Falta el barrido real, que es la parte 6A-2.
 
 ## Último trabajo hecho
-- Se probó la copia completa: quedó en GitHub y en la carpeta Jarvis Copias de Drive, con la clave de los nombres y la firma de la app.
-- La copia de seguridad ahora guarda también la clave de los nombres y la firma de la app, siempre cifradas.
-- Cada copia se sube además a su Google Drive, a la carpeta Jarvis Copias.
-- La sesión vence a los 7 días: después hay que volver a entrar con el código y la app autenticadora.
-- Los desconocidos que le escriben al bot dejan un solo registro por hora.
-- Las acciones de GitHub quedaron fijadas por versión exacta.
-- Hay un instructivo de recuperación, docs/RECUPERACION.md, con el simulacro paso a paso.
+- Pestaña nueva Guardián: Jarvis en el centro y sus apps girando en órbitas, con un radar.
+- Se pueden cargar, editar, pausar y borrar las apps vigiladas desde el botón Apps vigiladas.
+- El servidor solo acepta direcciones públicas con https, para que nadie pueda apuntar a la red interna.
+- Los nombres de las apps quedan solo en su base: no van al repositorio ni a Gemini.
+- Mientras no haya barrido, las apps se ven en gris, esperando barrido.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -60,7 +58,11 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Fase 5 · Blindaje: simulacro de restauración en un proyecto de prueba (docs/RECUPERACION.md).
 - [x] Fase 5 · Blindaje: instructivo de qué hacer si se pierde Supabase o GitHub.
 - [x] Fase 5 · Blindaje: fijar las acciones de GitHub por versión exacta y hacer que las sesiones venzan solas.
-- [ ] Fase 6 · Guardián: plan para que Jarvis vigile las demás apps de JMM y avise ante amenazas.
+- [x] Fase 6 · Guardián: plan para que Jarvis vigile las demás apps de JMM y avise ante amenazas.
+- [x] Fase 6A-1: pestaña Guardián y carga de apps.
+- [ ] Aprobar los despliegues de la Fase 6A-1: backend, web y app.
+- [ ] Cargar sus apps en Guardián, con su dirección https.
+- [ ] Fase 6A-2: barrido cada 15 minutos, avisos por Telegram y botón Aprobar esta versión.
 
 ## Problemas conocidos
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
@@ -76,7 +78,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
+- Aprobar los despliegues y cargar sus apps en la pestaña Guardián.
+- **Fase 6A-2:** que Jarvis revise de verdad sus apps cada 15 minutos y avise si algo cambia o se cae.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
-- **Fase 6A · Vigía externo:** vigilar sus apps desde afuera y avisar si algo cambia o se cae.
 - **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
 - Luego: vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.
