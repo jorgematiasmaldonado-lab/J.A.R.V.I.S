@@ -54,7 +54,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar los despliegues de los retoques de estética: backend, web y app.
 - [ ] Preguntarle a Jarvis "¿quién te creó?" y ver la onda de voz en el celular.
 - [ ] Publicar el video promocional en Instagram, WhatsApp y Facebook.
-- [ ] Activar la verificación en dos pasos en Gmail, GitHub y Supabase, con app autenticadora, y guardar los códigos de recuperación fuera del celular.
+- [x] Activar la verificación en dos pasos en Gmail, GitHub y Supabase, con app autenticadora, y guardar los códigos de recuperación fuera del celular.
 - [ ] Una vez por mes: bajar la última copia cifrada y el ZIP del repositorio a un pendrive y a un segundo lugar.
 - [ ] Fase 5 · Blindaje: meter la clave de cifrado de nombres dentro de la copia cifrada.
 - [ ] Fase 5 · Blindaje: simulacro de restauración en un proyecto de prueba.
@@ -76,7 +76,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en `docs/PLAN-FASES.md`.
-- Paso 0, lo hace usted: la copia ya está hecha. Faltan la verificación en dos pasos, el botón de pánico y la APK nueva.
+- Paso 0, lo hace usted: la copia ya está hecha. La verificación en dos pasos también. Faltan Telegram, el botón de pánico y la APK nueva.
 - **Fase 5 · Blindaje:** que Jarvis se pueda reconstruir entero si se pierde Supabase o GitHub.
 - **Fase 6A · Vigía externo:** vigilar sus apps desde afuera y avisar si algo cambia o se cae.
 - **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
