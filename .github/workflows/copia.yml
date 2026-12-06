@@ -115,32 +115,31 @@ jobs:
           for t in dueno ajustes mensajes memorias actividad; do
             grep -q "public.${t}\b\|\"public\".\"${t}\"" copia/datos-public.sql || { echo "::error::La copia no tiene la tabla ${t}."; exit 1; }
           done
-          # Clave de cifrado de nombres y documentos (Supabase Vault). Sin ella,
-          # una restauración en un proyecto nuevo no podría leerlos (Fase 5).
-          # Nunca se muestra: va directo al archivo, que se cifra en el paso siguiente.
+          # Claves de Supabase Vault que no se pueden volver a generar (Fase 5):
+          #   jarvis_clave_datos    cifra nombres y documentos: sin ella no se leen
+          #   jarvis_firma_android  firma la app: sin ella, la APK nueva no se instala encima
+          # La base misma arma el SQL para recargarlas: los valores nunca pasan por
+          # variables ni por los registros, y el archivo se cifra en el paso siguiente.
           umask 077
-          clave=$(psql "$DB_URL" -X -At -v ON_ERROR_STOP=1 -c "select public.clave_datos()")
-          [[ "$clave" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "::error::No pude leer la clave de datos de Vault (o no tiene el formato esperado)."; exit 1; }
-          echo "::add-mask::$clave"
-          cat > copia/clave-datos.sql <<EOF3
-          -- Vuelve a cargar la clave de cifrado de nombres y documentos en Supabase Vault.
-          -- Correr DESPUÉS de aplicar las migraciones y ANTES de usar Jarvis.
-          do \$\$
-          begin
-            if exists (select 1 from vault.secrets where name = 'jarvis_clave_datos') then
-              perform vault.update_secret((select id from vault.secrets where name = 'jarvis_clave_datos'), '${clave}');
-            else
-              perform vault.create_secret('${clave}', 'jarvis_clave_datos', 'Clave de cifrado de los datos de terceros de J.A.R.V.I.S. (no borrar)');
-            end if;
-          end \$\$;
-          EOF3
-          unset clave
+          psql "$DB_URL" -X -At -v ON_ERROR_STOP=1 -o copia/claves-vault.sql <<'SQL'
+          select '-- Recarga las claves de Jarvis en Supabase Vault. Correr DESPUÉS de las migraciones.';
+          select format(
+            'do $r$ begin if exists (select 1 from vault.secrets where name = %L) then '
+            'perform vault.update_secret((select id from vault.secrets where name = %L), %L); '
+            'else perform vault.create_secret(%L, %L, %L); end if; end $r$;',
+            name, name, decrypted_secret, decrypted_secret, name, coalesce(description, ''))
+            from vault.decrypted_secrets
+           where name in ('jarvis_clave_datos', 'jarvis_firma_android')
+           order by name;
+          SQL
+          grep -q "'jarvis_clave_datos'" copia/claves-vault.sql || { echo "::error::No pude exportar la clave de datos de Vault."; exit 1; }
+          grep -q "'jarvis_firma_android'" copia/claves-vault.sql || echo "::warning::La firma de la app todavía no existe en Vault (se crea al publicar la primera APK)."
           cat > copia/LEEME.txt <<EOF2
           Copia de J.A.R.V.I.S. del $(date -u +%Y-%m-%dT%H:%MZ) (código ${GITHUB_SHA:0:7}).
           esquema.sql       estructura de la base
           datos-public.sql  datos de Jarvis (tareas, memoria, documentos, actividad...)
           datos-auth.sql    su usuario y su verificación en dos pasos (sin sesiones)
-          clave-datos.sql   la clave que cifra nombres y documentos (¡secreta! borrar al terminar)
+          claves-vault.sql  la clave de nombres y documentos y la firma de la app (¡secretas! borrar al terminar)
           NO incluye: el permiso de Google ni los secrets de las funciones (se vuelven a cargar).
           Para restaurar: README → "Restaurar una copia".
           EOF2

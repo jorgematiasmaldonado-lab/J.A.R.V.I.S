@@ -28,11 +28,11 @@ fi
 tar -C "$destino" -xzf "$tmp/copia.tar.gz"
 echo "✓ Copia abierta en $destino:"
 ls -la "$destino"
-if [[ -f "$destino/clave-datos.sql" ]]; then
+if [[ -f "$destino/claves-vault.sql" ]]; then
   echo
-  echo "⚠ clave-datos.sql tiene la clave que cifra nombres y documentos."
+  echo "⚠ claves-vault.sql tiene la clave que cifra nombres y documentos y la firma de la app."
   echo "  Cárguela en el proyecto nuevo (docs/RECUPERACION.md) y BORRE la carpeta $destino al terminar."
 else
   echo
-  echo "Esta copia es anterior a la Fase 5: no trae la clave de datos."
+  echo "Esta copia es anterior a la Fase 5: no trae las claves de Vault."
 fi
