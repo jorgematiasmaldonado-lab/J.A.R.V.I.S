@@ -96,7 +96,12 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 
 ## Fase 4B · Palabra "Jarvis" (Vosk)
 
-**Estado:** 4B-1 (pantalla de prueba en Ajustes) programada. Falta que usted la pruebe y pase los resultados. Después, 4B-2.
+**Estado:** 4B-1 terminada. Resultado: 10 de 10 en casa, 10 de 10 en el auto y cero falsas alarmas en 15 minutos con la tele. Gastó 4 % de batería con la pantalla encendida.
+
+**4B-2, decisiones tomadas:**
+- Con el celular bloqueado responde solo lo general: hora, clima, noticias y crear recordatorios. Para agenda, tareas, personal, documentos, memoria o WhatsApp pide desbloquear.
+- La vista bloqueada es mínima: sin historial, memoria, documentos ni Ajustes. Las acciones sensibles piden huella.
+- Escucha con horario, de 7 a 23 por defecto, cambiable en Ajustes.
 
 **Objetivo:** que el celular escuche "Jarvis" sin cortarse, también con la pantalla apagada, sin mandar audio a internet.
 
