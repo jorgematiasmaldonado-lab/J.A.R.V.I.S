@@ -539,7 +539,15 @@ Pestaña **GUARDIÁN**: Jarvis en el centro y sus apps girando en órbitas, con 
 - **Cargar apps:** toque **＋ APPS VIGILADAS**. Nombre corto, categoría y dirección `https://`. Se pueden editar, poner en pausa o borrar.
 - El servidor solo acepta **dominios públicos con https**: nada de IP, `localhost`, redes internas ni usuario y contraseña en la dirección. Hasta 30 apps.
 - Los nombres y direcciones quedan **solo en su base**: no van al repositorio ni a Gemini. La auditoría guarda solo la categoría.
-- **6A-1:** las apps se ven en gris, "esperando barrido". El estado real (en línea, lento, alerta) llega con la **6A-2**.
+- **Barrido (6A-2):** cada **15 minutos** Jarvis visita cada app como un visitante cualquiera, sin claves, y revisa:
+  - si responde y cuánto tarda (lenta desde 3 segundos);
+  - si la página cambió respecto de la versión aprobada;
+  - si carga un **script de un sitio nuevo**, o si **redirige a otro dominio**: eso es alerta roja.
+- **Avisos por Telegram** con qué pasa y qué hacer. Avisa después de 2 barridos seguidos con el mismo problema, una sola vez, y otra vez cuando se arregla. Lo grave (caída, script nuevo, redirección) a cualquier hora; lo leve (lentitud, cambio) de 8 a 22.
+- **Repositorio (opcional):** si una app tiene su repositorio `usuario/app` y usted publicó en la última hora (commit o GitHub Pages), el cambio se acepta solo. Si no, le pregunta. Un script de un sitio nuevo siempre se avisa.
+- **Aprobar esta versión:** en la tarjeta de alerta o en la lista. **⟳ REVISAR** hace un barrido en el momento (uno por minuto como máximo).
+- **Por voz:** "Jarvis, ¿cómo están mis apps?" (herramienta `estado_guardian`). Gemini ve solo las categorías.
+- No revisa el vencimiento de los certificados: GitHub Pages los renueva solo.
 
 ## Costos (Fases 0 a 4S)
 

@@ -8,7 +8,9 @@
 // descarga sobre cada app cuando la toca el radar, escudo hexagonal que
 // gira y partículas de datos que recorren las órbitas.
 //   6A-1: carga y muestra las apps (en gris: "esperando primer barrido").
-//   6A-2: el estado real (en línea / lento / alerta) lo llena el servidor.
+//   6A-2: el estado real (en línea / lenta / cambiada / alerta) lo llena el
+//         barrido del servidor cada 15 min; acá se muestra, con la tarjeta
+//         de alerta y los botones "Aprobar esta versión" y "Revisar ahora".
 // Los nombres y direcciones solo se leen de la base del dueño (RLS) y se
 // muestran con textContent o en el canvas: nunca como HTML.
 // =====================================================================
@@ -188,14 +190,50 @@ function tablero() {
     lineas.push(["a", "> toque «＋ APPS» para sumar la primera"]);
   } else {
     lineas.push(["", `> guardián en línea · ${activos.length} ${activos.length === 1 ? "sistema" : "sistemas"} bajo vigilancia`]);
+    const ultima = activos.map((s) => s.ultima_revision).filter(Boolean).sort().at(-1);
+    if (ultima) {
+      const min = Math.max(0, Math.round((Date.now() - new Date(ultima).getTime()) / 60e3));
+      lineas[0] = ["", `> último barrido ${min ? `hace ${min} min` : "recién"} · ${activos.length} ${activos.length === 1 ? "sistema" : "sistemas"}`];
+    }
     const esperando = n((s) => !s.estado);
-    if (esperando) lineas.push(["a", `△ ${esperando} esperando el primer barrido (se activa en la próxima etapa)`]);
-    for (const s of activos.filter((x) => x.estado === "alerta" || x.estado === "aviso").slice(0, 3)) {
+    if (esperando) lineas.push(["a", `△ ${esperando} esperando el primer barrido (cada 15 min, o toque «⟳ REVISAR»)`]);
+    for (const s of activos.filter((x) => x.estado === "alerta").concat(activos.filter((x) => x.estado === "aviso")).slice(0, 3)) {
       lineas.push([s.estado === "alerta" ? "r" : "a", `${s.estado === "alerta" ? "⚠" : "△"} ${s.nombre}: ${s.detalle ?? "revisar"}`]);
     }
-    if (activos.length && !esperando && !alertas && !avisos) lineas.push(["v", "✓ todos en línea · sin cambios inesperados"]);
+    if (activos.length && !esperando && !alertas && !avisos) lineas.push(["v", `✓ ${activos.length === 1 ? "en línea" : `los ${activos.length} en línea`} · sin cambios inesperados`]);
   }
   consola(lineas);
+  tarjetaAlerta(activos);
+}
+
+/** Tarjeta sobre el radar con el problema más grave (como en la maqueta). */
+function tarjetaAlerta(activos) {
+  const s = activos.find((x) => x.estado === "alerta") ?? activos.find((x) => x.problema === "cambio");
+  const caja = $("gdAlerta");
+  caja.hidden = !s;
+  if (!s) return;
+  const roja = s.estado === "alerta";
+  caja.className = "gd-alerta " + (roja ? "roja" : "ambar");
+  const hora = s.ultima_revision ? new Date(s.ultima_revision).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "";
+  const hijos = [
+    el("b", "", `${roja ? "⚠ ALERTA" : "△ REVISAR"} · ${s.nombre.toUpperCase()}`),
+    el("div", "", s.detalle ?? ""),
+    el("div", "gd-alerta-pie", `Detectado ${hora}${roja ? " · aviso por Telegram" : ""}`),
+  ];
+  if (["cambio", "scripts"].includes(s.problema)) hijos.push(botonAprobar(s, "gd-alerta-boton"));
+  caja.replaceChildren(...hijos);
+}
+
+function botonAprobar(s, clases) {
+  const b = el("button", clases, "✓ Aprobar esta versión");
+  b.setAttribute("aria-label", `Aprobar la versión actual de ${s.nombre}`);
+  b.onclick = async () => {
+    const extra = s.problema === "scripts" ? "\n\nOJO: carga un script de un sitio nuevo. Apruebe solo si lo agregó usted." : "";
+    if (!confirm(`¿Tomar la versión actual de "${s.nombre}" como la buena?${extra}`)) return;
+    b.disabled = true;
+    try { await api.aprobarSitioVigilado(s.id); await cargar(); } catch (e) { consola([["r", `✗ ${e.message}`]]); b.disabled = false; }
+  };
+  return b;
 }
 
 function consola(lineas) {
@@ -377,10 +415,14 @@ function lista() {
   cont.replaceChildren(...sitios.map((s) => {
     const fila = el("div", "flex items-center gap-2 border border-cyan-900 rounded px-2 py-1.5 text-xs");
     const texto = el("div", "flex-1 min-w-0");
+    const estado = !s.activo ? "en pausa" : !s.estado ? "esperando barrido" : s.estado === "ok" ? `en línea · ${s.ms ?? "?"} ms` : s.detalle ?? s.estado;
+    const claseEstado = !s.activo || !s.estado ? "text-slate-500" : s.estado === "ok" ? "text-green-300" : s.estado === "alerta" ? "text-red-300" : "text-amber-200";
     texto.append(
-      el("div", "text-cyan-100 truncate", `${s.nombre} · ${CATEGORIA[s.categoria] ?? "OTRA"}${s.activo ? "" : " · en pausa"}`),
-      el("div", "text-cyan-700 truncate", s.url),
+      el("div", "text-cyan-100 truncate", `${s.nombre} · ${CATEGORIA[s.categoria] ?? "OTRA"}`),
+      el("div", "text-cyan-700 truncate", s.url + (s.repo ? ` · ${s.repo}` : "")),
+      el("div", "truncate " + claseEstado, estado),
     );
+    if (s.activo && ["cambio", "scripts"].includes(s.problema)) texto.append(botonAprobar(s, "mt-1 border border-amber-700 rounded px-2 py-0.5 text-amber-200"));
     const editar = el("button", "border border-cyan-800 rounded px-2 py-1 text-cyan-300", "✎");
     editar.setAttribute("aria-label", `Editar ${s.nombre}`);
     editar.onclick = () => llenarFormulario(s);
@@ -408,6 +450,7 @@ function llenarFormulario(s = null) {
   $("gdCategoria").value = s?.categoria ?? "gestion";
   $("gdUrl").value = s?.url ?? "";
   $("gdActivo").checked = s?.activo ?? true;
+  $("gdRepo").value = s?.repo ?? "";
   $("gdGuardar").textContent = s ? "Guardar cambios" : "Vigilar";
   $("gdCancelarEdicion").hidden = !s;
   mensaje("");
@@ -423,7 +466,7 @@ $("formGuardian").onsubmit = async (ev) => {
     await api.guardarSitioVigilado({
       ...(id ? { id } : {}),
       nombre: $("gdNombre").value.trim(), categoria: $("gdCategoria").value,
-      url: $("gdUrl").value.trim(), activo: $("gdActivo").checked,
+      url: $("gdUrl").value.trim(), activo: $("gdActivo").checked, repo: $("gdRepo").value.trim(),
     });
     llenarFormulario();
     mensaje(id ? "✓ Cambios guardados." : "✓ App agregada a la vigilancia.");
@@ -447,6 +490,21 @@ function mostrarAdmin(si) {
   if (si) $("gdNombre").focus(); else if (corriendo) ajustarTamano();
 }
 $("btnGuardianApps").onclick = () => mostrarAdmin($("gdAdmin").hidden);
+$("btnGuardianRevisar").onclick = async () => {
+  const b = $("btnGuardianRevisar");
+  b.disabled = true; b.textContent = "⟳ REVISANDO…";
+  try {
+    const r = await api.revisarGuardianAhora();
+    await cargar();
+    consola([[r.alertas ? "r" : r.avisos ? "a" : "v",
+      `> barrido manual · ${r.revisadas} revisadas · ${r.ok} en línea${r.avisos ? ` · ${r.avisos} avisos` : ""}${r.alertas ? ` · ${r.alertas} alertas` : ""}`],
+      ...[...$("consolaGuardian").children].slice(1).map((d) => [d.className, d.textContent])]);
+  } catch (e) {
+    consola([["r", `✗ ${e.message}`]]);
+  } finally {
+    b.disabled = false; b.textContent = "⟳ REVISAR";
+  }
+};
 
 // ---------------- Abrir / cerrar ----------------
 export function abrir() {
@@ -464,6 +522,7 @@ export function abrir() {
 
 export function cerrar() {
   if (!$("gdAdmin").hidden) mostrarAdmin(false);
+  $("gdAlerta").hidden = true;
   corriendo = false;
   cancelAnimationFrame(rafId); clearTimeout(rafId);
   clearInterval(temporizador);

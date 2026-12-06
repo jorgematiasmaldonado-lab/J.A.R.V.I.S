@@ -21,7 +21,8 @@
 //   licencias_documentos {} · licencias_ver { id } · licencias_borrar { id }
 //   documento_crear { titulo, tipo, archivo, paginas, total } · documento_fragmentos { id, fragmentos[] }
 //   documentos_listar {} · documento_borrar { id }      reglamentos y manuales (Fase 3B-2)
-//   guardian_guardar { id?, nombre, categoria, url, activo? } · guardian_borrar { id }   apps vigiladas (Fase 6A)
+//   guardian_guardar { id?, nombre, categoria, url, activo?, repo? } · guardian_borrar { id }   apps vigiladas (Fase 6A)
+//   guardian_aprobar { id }   la versión actual pasa a ser la buena · guardian_revisar {}   barrido ya (Fase 6A-2)
 // Misma seguridad que jarvis-chat: CORS, JWT, email, MFA (aal2), dueño,
 // límites y validación estricta. Todo queda en `actividad`.
 // =====================================================================
@@ -56,7 +57,8 @@ import {
 import { configurarWebhook, ErrorTelegram, nombreDelBot, telegramConfigurado } from "../_compartido/telegram.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "../_compartido/tiempo.ts";
 import { motivoProhibido } from "../_compartido/memoria.ts";
-import { borrarSitio, CATEGORIAS_GUARDIAN, type CategoriaGuardian, ErrorGuardian, guardarSitio } from "../_compartido/guardian.ts";
+import { aprobarSitio, borrarSitio, CATEGORIAS_GUARDIAN, type CategoriaGuardian, ErrorGuardian, guardarSitio } from "../_compartido/guardian.ts";
+import { barrer } from "../_compartido/guardian-barrido.ts";
 import { ejecutarPanico, esPalabraPanico, PALABRA_PANICO, textoPanico } from "../_compartido/panico.ts";
 import { crearEmbeddings } from "../_compartido/llm/embeddings.ts";
 import { ErrorLLM } from "../_compartido/llm/tipos.ts";
@@ -219,9 +221,12 @@ const ESQUEMAS: Record<string, Esquema> = {
       categoria: { type: "string", enum: [...CATEGORIAS_GUARDIAN] },
       url: { type: "string", minLength: 12, maxLength: 300 },
       activo: { type: "boolean" },
+      repo: { type: "string", maxLength: 200 },
     },
     required: ["accion", "nombre", "categoria", "url"],
   },
+  guardian_aprobar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
+  guardian_revisar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   guardian_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
 };
 
@@ -439,15 +444,42 @@ async function atender(req: Request): Promise<Response> {
         try {
           const id = await guardarSitio(userId, {
             nombre, categoria: p.categoria as CategoriaGuardian, url: p.url as string, activo: p.activo as boolean | undefined,
+            repo: p.repo as string | undefined,
           }, p.id as number | undefined);
-          // En la auditoría: sin nombre ni dirección (quedan solo en la tabla del dueño)
-          await registrarActividad(userId, { tipo: "guardian", herramienta: "guardian_guardar", canal: "web", parametros: { id, categoria: p.categoria, edicion: !!p.id } });
+          // En la auditoría: sin nombre, dirección ni repositorio (quedan solo en la tabla del dueño)
+          await registrarActividad(userId, { tipo: "guardian", herramienta: "guardian_guardar", canal: "web", parametros: { id, categoria: p.categoria, edicion: !!p.id, con_repo: !!p.repo } });
           return respuestaJson(req, 200, { id });
         } catch (e) {
           if (!(e instanceof ErrorGuardian)) throw e;
           const estado = { url_invalida: 400, duplicado: 409, limite: 422, no_existe: 404 }[e.codigo];
           return respuestaJson(req, estado, { error: e.codigo, mensaje: e.message });
         }
+      }
+      case "guardian_aprobar": {
+        try {
+          const ok = await aprobarSitio(userId, p.id as number);
+          await registrarActividad(userId, { tipo: "guardian", herramienta: "guardian_aprobar", canal: "web", ok, parametros: { id: p.id } });
+          return ok ? respuestaJson(req, 200, { ok }) : respuestaJson(req, 409, { error: "sin_version", mensaje: "todavía no hay una visita sana para aprobar" });
+        } catch (e) {
+          if (!(e instanceof ErrorGuardian)) throw e;
+          return respuestaJson(req, 404, { error: e.codigo, mensaje: e.message });
+        }
+      }
+      case "guardian_revisar": {
+        // Barrido inmediato. Usa la misma marca que el reloj: como máximo uno por minuto.
+        const db = admin();
+        const { data: cfg } = await db.from("config_privada").select("guardian_ultimo, guardian_barridos").eq("id", 1).maybeSingle();
+        const ahora = new Date();
+        if (cfg?.guardian_ultimo && ahora.getTime() - new Date(cfg.guardian_ultimo).getTime() < 60e3) {
+          return respuestaJson(req, 429, { error: "muy_seguido", mensaje: "acabo de revisar; espere un minuto" });
+        }
+        let q = db.from("config_privada").update({ guardian_ultimo: ahora.toISOString(), guardian_barridos: (cfg?.guardian_barridos ?? 0) + 1 }).eq("id", 1);
+        q = cfg?.guardian_ultimo ? q.eq("guardian_ultimo", cfg.guardian_ultimo) : q.is("guardian_ultimo", null);
+        const { data: tomado } = await q.select("id");
+        if (!tomado?.length) return respuestaJson(req, 429, { error: "muy_seguido", mensaje: "ya hay una revisión en curso" });
+        const { data: aj } = await db.from("ajustes").select("telegram_chat_id, zona_horaria").eq("user_id", userId).maybeSingle();
+        const r = await barrer(userId, { chatId: aj?.telegram_chat_id ?? null, zona: aj?.zona_horaria ?? AJUSTES_POR_DEFECTO.zona_horaria, ahora });
+        return respuestaJson(req, 200, r);
       }
       case "guardian_borrar": {
         const ok = await borrarSitio(userId, p.id as number);

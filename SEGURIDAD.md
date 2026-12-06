@@ -175,6 +175,16 @@
 | **Nombres de clientes en la auditoría o en Gemini** | La auditoría guarda id y categoría, nunca nombre ni dirección. El Guardián no usa el modelo. | Revisión del código |
 | **Nombre malicioso que inyecte HTML** | Todo con `textContent` o dibujado en el canvas. | Prueba E2E con un nombre `<img onerror>` |
 
+## Revisión Fase 6A-2 (Guardián: barrido)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Usar el barrido para llegar a la red interna (SSRF)** | Cada dirección y cada redirección se vuelven a validar; las redirecciones a otro dominio **no se siguen**; si el entorno deja consultar el DNS, se rechazan dominios que apunten a IP internas; `redirect: manual`, sin credenciales, 10 s y 2 MB como máximo. | Pruebas con `fetch` simulado (redirección, tamaño, http) e `ipPrivada` |
+| **Que el atacante "apruebe" su propio cambio** | Solo se acepta solo un cambio si hubo commit o Pages del dueño en la última hora, y **nunca** si trae un script de un sitio nuevo. Aprobar a mano pide sesión con MFA y confirmación. | Pruebas de `evaluar` |
+| **Avisos de más (spam) o de menos** | Dos barridos seguidos para avisar, un aviso por problema, otro al normalizarse; si Telegram falla, se reintenta en el próximo barrido. Lo leve espera a las 8. | Pruebas de `evaluar` |
+| **Nombres de apps en Gemini o en la auditoría** | `estado_guardian` entrega solo categoría, estado y minutos. La auditoría del barrido guarda solo cantidades. | Prueba del informe sin `http` ni nombres |
+| **Barrido manual usado para saturar** | `guardian_revisar`: uno por minuto, con la misma marca que el reloj; además, los límites generales de acciones. | Revisión del código |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

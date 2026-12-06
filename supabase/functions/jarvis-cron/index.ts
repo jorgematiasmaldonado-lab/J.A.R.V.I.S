@@ -8,6 +8,7 @@
 //   3. Enviar el resumen matutino.
 //   4-5. Copiar nombres de contactos y de ETAC a "Nombres protegidos".
 //   6. Vigilancia diaria de la salud del sistema (08:00, Fase 4S).
+//   7. Guardián: barrido de las apps vigiladas cada 15 min (Fase 6A-2).
 // Además, con el encabezado x-jarvis-tarea: copia_drive, recibe la copia de
 // seguridad YA CIFRADA desde el workflow y la sube al Drive (Fase 5).
 // Autenticación: encabezado x-jarvis-reloj con un secreto generado dentro
@@ -27,8 +28,10 @@ import { MAX_BYTES_COPIA, subirCopiaDrive } from "../_compartido/copia-drive.ts"
 import { compararSeguro, enviar } from "../_compartido/telegram.ts";
 import { armarInforme, revisarSalud } from "../_compartido/vigilancia.ts";
 import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
+import { barrer } from "../_compartido/guardian-barrido.ts";
 
 const SYNC_CADA_MINUTOS = 14;
+const GUARDIAN_CADA_MINUTOS = 15;
 
 function json(estado: number, cuerpo: unknown): Response {
   return new Response(JSON.stringify(cuerpo), { status: estado, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -46,7 +49,7 @@ Deno.serve(async (req) => {
 async function atender(req: Request): Promise<Response> {
   if (req.method !== "POST") return json(405, { error: "metodo_no_permitido" });
   const db = admin();
-  const { data: c } = await db.from("config_privada").select("secreto_reloj, ultima_sync, vigilancia_fecha").eq("id", 1).maybeSingle();
+  const { data: c } = await db.from("config_privada").select("secreto_reloj, ultima_sync, vigilancia_fecha, guardian_ultimo, guardian_barridos").eq("id", 1).maybeSingle();
   if (!c || !compararSeguro(req.headers.get("x-jarvis-reloj") ?? "", c.secreto_reloj)) return json(401, { error: "no_autorizado" });
 
   const { data: dueno } = await db.from("dueno").select("user_id").limit(1).maybeSingle();
@@ -157,6 +160,21 @@ async function atender(req: Request): Promise<Response> {
       } catch (e) {
         informe.vigilancia = { error: (e as Error).message };
         await registrarActividad(userId, { tipo: "reloj", herramienta: "vigilancia", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
+      }
+    }
+  }
+
+  // 7) Guardián: barrido de las apps (cada 15 minutos, si hay alguna activa)
+  if (!c.guardian_ultimo || ahora.getTime() - new Date(c.guardian_ultimo).getTime() >= (GUARDIAN_CADA_MINUTOS - 1) * 60e3) {
+    let q = db.from("config_privada").update({ guardian_ultimo: ahora.toISOString(), guardian_barridos: (c.guardian_barridos ?? 0) + 1 }).eq("id", 1);
+    q = c.guardian_ultimo ? q.eq("guardian_ultimo", c.guardian_ultimo) : q.is("guardian_ultimo", null);
+    const { data: tomado } = await q.select("id");
+    if (tomado?.length) {
+      try {
+        informe.guardian = await barrer(userId, { chatId: ajustes.telegram_chat_id ?? null, zona: h.zona, ahora });
+      } catch (e) {
+        informe.guardian = { error: (e as Error).message };
+        await registrarActividad(userId, { tipo: "guardian", herramienta: "barrido", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
       }
     }
   }

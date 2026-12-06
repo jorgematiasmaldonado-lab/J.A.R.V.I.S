@@ -58,7 +58,7 @@ test("guardián: pestaña propia, apps en órbita, alta, edición y baja por el 
     await p.click("#gdGuardar");
     await p.waitForFunction(() => document.querySelector("#gdChips").textContent.includes("SISTEMAS 3"));
     const alta = j.registro.acciones.filter((a) => a.accion === "guardian_guardar").at(-1);
-    assert.deepEqual(alta, { accion: "guardian_guardar", nombre: "Stock", categoria: "stock", url: "https://demo-stock.github.io/", activo: true });
+    assert.deepEqual(alta, { accion: "guardian_guardar", nombre: "Stock", categoria: "stock", url: "https://demo-stock.github.io/", activo: true, repo: "" });
 
     // Edición: manda el id
     await p.click('#gdLista button[aria-label="Editar Gestión"]');
@@ -78,6 +78,53 @@ test("guardián: pestaña propia, apps en órbita, alta, edición y baja por el 
     assert.ok(await p.isHidden("#panelGuardian"));
     // El único error esperado es el 400 que simulamos para la dirección con http://
     assert.deepEqual(j.errores.filter((e) => !e.includes("status of 400")), []);
+  } finally { await j.cerrar(); }
+});
+
+test("guardián 6A-2: estados reales, tarjeta de alerta, aprobar y revisar ahora", async () => {
+  const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
+  let lista = [
+    { id: 1, nombre: "Gestión", categoria: "gestion", url: "https://demo-gestion.github.io/", repo: "demo/gestion", activo: true, estado: "ok", problema: null, ms: 180, ultima_revision: hace(3), detalle: null, huella: "a" },
+    { id: 2, nombre: "Ventas", categoria: "ventas", url: "https://demo-ventas.github.io/", repo: null, activo: true, estado: "alerta", problema: "scripts", ms: 240, ultima_revision: hace(3), detalle: "script de un sitio nuevo: malo.example.ru", huella: "b" },
+    { id: 3, nombre: "Flota", categoria: "flota", url: "https://demo-flota.github.io/", repo: null, activo: true, estado: "aviso", problema: "lento", ms: 4100, ultima_revision: hace(3), detalle: "responde lento: 4100 ms", huella: "c" },
+  ];
+  const j = await abrir({
+    rest: { "/rest/v1/vigia_sitios": () => lista },
+    acciones: (c) => {
+      if (c.accion === "guardian_aprobar") { lista = lista.map((s) => (s.id === c.id ? { ...s, estado: "ok", problema: null, detalle: null } : s)); return { ok: true }; }
+      if (c.accion === "guardian_revisar") return { revisadas: 3, ok: 2, avisos: 1, alertas: 0, enviados: 0, aprobadas_solas: 0 };
+      return {};
+    },
+  });
+  const p = j.pagina;
+  p.on("dialog", (d) => d.accept());
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForSelector("#gdAlerta:not([hidden])");
+    const tarjeta = await p.textContent("#gdAlerta");
+    assert.match(tarjeta, /ALERTA · VENTAS/);
+    assert.match(tarjeta, /malo\.example\.ru/);
+    assert.match(await p.textContent("#gdChips"), /ALERTAS 1/);
+    assert.match(await p.textContent("#consolaGuardian"), /último barrido hace 3 min/);
+    // Aprobar desde la tarjeta
+    await p.click("#gdAlerta button");
+    await p.waitForSelector("#gdAlerta", { state: "hidden" });
+    assert.ok(j.registro.acciones.some((a) => a.accion === "guardian_aprobar" && a.id === 2));
+    // Revisar ahora
+    await p.click("#btnGuardianRevisar");
+    await p.waitForFunction(() => document.querySelector("#consolaGuardian").textContent.includes("barrido manual"));
+    // La lista muestra el estado y el repositorio
+    await p.click("#btnGuardianApps");
+    const texto = await p.textContent("#gdLista");
+    assert.match(texto, /en línea · 180 ms/);
+    assert.match(texto, /demo\/gestion/);
+    assert.match(texto, /responde lento/);
+    await p.click('#gdLista button[aria-label="Editar Gestión"]');
+    assert.equal(await p.inputValue("#gdRepo"), "demo/gestion");
+    assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
 

@@ -42,6 +42,7 @@ Organización:
 - Proyectos: crear_proyecto y listar_proyectos. Si una tarea es de un proyecto, indicalo.
 
 Proyectos de programación (GitHub, solo lectura):
+- "¿Cómo están mis apps?", "¿se cayó algo?", "¿me atacaron alguna página?": usá estado_guardian y nombrá las apps por su categoría.
 - "¿Cómo va ETAC?", "estado del sistema de bomberos": usá estado_proyecto. "Ingresá a Claude" o "fijate en Claude" significa consultar sus proyectos en GitHub.
 - El informe se escucha: entre 4 y 7 frases (30 a 60 segundos) con avance, lo último hecho, lo pendiente importante, problemas y el próximo paso. La ficha completa ya aparece en pantalla.
 - "¿En qué proyectos estoy?": listar_proyectos, contando los más activos primero.

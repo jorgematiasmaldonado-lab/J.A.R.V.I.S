@@ -235,12 +235,14 @@ export const borrarDocumento = (id) => llamarAcciones({ accion: "documento_borra
 // Guardián (Fase 6A): la web solo lee; altas y bajas las valida el servidor
 export async function listarSitiosVigilados() {
   const { data, error } = await sb.from("vigia_sitios")
-    .select("id, nombre, categoria, url, activo, estado, ms, ultima_revision, detalle").order("creado").limit(50);
+    .select("id, nombre, categoria, url, repo, activo, estado, problema, ms, ultima_revision, detalle, huella").order("creado").limit(50);
   errorDb(error, "leer las apps vigiladas");
   return data ?? [];
 }
 export const guardarSitioVigilado = (d) => llamarAcciones({ accion: "guardian_guardar", ...d });
 export const borrarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_borrar", id });
+export const aprobarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_aprobar", id });
+export const revisarGuardianAhora = () => llamarAcciones({ accion: "guardian_revisar" });
 
 export async function listarActividad(cantidad = 60) {
   const { data, error } = await sb.from("actividad")

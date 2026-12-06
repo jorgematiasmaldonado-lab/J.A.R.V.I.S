@@ -8,6 +8,7 @@
 // Los nombres de las apps no salen nunca hacia el modelo.
 // =====================================================================
 
+import { REPO_VALIDO } from "./github.ts";
 import { admin } from "./seguridad.ts";
 
 export const CATEGORIAS_GUARDIAN = ["gestion", "ventas", "stock", "tesoreria", "flota", "personal", "app", "web", "otra"] as const;
@@ -55,15 +56,32 @@ export function normalizarUrl(texto: string): string {
   return limpia;
 }
 
-export interface DatosSitio { nombre: string; categoria: CategoriaGuardian; url: string; activo?: boolean }
+export interface DatosSitio { nombre: string; categoria: CategoriaGuardian; url: string; activo?: boolean; repo?: string | null }
+
+/** Columnas del barrido: se borran cuando cambia la dirección (es otra app). */
+const SIN_BARRIDO = {
+  estado: null, ms: null, ultima_revision: null, detalle: null, huella: null, scripts: null,
+  huella_buena: null, scripts_buenos: null, problema: null, seguidos: 0, avisado: null, aprobado: null,
+};
+
+/** "dueño/repo", o también la dirección https://github.com/dueño/repo. Vacío = sin repositorio. */
+export function normalizarRepo(texto: string | null | undefined): string | null {
+  const t = (texto ?? "").trim().replace(/^https:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+  if (!t) return null;
+  if (!REPO_VALIDO.test(t) || t.length > 140) throw new ErrorGuardian("url_invalida", "el repositorio va como dueño/nombre (por ejemplo, usuario/mi-app)");
+  return t;
+}
 
 /** Crea (sin id) o edita (con id) una app vigilada. Devuelve su id. */
 export async function guardarSitio(userId: string, datos: DatosSitio, id?: number): Promise<number> {
   const url = normalizarUrl(datos.url);
-  const fila = { nombre: datos.nombre.trim(), categoria: datos.categoria, url, activo: datos.activo ?? true };
+  const fila = { nombre: datos.nombre.trim(), categoria: datos.categoria, url, activo: datos.activo ?? true, repo: normalizarRepo(datos.repo) };
   const db = admin();
   if (id) {
-    const { data, error } = await db.from("vigia_sitios").update(fila).eq("id", id).eq("user_id", userId).select("id");
+    const { data: antes } = await db.from("vigia_sitios").select("url").eq("id", id).eq("user_id", userId).maybeSingle();
+    if (!antes) throw new ErrorGuardian("no_existe", "esa app ya no existe");
+    const { data, error } = await db.from("vigia_sitios").update(antes.url === url ? fila : { ...fila, ...SIN_BARRIDO })
+      .eq("id", id).eq("user_id", userId).select("id");
     if (error?.code === "23505") throw new ErrorGuardian("duplicado", "esa dirección ya está vigilada");
     if (error) throw new Error("editar sitio: " + error.message);
     if (!data?.length) throw new ErrorGuardian("no_existe", "esa app ya no existe");
@@ -82,4 +100,18 @@ export async function borrarSitio(userId: string, id: number): Promise<boolean> 
   const { data, error } = await admin().from("vigia_sitios").delete().eq("id", id).eq("user_id", userId).select("id");
   if (error) throw new Error("borrar sitio: " + error.message);
   return !!data?.length;
+}
+
+/** "Aprobar esta versión": lo que se ve ahora pasa a ser la versión buena. */
+export async function aprobarSitio(userId: string, id: number): Promise<boolean> {
+  const db = admin();
+  const { data: f } = await db.from("vigia_sitios").select("huella, scripts, problema").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (!f) throw new ErrorGuardian("no_existe", "esa app ya no existe");
+  if (!f.huella) return false; // todavía no hay una visita sana para aprobar
+  const { error } = await db.from("vigia_sitios").update({
+    huella_buena: f.huella, scripts_buenos: f.scripts ?? [], aprobado: new Date().toISOString(),
+    ...(["cambio", "scripts"].includes(f.problema) ? { problema: null, seguidos: 0, estado: "ok", detalle: null, avisado: null } : {}),
+  }).eq("id", id).eq("user_id", userId);
+  if (error) throw new Error("aprobar sitio: " + error.message);
+  return true;
 }

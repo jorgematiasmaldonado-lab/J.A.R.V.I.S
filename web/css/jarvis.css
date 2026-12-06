@@ -99,3 +99,12 @@ body {
 
 /* Tarjeta "Acerca de" en Ajustes */
 .acerca { background: linear-gradient(180deg, rgba(8, 47, 73, .45), rgba(2, 6, 23, .6)); box-shadow: 0 0 18px rgba(34, 211, 238, .15) inset; }
+
+/* Tarjeta de alerta del Guardián (Fase 6A-2) */
+.gd-alerta { position: absolute; left: 12px; right: 12px; bottom: 10px; max-width: 26rem; margin: 0 auto; padding: 8px 11px;
+  font-size: 10.5px; letter-spacing: .06em; line-height: 1.45; z-index: 2; }
+.gd-alerta b { display: block; color: #fff; font-size: 11px; margin-bottom: 3px; letter-spacing: .14em; }
+.gd-alerta.roja { border: 1px solid rgba(248, 113, 113, .8); background: rgba(40, 4, 10, .82); color: #fecaca; box-shadow: 0 0 18px rgba(248, 113, 113, .35); }
+.gd-alerta.ambar { border: 1px solid rgba(252, 211, 77, .7); background: rgba(40, 28, 4, .82); color: #fde68a; box-shadow: 0 0 16px rgba(252, 211, 77, .25); }
+.gd-alerta-pie { opacity: .75; margin-top: 2px; }
+.gd-alerta-boton { margin-top: 6px; border: 1px solid currentColor; border-radius: 4px; padding: 2px 8px; }

@@ -10,15 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**96 %** · **Fase 6A — Guardián.** Ya está la pestaña Guardián y se pueden cargar las apps. Falta el barrido real, que es la parte 6A-2.
+**97 %** · **Fase 6A — Guardián.** El barrido real ya está programado. Falta aprobar el despliegue, cargar sus apps y hacer la prueba de fuego.
 
 ## Último trabajo hecho
-- Pestaña nueva Guardián: Jarvis en el centro y sus apps girando en órbitas, con un radar.
-- El radar ahora tiene rayos azules y dorados, una descarga sobre cada app al pasar el radar, escudo hexagonal y partículas en las órbitas.
-- Se pueden cargar, editar, pausar y borrar las apps vigiladas desde el botón Apps vigiladas.
-- El servidor solo acepta direcciones públicas con https, para que nadie pueda apuntar a la red interna.
-- Los nombres de las apps quedan solo en su base: no van al repositorio ni a Gemini.
-- Mientras no haya barrido, las apps se ven en gris, esperando barrido.
+- Jarvis ahora revisa sus apps cada 15 minutos: si responden, si tardan, si cambiaron o si cargan un script de un sitio nuevo.
+- Le avisa por Telegram con qué pasa y qué hacer. Lo grave a cualquier hora, lo leve de 8 a 22.
+- Si la app tiene su repositorio y usted publicó hace poco, el cambio se acepta solo.
+- La pantalla Guardián muestra el estado real, la tarjeta de alerta y los botones Aprobar esta versión y Revisar.
+- Se le puede preguntar a Jarvis cómo están sus apps. Gemini solo ve las categorías, nunca los nombres.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -63,9 +62,13 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Fase 6A-1: pestaña Guardián y carga de apps.
 - [ ] Aprobar los despliegues de la Fase 6A-1: backend, web y app.
 - [ ] Cargar sus apps en Guardián, con su dirección https.
-- [ ] Fase 6A-2: barrido cada 15 minutos, avisos por Telegram y botón Aprobar esta versión.
+- [x] Fase 6A-2: barrido cada 15 minutos, avisos por Telegram y botón Aprobar esta versión.
+- [ ] Aprobar los despliegues de la Fase 6A-2: backend, web y app.
+- [ ] Cargar el repositorio de GitHub de cada app, para que sus publicaciones se acepten solas.
+- [ ] Prueba de fuego: cargar una dirección que no existe y ver que llegue el aviso a Telegram.
 
 ## Problemas conocidos
+- Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
@@ -79,8 +82,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Aprobar los despliegues y cargar sus apps en la pestaña Guardián.
-- **Fase 6A-2:** que Jarvis revise de verdad sus apps cada 15 minutos y avise si algo cambia o se cae.
+- Aprobar los despliegues, cargar sus apps con su repositorio y hacer la prueba de fuego.
+- Después, la **Fase 4B:** la palabra "Jarvis" con Vosk.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
 - **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
 - Luego: vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.

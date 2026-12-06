@@ -65,10 +65,10 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 
 ## Fase 6A · Vigía externo
 
-**Estado:** 6A-1 hecha (tabla, carga de apps y pestaña **GUARDIÁN** propia). Falta la 6A-2: el barrido real.
+**Estado:** 6A-1 y 6A-2 programadas. Falta la prueba de fuego con una dirección que no existe.
 
 - **6A-1 (hecha):** tabla `vigia_sitios`, alta y baja de apps validada por el servidor y pantalla Guardián con Jarvis al centro y las apps en órbita. Mientras no haya barrido, se ven en gris: "esperando barrido".
-- **6A-2 (falta, con su confirmación):** revisión cada 15 minutos, avisos por Telegram, botón "Aprobar esta versión" y la herramienta `estado_guardian`.
+- **6A-2 (hecha):** barrido cada 15 minutos, avisos por Telegram (graves siempre, leves de 8 a 22), cambios aceptados solos si hubo publicación en GitHub, botón "Aprobar esta versión", "Revisar ahora" y la herramienta `estado_guardian`. Sin revisión de certificados, por decisión.
 
 **Objetivo:** que Jarvis mire sus apps desde afuera, como cualquier visitante, y le avise si algo anda mal. No necesita ninguna clave de las apps.
 

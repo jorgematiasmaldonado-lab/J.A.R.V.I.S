@@ -303,13 +303,17 @@
       <span class="gd-esq" style="right:6px;top:6px;border-width:2px 2px 0 0"></span>
       <span class="gd-esq" style="left:6px;bottom:6px;border-width:0 0 2px 2px"></span>
       <span class="gd-esq" style="right:6px;bottom:6px;border-width:0 2px 2px 0"></span>
+      <div id="gdAlerta" class="gd-alerta" role="alert" hidden></div>
       <button id="btnGuardianCompleta" class="absolute top-2 right-8 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-300 bg-slate-950/60" aria-label="Pantalla completa">⛶</button>
     </div>
     <div id="gdPie" class="px-4 pb-3 space-y-2 min-h-0" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))">
       <div id="consolaGuardian" class="max-h-[6.6rem] overflow-hidden bg-slate-950/70 border border-cyan-900 rounded-lg px-3 py-2 text-[11px] leading-4 text-cyan-300" aria-live="polite"></div>
-      <button id="btnGuardianApps" class="w-full border border-cyan-800 rounded-lg py-1.5 text-xs text-cyan-300 tracking-widest" aria-expanded="false" aria-controls="gdAdmin">＋ APPS VIGILADAS</button>
+      <div class="flex gap-2">
+        <button id="btnGuardianApps" class="flex-1 border border-cyan-800 rounded-lg py-1.5 text-xs text-cyan-300 tracking-widest" aria-expanded="false" aria-controls="gdAdmin">＋ APPS VIGILADAS</button>
+        <button id="btnGuardianRevisar" class="border border-cyan-800 rounded-lg px-3 py-1.5 text-xs text-cyan-300 tracking-widest disabled:opacity-50" title="Revisar todas las apps ahora">⟳ REVISAR</button>
+      </div>
       <div id="gdAdmin" class="space-y-2" hidden>
-        <p class="text-xs text-cyan-600">Cargue las apps que quiere que Jarvis vigile. Solo direcciones públicas con https. Los nombres quedan en su base: no van al repositorio ni a Gemini.</p>
+        <p class="text-xs text-cyan-600">Cargue las apps que quiere que Jarvis vigile: las revisa cada 15 minutos y le avisa por Telegram. Solo direcciones públicas con https. Los nombres quedan en su base: no van al repositorio ni a Gemini.</p>
         <form id="formGuardian" class="space-y-2">
           <input type="hidden" id="gdId">
           <div class="flex gap-2">
@@ -323,6 +327,9 @@
           </div>
           <input id="gdUrl" type="url" required maxlength="300" autocomplete="off" placeholder="https://…" aria-label="Dirección de la app"
                  class="w-full bg-slate-900 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-100">
+          <input id="gdRepo" maxlength="200" autocomplete="off" placeholder="Repositorio de GitHub (opcional): usuario/mi-app" aria-label="Repositorio de GitHub de la app"
+                 class="w-full bg-slate-900 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-100">
+          <p class="text-[11px] text-cyan-700">Con el repositorio, si usted publica algo, Jarvis acepta el cambio solo. Sin él, le pregunta.</p>
           <div class="flex items-center gap-3">
             <label class="flex items-center gap-1 text-xs text-cyan-400"><input type="checkbox" id="gdActivo" checked> Vigilar</label>
             <p id="gdMsg" class="text-xs min-h-4 flex-1"></p>
