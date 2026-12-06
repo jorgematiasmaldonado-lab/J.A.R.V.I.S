@@ -10,9 +10,10 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**93 %** · **Fase 5 — Blindaje.** El código está listo; falta aprobar los despliegues, dar el permiso de Drive y hacer el simulacro.
+**95 %** · **Fase 5 — Blindaje.** Todo funciona: la copia ya llega a Drive con las claves. Solo falta el simulacro de restauración.
 
 ## Último trabajo hecho
+- Se probó la copia completa: quedó en GitHub y en la carpeta Jarvis Copias de Drive, con la clave de los nombres y la firma de la app.
 - La copia de seguridad ahora guarda también la clave de los nombres y la firma de la app, siempre cifradas.
 - Cada copia se sube además a su Google Drive, a la carpeta Jarvis Copias.
 - La sesión vence a los 7 días: después hay que volver a entrar con el código y la app autenticadora.
@@ -53,9 +54,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Activar la verificación en dos pasos en Gmail, GitHub y Supabase, con app autenticadora, y guardar los códigos de recuperación fuera del celular.
 - [ ] Una vez por mes: bajar la última copia cifrada y el ZIP del repositorio a un pendrive y a un segundo lugar.
 - [x] Fase 5 · Blindaje: meter la clave de cifrado de nombres dentro de la copia cifrada.
-- [ ] Aprobar los despliegues de la Fase 5: backend, web y app.
-- [ ] En Google Cloud, agregar el permiso drive.file. Después, en Ajustes, tocar Dar permisos.
-- [ ] Correr la copia a mano y ver que aparezca en la carpeta Jarvis Copias de Drive.
+- [x] Aprobar los despliegues de la Fase 5: backend, web y app.
+- [x] En Google Cloud, agregar el permiso drive.file. Después, en Ajustes, tocar Dar permisos.
+- [x] Correr la copia a mano y ver que aparezca en la carpeta Jarvis Copias de Drive.
 - [ ] Fase 5 · Blindaje: simulacro de restauración en un proyecto de prueba (docs/RECUPERACION.md).
 - [x] Fase 5 · Blindaje: instructivo de qué hacer si se pierde Supabase o GitHub.
 - [x] Fase 5 · Blindaje: fijar las acciones de GitHub por versión exacta y hacer que las sesiones venzan solas.
@@ -75,7 +76,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Cerrar la Fase 5: aprobar los despliegues, dar el permiso de Drive, probar la copia y hacer el simulacro.
+- Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
 - **Fase 6A · Vigía externo:** vigilar sus apps desde afuera y avisar si algo cambia o se cae.
 - **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
 - Luego: vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.
