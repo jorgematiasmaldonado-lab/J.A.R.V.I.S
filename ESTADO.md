@@ -10,22 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**91 %** · **Fase 5 — Blindaje.** La Fase 4S quedó terminada y probada. Falta confirmar el plan de la Fase 5.
+**93 %** · **Fase 5 — Blindaje.** El código está listo; falta aprobar los despliegues, dar el permiso de Drive y hacer el simulacro.
 
 ## Último trabajo hecho
-- Se activó la verificación en dos pasos en Gmail, GitHub, Supabase y Telegram.
-- El botón de pánico se probó y funcionó. Telegram se reactivó.
-- Se instaló la APK nueva con la estética.
-- La primera copia de seguridad cifrada se hizo el 6 de diciembre. Desde ahora corre sola cada domingo.
-- Si la copia no puede entrar a la base, ahora dice el motivo real, por ejemplo una contraseña equivocada.
-- Debajo del reactor aparece una onda de voz mientras Jarvis habla.
-- El Cerebro suma rayos rojos, mezclados con los azules y dorados.
-- El logo de JMM está en el encabezado y en la pantalla de carga.
-- En Ajustes hay una tarjeta "Acerca de" con el desarrollador y su email.
-- Jarvis sabe quién lo creó y para qué, sin que el nombre ni el email lleguen a Gemini.
-- Hay un video que muestra el Cerebro y explica el frontend y el backend.
-- Hay un video promocional para redes, en formato vertical y cuadrado, con el modo defensa.
-- Las frases del promocional ahora pasan más lento: el video dura un minuto y medio.
+- La copia de seguridad ahora guarda también la clave de los nombres y la firma de la app, siempre cifradas.
+- Cada copia se sube además a su Google Drive, a la carpeta Jarvis Copias.
+- La sesión vence a los 7 días: después hay que volver a entrar con el código y la app autenticadora.
+- Los desconocidos que le escriben al bot dejan un solo registro por hora.
+- Las acciones de GitHub quedaron fijadas por versión exacta.
+- Hay un instructivo de recuperación, docs/RECUPERACION.md, con el simulacro paso a paso.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -59,15 +52,18 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Publicar el video promocional en Instagram, WhatsApp y Facebook.
 - [x] Activar la verificación en dos pasos en Gmail, GitHub y Supabase, con app autenticadora, y guardar los códigos de recuperación fuera del celular.
 - [ ] Una vez por mes: bajar la última copia cifrada y el ZIP del repositorio a un pendrive y a un segundo lugar.
-- [ ] Fase 5 · Blindaje: meter la clave de cifrado de nombres dentro de la copia cifrada.
-- [ ] Fase 5 · Blindaje: simulacro de restauración en un proyecto de prueba.
-- [ ] Fase 5 · Blindaje: instructivo de qué hacer si se pierde Supabase o GitHub.
-- [ ] Fase 5 · Blindaje: fijar las acciones de GitHub por versión exacta y hacer que las sesiones venzan solas.
+- [x] Fase 5 · Blindaje: meter la clave de cifrado de nombres dentro de la copia cifrada.
+- [ ] Aprobar los despliegues de la Fase 5: backend, web y app.
+- [ ] En Google Cloud, agregar el permiso drive.file. Después, en Ajustes, tocar Dar permisos.
+- [ ] Correr la copia a mano y ver que aparezca en la carpeta Jarvis Copias de Drive.
+- [ ] Fase 5 · Blindaje: simulacro de restauración en un proyecto de prueba (docs/RECUPERACION.md).
+- [x] Fase 5 · Blindaje: instructivo de qué hacer si se pierde Supabase o GitHub.
+- [x] Fase 5 · Blindaje: fijar las acciones de GitHub por versión exacta y hacer que las sesiones venzan solas.
 - [ ] Fase 6 · Guardián: plan para que Jarvis vigile las demás apps de JMM y avise ante amenazas.
 
 ## Problemas conocidos
-- La copia semanal no incluye la clave que cifra los nombres: si se perdiera Supabase entero, esos datos no se podrían leer. Se resuelve en la Fase 5.
-- Las copias solo quedan guardadas en GitHub, por 90 días: hay que bajarlas una vez por mes.
+- Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
+- No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
 - Jarvis solo ve los contactos guardados en Google: los guardados en el teléfono o la SIM no aparecen.
 - A veces Gemini gratuito responde error 503 por saturación: se resuelve reintentando en un minuto.
@@ -78,9 +74,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- El plan completo de lo que falta está en `docs/PLAN-FASES.md`.
-- El paso 0 está completo: copia, verificación en dos pasos, Telegram, botón de pánico y APK nueva.
-- **Fase 5 · Blindaje:** que Jarvis se pueda reconstruir entero si se pierde Supabase o GitHub.
+- El plan completo de lo que falta está en docs/PLAN-FASES.md.
+- Cerrar la Fase 5: aprobar los despliegues, dar el permiso de Drive, probar la copia y hacer el simulacro.
 - **Fase 6A · Vigía externo:** vigilar sus apps desde afuera y avisar si algo cambia o se cae.
 - **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
 - Luego: vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.

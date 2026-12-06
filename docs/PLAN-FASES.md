@@ -11,8 +11,8 @@
 
 | # | Fase | Para qué | Tamaño |
 |---|---|---|---|
-| 0 | Tareas suyas (sin programar) | Que hoy no se pueda perder nada | 1 tarde |
-| 1 | **Fase 5 · Blindaje** | Que Jarvis no se pierda ni se lo roben | 1 sesión |
+| 0 | Tareas suyas (sin programar) ✅ | Que hoy no se pueda perder nada | 1 tarde |
+| 1 | **Fase 5 · Blindaje** ✅ código listo | Que Jarvis no se pierda ni se lo roben | 1 sesión |
 | 2 | **Fase 6A · Vigía externo** | Vigilar sus apps desde afuera | 1 sesión |
 | 3 | **Fase 4B · Palabra "Jarvis"** | Manos libres de verdad en el celular | 2 sesiones |
 | 4 | **Fase 4E · Contactos del celular** | Ver los contactos del teléfono y la SIM | 1 sesión |
@@ -39,6 +39,8 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 ---
 
 ## Fase 5 · Blindaje
+
+> **Hecho (06/12/2026):** sesiones de 7 días, copia en Drive, claves de Vault en la copia, límite en Telegram, acciones fijadas e instructivo `docs/RECUPERACION.md`. Falta el simulacro.
 
 **Objetivo:** que, si se pierde Supabase o GitHub, Jarvis se pueda reconstruir completo; y cerrar los riesgos chicos que quedaron anotados en `SEGURIDAD.md`.
 

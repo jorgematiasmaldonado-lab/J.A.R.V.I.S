@@ -60,7 +60,7 @@
 **Riesgos que quedan:**
 - En Telegram no hay verificación en dos pasos de Jarvis: la seguridad depende de **tu cuenta de Telegram** (activá su verificación en dos pasos). Los mensajes con bots no tienen cifrado de extremo a extremo.
 - La app de Google queda **publicada sin verificar** (uso personal). Si alguna vez se quisiera ofrecer a terceros, habría que verificarla.
-- Un desconocido que escribe al bot genera una fila de auditoría por mensaje; si alguien abusara, se puede ver en *Actividad* y desvincular/cambiar el bot. (Límite por remitente: Fase 5.)
+- Un desconocido que escribe al bot genera una fila de auditoría por hora (Fase 5: límite por remitente); si alguien abusara, se puede ver en *Actividad* y desvincular/cambiar el bot.
 
 ## Revisión Fase 2.5 (pantalla Cerebro)
 
@@ -154,17 +154,29 @@
 | **Cambios que rompen la web** | Pruebas en navegador real antes de publicar la web y la app. | Workflow *Pruebas web* |
 | **Texto de la vigilancia** | Solo nombres de servicios, cantidades y fechas: ningún dato personal. | `vigilancia.ts` |
 
+## Revisión Fase 5 (blindaje)
+
+| Riesgo | Medida aplicada | Cómo se verifica |
+|---|---|---|
+| **Perder Supabase entero: nombres y documentos ilegibles, app que no se actualiza** | La copia cifrada incluye `claves-vault.sql`: clave de datos y firma de la app. Lo arma la base con `format(%L)`, sin pasar por variables ni registros. | Prueba con Vault simulado: exporta, recarga y reemplaza la clave nueva |
+| **Perder GitHub: también las copias** | La copia, ya cifrada, se sube a Drive con `drive.file` (solo archivos creados por Jarvis). Se rechaza lo que no parezca CMS o tenga otro nombre. Nunca borra copias. | Pruebas puras y flujo completo con Google y Supabase simulados |
+| **Copia que no llega a Drive** | Vigilancia diaria: avisa si falta el permiso o si la última copia no llegó. | `chequeoCopiaDrive` con pruebas |
+| **Sesión robada que dura para siempre** | Vence a los 7 días de la última verificación (claim `amr`, que no se renueva): `es_dueno()`, `sesionDentroDePlazo()` y la web. | Base local (11 casos), pruebas del servidor y 3 E2E |
+| **Un extraño llena la auditoría escribiéndole al bot** | Un registro por hora por remitente. Se guarda solo la huella SHA-256 del id, y se olvida al día. Tabla sin acceso para usuarios. | Base local; `verificar-publicado.sh` |
+| **Acción de GitHub modificada después de fijar la etiqueta** | Todas las acciones fijadas por commit exacto, con su versión en un comentario. Dependabot las sigue actualizando. | Revisión de los workflows |
+| **No saber qué hacer el día del desastre** | `docs/RECUPERACION.md`: pausa, pérdida de Supabase, pérdida de GitHub y simulacro con `scripts/simulacro-contar.sql`, que solo muestra cantidades y huellas. | Simulacro anual |
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |
 |---|---|---|---|
 | **Nombres que no están en `seudonimos` llegan al modelo** | Medio | Patrones automáticos; aviso en el README | Fase 1 (pantalla Memoria) y Fase 3 (carga automática desde personal y contactos) |
 | Capa gratuita de Gemini: Google puede usar y revisar los datos | Medio | Seudonimización; no cargar datos de salud | Pasar a la capa paga es una sola configuración (`GEMINI_CAPA`) |
-| Tokens de sesión en `localStorage`: un XSS podría robarlos | Medio | CSP sin scripts en línea; nada de `innerHTML`; dos librerías con SRI | Revisar en la Fase 5 la duración de sesión (*time-box*) y la rotación de refresh tokens |
+| Tokens de sesión en `localStorage`: un XSS podría robarlos | Medio | CSP sin scripts en línea; nada de `innerHTML`; dos librerías con SRI; **la sesión vence a los 7 días (Fase 5)** | La rotación de refresh tokens la hace Supabase |
 | `style-src 'unsafe-inline'` (lo exige Tailwind por CDN) | Bajo | Los scripts en línea siguen bloqueados | Opcional: CSS precompilado si algún día se acepta un paso de build |
-| Actions fijadas por etiqueta (`@v7`) y no por SHA | Bajo | Solo acciones oficiales de GitHub, actualizadas con Dependabot | Fijar por SHA en la Fase 5 |
 | `verify_jwt` del gateway desactivado | Bajo | La función verifica el token contra Auth en cada pedido | Reactivarlo si Supabase lo recomienda con las claves nuevas |
-| Supabase Free pausa el proyecto por inactividad | Disponibilidad | El reloj consulta la base cada minuto, pero no está confirmado que eso cuente como actividad | Revisar si se pausa en una semana sin uso; si pasa, se evalúa en la Fase 5 |
+| Supabase Free pausa el proyecto por inactividad | Disponibilidad | El reloj usa la base cada minuto y la copia la consulta desde afuera cada domingo; si la base no responde, GitHub manda un email. Qué cuenta como "actividad" no se pudo confirmar en la documentación de Supabase desde esta sesión. | Si alguna vez se pausa: *Restore project* en el panel (`docs/RECUPERACION.md`, caso 1) |
+| La copia en la PC al restaurar queda sin cifrar, con las claves | Medio, solo durante la restauración | `restaurar-copia.sh` crea la carpeta solo para el usuario y avisa que hay que borrarla | — |
 | Quien obtenga la clave `service_role` puede descifrar los nombres | Medio | La clave solo vive en los secrets de Supabase; Vault guarda la clave de datos cifrada | Rotar `service_role` si se sospecha una filtración (ver abajo) |
 
 ## Si sospecho que algo se filtró

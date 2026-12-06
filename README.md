@@ -431,12 +431,13 @@ Lo que hace Jarvis, siempre en **solo lectura** salvo crear eventos:
 2. **Google Auth Platform → Acceso a los datos** (*Data access*) → **Agregar o quitar permisos** y marcar:
    - `.../auth/drive.readonly` (ver y descargar los archivos de Drive)
    - `.../auth/contacts.readonly` (ver los contactos)
+   - `.../auth/drive.file` (guardar la copia de seguridad cifrada: solo ve los archivos que Jarvis crea, Fase 5)
 
    Después tocar **Actualizar** y **Guardar**.
 3. En Jarvis: **Ajustes → Conexiones → Google → "Dar permisos"**.
    - Google muestra el aviso de app no verificada: **Configuración avanzada → Ir a Jarvis**.
    - **Marcar las casillas** de Drive y Contactos.
-4. Ajustes tiene que mostrar *"Calendar ✓ · Drive ✓ · Contactos ✓"*. Los nombres de los contactos se suman en el próximo minuto.
+4. Ajustes tiene que mostrar *"Calendar ✓ · Drive ✓ · Contactos ✓ · Copias en Drive ✓"*. Los nombres de los contactos se suman en el próximo minuto.
 
 ## Gestión de Personal ETAC (Fase 3C-2, solo lectura)
 
@@ -510,11 +511,12 @@ El reloj revisa: modelo (Gemini), Telegram, Google, GitHub (y cuánto falta para
 ### Copia de seguridad semanal cifrada
 Los domingos 03:23 el workflow **Copia de seguridad**:
 1. **Controla desde afuera** que la base y las funciones respondan y que la vigilancia diaria haya corrido. Si algo falla avisa por Telegram; si la base no responde, el workflow falla y **GitHub le manda un email**.
-2. Copia la base (estructura + datos de Jarvis + su usuario y su MFA; **sin sesiones**).
+2. Copia la base (estructura + datos de Jarvis + su usuario y su MFA; **sin sesiones**) y las **claves de Vault que no se pueden regenerar**: la que cifra nombres y documentos, y la firma de la app (Fase 5). La base misma arma ese archivo: los valores nunca pasan por los registros.
 3. La **cifra con su llave pública** (OpenSSL CMS, AES-256-GCM) antes de guardarla. Solo su llave privada, que no está en ningún servidor, la puede abrir; si alguien modifica el archivo, no se abre.
-4. La guarda **13 semanas** como artefacto del workflow.
+4. La guarda **90 días** como artefacto del workflow.
+5. **También la sube a su Google Drive**, carpeta *Jarvis · Copias* (Fase 5), con el permiso `drive.file`: Jarvis solo ve los archivos que él mismo crea. Va ya cifrada: Google no puede leerla. Si falta el permiso, la copia de GitHub igual queda y la vigilancia diaria se lo avisa. Las copias viejas de Drive no se borran solas.
 
-No incluye las claves de Supabase Vault ni los secrets de las funciones (quedan en Supabase).
+No incluye el permiso de Google ni los secrets de las funciones: se vuelven a cargar (ver `docs/RECUPERACION.md`).
 
 #### Configurar la copia (15 minutos, una sola vez)
 1. **Crear las llaves en su PC** (Git Bash en Windows): descargue `scripts/generar-llaves-copia.sh` del repositorio, abra Git Bash en una carpeta suya y corra `bash generar-llaves-copia.sh`. Elija una frase (12+ caracteres).
@@ -524,11 +526,13 @@ No incluye las claves de Supabase Vault ni los secrets de las funciones (quedan 
    - **Environment secrets:** `SUPABASE_DB_PASSWORD` y `SUPABASE_PROJECT_REF` (los mismos valores que en `produccion`) y `TELEGRAM_BOT_TOKEN` (el token del bot, opcional: para el aviso de "algo no responde").
    - **Environment variables:** `SUPABASE_DB_CONEXION` (la misma que en `produccion`) y `COPIA_CERTIFICADO` (el contenido completo de `jarvis-copia-publica.pem`, de `-----BEGIN CERTIFICATE-----` a `-----END CERTIFICATE-----`).
 5. GitHub → **Actions → Copia de seguridad → Run workflow** para hacer la primera. Al terminar, Ajustes muestra la fecha de la última copia.
+6. Para la copia en Drive: **Ajustes → Conexiones → Google → "Dar permisos"** y marque también la casilla de Drive para copias.
 
 #### Restaurar una copia
-1. GitHub → Actions → Copia de seguridad → la ejecución que quiera → **Artifacts** → descargar y descomprimir el `.zip` (adentro está el `.cms`).
-2. En Git Bash: `bash restaurar-copia.sh copia-jarvis-AAAA-MM-DD.cms jarvis-copia-PRIVADA.pem` → pide la frase y deja los `.sql` en `copia-abierta/`.
-3. Para cargarla en un proyecto nuevo de Supabase: aplicar las migraciones (workflow *Backend*), después `psql "<conexión>" -f datos-auth.sql` y `psql "<conexión>" -f datos-public.sql`, y volver a cargar los secrets de las funciones y la clave de cifrado de nombres. **Borre `copia-abierta/` al terminar**: tiene sus datos sin cifrar.
+Todo el paso a paso (proyecto nuevo, claves, Google, Telegram, app) está en **[`docs/RECUPERACION.md`](docs/RECUPERACION.md)**, junto con el **simulacro** para comprobar una vez por año que la copia sirve.
+
+### Sesiones que vencen (Fase 5)
+Cada **7 días** Jarvis pide iniciar sesión de nuevo: código por email y app de autenticación. Lo controlan la base, el servidor y la web, con la hora de la última verificación, que **no** se estira al renovar el token. Así, una sesión robada deja de servir sola. El botón de pánico la corta antes.
 
 ## Costos (Fases 0 a 4S)
 
