@@ -69,6 +69,34 @@ jobs:
           npm ci --ignore-scripts
           npx cap sync android
 
+      - name: Modelo de voz de Vosk (Fase 4B, verificado por su huella)
+        # El modelo chico en español del sitio oficial de Vosk. Va adentro de la
+        # APK: el celular no descarga nada y el audio de la escucha no sale del teléfono.
+        env:
+          MODELO: vosk-model-small-es-0.42
+          MODELO_SHA256: ""
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o modelo.zip "https://alphacephei.com/vosk/models/${MODELO}.zip"
+          huella=$(sha256sum modelo.zip | cut -d' ' -f1)
+          if [[ -z "$MODELO_SHA256" ]]; then
+            echo "::warning::Huella del modelo todavía sin fijar. Huella obtenida: ${huella}"
+          elif [[ "$huella" != "$MODELO_SHA256" ]]; then
+            echo "::error::El modelo de voz no coincide con la huella fijada (${huella})."; exit 1
+          fi
+          unzip -q modelo.zip -d modelo-tmp
+          destino=app/android/app/src/main/assets/modelo-voz
+          rm -rf "$destino" && mkdir -p "$destino"
+          cp -r "modelo-tmp/${MODELO}/." "$destino/"
+          # La app copia el modelo una sola vez; si cambia la huella, lo vuelve a copiar
+          echo "${huella:0:16}" > "$destino/uuid"
+          rm -rf modelo.zip modelo-tmp
+          du -sh "$destino"; find "$destino" -maxdepth 2 | sort
+          # ¿Conoce el modelo la palabra "jarvis" y parecidas? (sirve para elegir la detección)
+          for w in jarvis yarvis jarbis yarbis charlie jervis harvis; do
+            if grep -rqswi --include='words.txt' "$w" "$destino"; then echo "✓ el modelo conoce: $w"; else echo "· no conoce: $w"; fi
+          done
+
       - name: Verificar el Gradle Wrapper contra el oficial
         working-directory: app/android
         run: |

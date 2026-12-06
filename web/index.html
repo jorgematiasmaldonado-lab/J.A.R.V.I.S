@@ -508,6 +508,34 @@
     </div>
     <p id="cfgMsg" class="text-xs text-red-300 min-h-4" role="status"></p>
 
+    <!-- Fase 4B-1: prueba de la palabra "Jarvis" con Vosk (solo en la app) -->
+    <section id="secPalabra" class="space-y-2" hidden>
+      <p class="text-[11px] text-cyan-600 tracking-widest">PRUEBA DE LA PALABRA «JARVIS»</p>
+      <div class="border border-cyan-900 rounded p-3 space-y-2 text-xs">
+        <p class="text-cyan-600">Escucha dentro del celular, sin internet: el audio no sale del teléfono. Diga «Jarvis» 10 veces y fíjese cuántas detecta. Después déjela andando con la tele o en el auto: cada detección ahí es una falsa alarma.</p>
+        <div class="flex gap-2 items-center">
+          <select id="palModo" aria-label="Modo de detección" class="bg-slate-900 border border-cyan-800 rounded px-2 py-1 text-cyan-100">
+            <option value="libre">Modo libre (muestra todo lo que oye)</option>
+            <option value="gramatica">Modo palabra (solo busca «Jarvis»)</option>
+          </select>
+          <button id="palBoton" class="flex-1 bg-cyan-600 text-slate-950 font-bold rounded px-3 py-1.5">▶ Empezar</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="border border-cyan-900 rounded py-1"><b id="palDetecciones" class="block text-lg text-cyan-100">0</b>detecciones</div>
+          <div class="border border-cyan-900 rounded py-1"><b id="palTiempo" class="block text-lg text-cyan-100">0:00</b>minutos</div>
+          <div class="border border-cyan-900 rounded py-1"><b id="palBateria" class="block text-lg text-cyan-100">–</b>batería</div>
+        </div>
+        <p class="text-cyan-500">Estado: <span id="palEstado">detenida</span></p>
+        <p class="text-cyan-500">Oyó: <span id="palOido" class="text-cyan-200">–</span></p>
+        <div id="palLista" class="space-y-0.5 text-cyan-300"></div>
+        <div class="flex gap-2">
+          <button id="palReiniciar" class="flex-1 border border-cyan-800 rounded py-1.5">Reiniciar contadores</button>
+          <button id="palCopiar" class="flex-1 border border-cyan-800 rounded py-1.5">Copiar resumen</button>
+        </div>
+        <p id="palResumen" class="text-cyan-700 min-h-4"></p>
+      </div>
+    </section>
+
     <p class="text-[11px] text-cyan-600 tracking-widest">SESIÓN</p>
     <div class="flex gap-2">
       <button id="btnSalir" class="flex-1 border border-cyan-800 rounded py-2">Cerrar sesión</button>

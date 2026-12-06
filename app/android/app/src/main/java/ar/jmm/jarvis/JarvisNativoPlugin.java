@@ -12,6 +12,9 @@
 //     Jarvis ni por el servidor.
 //   - abrirExterno: abre WhatsApp, el teléfono o el navegador (solo
 //     enlaces https y tel; nada de esquemas raros).
+//   - palabraPrueba / palabraParar / bateria (Fase 4B-1): prueba de la
+//     palabra "Jarvis" con Vosk, dentro del celular y sin internet (ver
+//     PalabraJarvis). Solo con la app abierta, en la pantalla de prueba.
 // Ninguna clave ni token vive acá.
 // =====================================================================
 package ar.jmm.jarvis;
@@ -20,6 +23,7 @@ import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
@@ -256,6 +260,7 @@ public class JarvisNativoPlugin extends Plugin {
     private void empezarEscucha(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             terminarEscucha(); // una sola escucha a la vez
+            terminarPalabra(); // ni la prueba de Vosk al mismo tiempo
             if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
                 avisar(call, "error", "sin_soporte");
                 avisar(call, "fin", null);
@@ -353,6 +358,76 @@ public class JarvisNativoPlugin extends Plugin {
     }
 
     // =================================================================
+    // Prueba de la palabra "Jarvis" con Vosk (Fase 4B-1)
+    // Eventos: {tipo: cargando | listo | parcial | final | detectada | error | fin, texto?}
+    // =================================================================
+    private final PalabraJarvis palabra = new PalabraJarvis();
+    private PluginCall pruebaPalabra;
+
+    @PluginMethod(returnType = PluginMethod.RETURN_CALLBACK)
+    public void palabraPrueba(PluginCall call) {
+        call.setKeepAlive(true);
+        if (getPermissionState("microfono") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microfono", call, "permisoPalabra");
+            return;
+        }
+        empezarPalabra(call);
+    }
+
+    @PermissionCallback
+    private void permisoPalabra(PluginCall call) {
+        if (getPermissionState("microfono") == PermissionState.GRANTED) {
+            empezarPalabra(call);
+        } else {
+            avisar(call, "error", "sin_permiso");
+            avisar(call, "fin", null);
+            getBridge().releaseCall(call);
+        }
+    }
+
+    private void empezarPalabra(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            terminarEscucha(); // el reconocedor del sistema y Vosk no pueden usar el micrófono a la vez
+            terminarPalabra();
+            pruebaPalabra = call;
+            String modo = "gramatica".equals(call.getString("modo")) ? "gramatica" : "libre";
+            palabra.iniciar(getContext(), modo, (tipo, texto) -> {
+                if (pruebaPalabra != call) return;
+                avisar(call, tipo, texto == null ? null : recortar(texto, 200));
+                if ("error".equals(tipo)) terminarPalabra();
+            });
+        });
+    }
+
+    @PluginMethod
+    public void palabraParar(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            terminarPalabra();
+            call.resolve();
+        });
+    }
+
+    private void terminarPalabra() {
+        palabra.parar();
+        if (pruebaPalabra != null) {
+            PluginCall c = pruebaPalabra;
+            pruebaPalabra = null;
+            avisar(c, "fin", null);
+            getBridge().releaseCall(c);
+        }
+    }
+
+    /** Nivel de batería (para medir cuánto gasta la escucha). */
+    @PluginMethod
+    public void bateria(PluginCall call) {
+        BatteryManager bm = (BatteryManager) getContext().getSystemService(android.content.Context.BATTERY_SERVICE);
+        JSObject r = new JSObject();
+        r.put("nivel", bm == null ? -1 : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
+        r.put("cargando", bm != null && Build.VERSION.SDK_INT >= 23 && bm.isCharging());
+        call.resolve(r);
+    }
+
+    // =================================================================
     // Abrir WhatsApp / teléfono / navegador
     // =================================================================
     @PluginMethod
@@ -379,6 +454,7 @@ public class JarvisNativoPlugin extends Plugin {
     protected void handleOnDestroy() {
         if (tts != null) { tts.shutdown(); tts = null; ttsListo = false; }
         if (reconocedor != null) { reconocedor.destroy(); reconocedor = null; }
+        palabra.parar();
     }
 
     private static String recortar(String s, int max) {

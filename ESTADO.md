@@ -10,13 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase 6A — Guardián.** Funciona: la prueba de fuego dio la alerta. Ahora confirma los problemas en 2 minutos.
+**98 %** · **Fase 4B — Palabra "Jarvis".** Lista la pantalla de prueba con Vosk. Falta probarla en el celular.
 
 ## Último trabajo hecho
-- La prueba de fuego del Guardián funcionó: la app inexistente se puso en rojo y llegó el aviso.
-- Ahora, cuando ve un problema por primera vez, lo vuelve a revisar a los 2 minutos en lugar de 15.
-- Así la alerta llega en unos 3 minutos.
-- La pantalla Guardián se actualiza sola cada 20 segundos: ya no hace falta recargar.
+- La app suma Vosk: reconoce la voz dentro del celular, sin internet.
+- El modelo de voz en español se baja al compilar y se verifica por su huella.
+- En Ajustes de la app hay una pantalla nueva: Prueba de la palabra Jarvis.
+- Cuenta detecciones, minutos y batería, y suena un tono en cada acierto.
+- Tiene dos modos: libre, que muestra todo lo que oye, y palabra, que solo busca Jarvis.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -66,6 +67,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Cargar el repositorio de GitHub de cada app, para que sus publicaciones se acepten solas.
 - [x] Prueba de fuego: cargar una dirección que no existe y ver que llegue el aviso a Telegram.
 - [ ] Aprobar los despliegues de la confirmación rápida: backend, web y app.
+- [x] Fase 4B-1: pantalla de prueba de la palabra Jarvis con Vosk.
+- [ ] Aprobar la app de Android, instalarla y hacer la prueba: casa, auto y con la tele.
+- [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
 ## Problemas conocidos
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
@@ -82,8 +86,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Aprobar los despliegues de la confirmación rápida y cargar el repositorio de cada app.
-- Después, la **Fase 4B:** la palabra "Jarvis" con Vosk.
+- Aprobar la app de Android e instalar la versión nueva.
+- Hacer la prueba de la palabra Jarvis: 10 veces en casa, 10 en el auto y 15 minutos con la tele.
+- Con esos resultados, **Fase 4B-2:** escucha con pantalla apagada y respuesta sin desbloquear.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
-- **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
-- Luego: vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.
+- Luego: contactos del celular, vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.

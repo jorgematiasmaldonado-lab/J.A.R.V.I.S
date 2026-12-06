@@ -45,3 +45,6 @@ publicidad/promo-redes/cuadros-*/
 publicidad/promo-redes/prueba/
 publicidad/promo-redes/*.mp4
 publicidad/promo-redes/*.wav
+
+# Modelo de voz de Vosk: lo baja el workflow de Android al compilar (Fase 4B)
+app/android/app/src/main/assets/modelo-voz/

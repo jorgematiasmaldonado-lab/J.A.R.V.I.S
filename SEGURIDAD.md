@@ -185,6 +185,15 @@
 | **Nombres de apps en Gemini o en la auditoría** | `estado_guardian` entrega solo categoría, estado y minutos. La auditoría del barrido guarda solo cantidades. | Prueba del informe sin `http` ni nombres |
 | **Barrido manual usado para saturar** | `guardian_revisar`: uno por minuto, con la misma marca que el reloj; además, los límites generales de acciones. | Revisión del código |
 
+## Revisión Fase 4B-1 (prueba de la palabra "Jarvis")
+- Vosk reconoce **dentro del celular**: el audio no sale del teléfono ni pasa por Gemini ni Supabase.
+- Librerías nuevas con versión fija: Vosk 0.3.75 (Apache 2.0) y JNA 5.18.1, desde Maven Central.
+- El modelo de voz se baja del sitio oficial de Vosk en GitHub Actions y se verifica por su huella SHA-256. Si no coincide, la compilación falla.
+- El modelo se copia a la memoria interna de la app, no a carpetas compartidas.
+- La prueba solo corre con Ajustes abierto y la app en primer plano: al cerrar Ajustes o salir de la app, se detiene.
+- Lo que oye el reconocedor se muestra con textContent y no se guarda en ningún lado.
+- No se pide ningún permiso nuevo: usa el micrófono que la app ya tenía.
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

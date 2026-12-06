@@ -96,6 +96,8 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 
 ## Fase 4B · Palabra "Jarvis" (Vosk)
 
+**Estado:** 4B-1 (pantalla de prueba en Ajustes) programada. Falta que usted la pruebe y pase los resultados. Después, 4B-2.
+
 **Objetivo:** que el celular escuche "Jarvis" sin cortarse, también con la pantalla apagada, sin mandar audio a internet.
 
 **Qué se hace:**

@@ -69,6 +69,22 @@ test("app: avisos en el celular, huella en Confirmar, voz nativa y voces en Ajus
 
     await p.click("#btnConfig");
     assert.ok((await p.textContent("#cfgVoz")).includes("es-ar-x-voz1"), "Ajustes muestra las voces del celular");
+
+    // Fase 4B-1: prueba de la palabra "Jarvis" (Vosk simulado)
+    assert.equal(await p.isVisible("#secPalabra"), true, "la prueba aparece en la app");
+    await p.selectOption("#palModo", "gramatica");
+    await p.click("#palBoton");
+    await p.waitForFunction(() => document.getElementById("palDetecciones").textContent === "1");
+    assert.equal(await p.textContent("#palOido"), "hola jarvis");
+    assert.ok((await p.textContent("#palLista")).includes("hola jarvis"));
+    assert.equal(await p.textContent("#palBateria"), "80→80%");
+    n = await nativo();
+    assert.ok(n.some((x) => x.me === "palabraPrueba" && x.op.modo === "gramatica"));
+    // Al cerrar Ajustes, la prueba se detiene sola
+    await p.click("#btnCerrarModal");
+    await p.waitForFunction(() => window.__nativo.some((x) => x.me === "palabraParar"));
+    assert.equal(await p.textContent("#palBoton"), "▶ Empezar");
+    assert.ok((await p.textContent("#palResumen")).includes("1 detecciones"));
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });

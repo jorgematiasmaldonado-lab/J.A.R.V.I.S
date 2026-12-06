@@ -166,11 +166,19 @@ async function comoApp(pagina) {
         }
         if (me === "voces") return Promise.resolve({ voces: [{ nombre: "es-ar-x-voz1", idioma: "es-AR", red: false }] });
         if (me === "verificarIdentidad") return Promise.resolve(window.__huella ? { ok: true } : { ok: false, motivo: "Cancelado" });
+        if (me === "bateria") return Promise.resolve({ nivel: 80, cargando: false });
         if (me === "hablar") return new Promise((ok) => setTimeout(() => ok({ cortada: false }), 50));
         return Promise.resolve({});
       },
       nativeCallback: (pl, me, op, cb) => {
         window.__nativo.push({ pl, me, op });
+        if (me === "palabraPrueba") {
+          setTimeout(() => cb({ tipo: "cargando" }), 10);
+          setTimeout(() => cb({ tipo: "listo" }), 30);
+          setTimeout(() => cb({ tipo: "parcial", texto: "hola jarvis" }), 60);
+          setTimeout(() => cb({ tipo: "detectada", texto: "hola jarvis" }), 70);
+          return "cb2";
+        }
         setTimeout(() => cb({ tipo: "listo" }), 20);
         setTimeout(() => cb({ tipo: "parcial", texto: "qué hora" }), 60);
         setTimeout(() => cb({ tipo: "final", texto: "qué hora es" }), 100);

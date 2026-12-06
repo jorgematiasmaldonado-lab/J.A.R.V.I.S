@@ -491,6 +491,17 @@ Cómo se arma: el workflow **App Android** compila la web con Capacitor (sin cla
 
 Las versiones nuevas se instalan **encima** desde el mismo enlace, sin perder la sesión. La huella del certificado está en cada Release para comprobar que el APK es el original.
 
+### Prueba de la palabra "Jarvis" (Fase 4B-1)
+En la app, **Ajustes → Prueba de la palabra «Jarvis»**. Usa Vosk, reconocimiento de voz que corre **dentro del celular**: el audio no sale del teléfono.
+- **Modo libre:** muestra todo lo que entiende y cuenta cuando aparece "Jarvis" (o cómo lo escribe: yarvis, jarbis…).
+- **Modo palabra:** el reconocedor solo busca "Jarvis". Suele ser más preciso.
+- Cuenta detecciones, minutos y batería al empezar contra ahora. Suena un tono y vibra en cada detección.
+- **Copiar resumen** deja el resultado listo para pegarlo en el chat con Claude Code.
+
+Cómo probar: diga "Jarvis" 10 veces y anote cuántas detectó. Después déjela andando 15 minutos con la tele o en el auto, sin decirlo: cada detección es una falsa alarma. La prueba se detiene al cerrar Ajustes o salir de la app; la escucha con pantalla apagada llega en la 4B-2.
+
+El modelo chico en español (unos 40 MB) se baja del sitio oficial de Vosk al compilar, se verifica por su huella y va dentro de la APK.
+
 ## Solidez (Fase 4S)
 
 ### Pruebas automáticas de la web y la app
@@ -592,6 +603,9 @@ App de Android (Fase 4A), con versión fija en `app/package.json` y `package-loc
 | Capacitor (core, android, cli) | 8.6.2 | Envuelve la web en la app. No se carga en la web: el puente lo inyecta Android |
 | @capacitor/local-notifications | 8.3.1 | Alarmas y notificaciones del celular |
 | AndroidX Biometric (Google) | 1.1.0 | Huella / PIN |
+| Vosk (Alpha Cephei, Apache-2.0) | 0.3.75 | Palabra "Jarvis" dentro del celular (Fase 4B) |
+| JNA | 5.18.1 | La necesita Vosk para su parte nativa |
+| Modelo vosk-model-small-es-0.42 | fijo por huella | Modelo chico de voz en español, se baja al compilar |
 
 Pruebas (solo en GitHub, nunca van en la web ni en la app), con versión fija en `pruebas-web/package-lock.json`:
 

@@ -14,6 +14,7 @@ import { cargarActividad, cargarMemoria } from "./paneles.js";
 import { cargarConexiones, cargarHoy, conectarVoz, retornoDeGoogle, revisarAvisos } from "./organizacion.js";
 import * as cerebro from "./cerebro.js";
 import * as guardian from "./guardian.js";
+import * as palabra from "./palabra.js";
 import { golpeOnda, iniciarOndas } from "./ondas.js";
 import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
 import { programarAvisos } from "./notificaciones.js";
@@ -420,6 +421,7 @@ $("btnConfig").onclick = () => {
   $("cfgMinimo").value = String(ajustes.licencias_minimo ?? 0);
   $("cfgEtacSalud").checked = !!ajustes.etac_salud;
   cargarVoces();
+  palabra.preparar();
   abrirModal();
   cargarConexiones();
 };
