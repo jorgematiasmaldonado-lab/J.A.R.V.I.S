@@ -6,7 +6,7 @@
 # Uso (en su PC, Git Bash): bash restaurar-copia.sh <copia.cms> <jarvis-copia-PRIVADA.pem> [carpeta]
 # Pide la frase de la llave privada y deja los archivos SQL en la
 # carpeta (por defecto ./copia-abierta). No toca ninguna base de datos:
-# para volver a cargarla, siga "Restaurar una copia" en el README.
+# para volver a cargarla, siga docs/RECUPERACION.md.
 # Ojo: lo abierto tiene sus datos sin cifrar. Bórrelo al terminar.
 # =====================================================================
 set -euo pipefail
@@ -24,7 +24,15 @@ if ! openssl cms -decrypt -binary -inform DER -in "$archivo" -inkey "$privada" -
   echo "✗ No se pudo abrir: la frase no es la correcta, la llave no es la de esta copia, o el archivo fue modificado."
   exit 1
 fi
-mkdir -p "$destino"
+(umask 077; mkdir -p "$destino")
 tar -C "$destino" -xzf "$tmp/copia.tar.gz"
 echo "✓ Copia abierta en $destino:"
 ls -la "$destino"
+if [[ -f "$destino/clave-datos.sql" ]]; then
+  echo
+  echo "⚠ clave-datos.sql tiene la clave que cifra nombres y documentos."
+  echo "  Cárguela en el proyecto nuevo (docs/RECUPERACION.md) y BORRE la carpeta $destino al terminar."
+else
+  echo
+  echo "Esta copia es anterior a la Fase 5: no trae la clave de datos."
+fi

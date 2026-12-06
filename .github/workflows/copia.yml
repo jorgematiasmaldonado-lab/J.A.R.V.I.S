@@ -11,7 +11,8 @@
 #      herramienta oficial de Supabase.
 #   3. Se cifra con la llave PÚBLICA (COPIA_CERTIFICADO) antes de guardarse:
 #      solo la llave privada del dueño, que no está en ningún servidor, la
-#      puede abrir. Se guarda 13 semanas como artefacto del workflow.
+#      puede abrir. Se guarda 90 días como artefacto del workflow
+#      y, si Google está conectado con permiso de Drive, también en su Drive.
 #
 # Entorno "copias" (SIN aprobación, solo rama main):
 #   Secrets:   SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_REF, TELEGRAM_BOT_TOKEN (opcional)
@@ -114,12 +115,33 @@ jobs:
           for t in dueno ajustes mensajes memorias actividad; do
             grep -q "public.${t}\b\|\"public\".\"${t}\"" copia/datos-public.sql || { echo "::error::La copia no tiene la tabla ${t}."; exit 1; }
           done
+          # Clave de cifrado de nombres y documentos (Supabase Vault). Sin ella,
+          # una restauración en un proyecto nuevo no podría leerlos (Fase 5).
+          # Nunca se muestra: va directo al archivo, que se cifra en el paso siguiente.
+          umask 077
+          clave=$(psql "$DB_URL" -X -At -v ON_ERROR_STOP=1 -c "select public.clave_datos()")
+          [[ "$clave" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "::error::No pude leer la clave de datos de Vault (o no tiene el formato esperado)."; exit 1; }
+          echo "::add-mask::$clave"
+          cat > copia/clave-datos.sql <<EOF3
+          -- Vuelve a cargar la clave de cifrado de nombres y documentos en Supabase Vault.
+          -- Correr DESPUÉS de aplicar las migraciones y ANTES de usar Jarvis.
+          do \$\$
+          begin
+            if exists (select 1 from vault.secrets where name = 'jarvis_clave_datos') then
+              perform vault.update_secret((select id from vault.secrets where name = 'jarvis_clave_datos'), '${clave}');
+            else
+              perform vault.create_secret('${clave}', 'jarvis_clave_datos', 'Clave de cifrado de los datos de terceros de J.A.R.V.I.S. (no borrar)');
+            end if;
+          end \$\$;
+          EOF3
+          unset clave
           cat > copia/LEEME.txt <<EOF2
           Copia de J.A.R.V.I.S. del $(date -u +%Y-%m-%dT%H:%MZ) (código ${GITHUB_SHA:0:7}).
           esquema.sql       estructura de la base
           datos-public.sql  datos de Jarvis (tareas, memoria, documentos, actividad...)
           datos-auth.sql    su usuario y su verificación en dos pasos (sin sesiones)
-          NO incluye: las claves de Supabase Vault ni los secrets de las funciones.
+          clave-datos.sql   la clave que cifra nombres y documentos (¡secreta! borrar al terminar)
+          NO incluye: el permiso de Google ni los secrets de las funciones (se vuelven a cargar).
           Para restaurar: README → "Restaurar una copia".
           EOF2
           du -sh copia/*
@@ -144,7 +166,7 @@ jobs:
         run: |
           bytes=$(stat -c %s "${NOMBRE}.cms")
           psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -c "update public.config_privada set copia_ultima = now(), copia_bytes = ${bytes} where id = 1"
-          echo "✓ Copia ${NOMBRE} guardada (${bytes} bytes cifrados, se conserva 13 semanas)."
+          echo "✓ Copia ${NOMBRE} guardada (${bytes} bytes cifrados, se conserva 90 días)."
 
       - name: Avisar si falló
         if: failure()
