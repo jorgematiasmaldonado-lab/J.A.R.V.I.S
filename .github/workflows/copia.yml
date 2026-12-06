@@ -168,6 +168,25 @@ jobs:
           psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -c "update public.config_privada set copia_ultima = now(), copia_bytes = ${bytes} where id = 1"
           echo "✓ Copia ${NOMBRE} guardada (${bytes} bytes cifrados, se conserva 90 días)."
 
+      - name: Copia también en Google Drive (Fase 5)
+        # Va YA CIFRADA al reloj de Jarvis, que la sube a la carpeta "Jarvis · Copias".
+        # Si Google no está conectado o falta el permiso, solo avisa: la copia de GitHub ya quedó.
+        run: |
+          set -uo pipefail
+          secreto=$(psql "$DB_URL" -X -At -v ON_ERROR_STOP=1 -c "select secreto_reloj from public.config_privada where id = 1") || secreto=""
+          [[ -n "$secreto" ]] || { echo "::warning::No pude leer el secreto del reloj: la copia no se subió a Drive."; exit 0; }
+          echo "::add-mask::$secreto"
+          respuesta=$(curl -sS --max-time 120 -X POST "https://${PROJECT_REF}.supabase.co/functions/v1/jarvis-cron" \
+            -H "x-jarvis-reloj: ${secreto}" -H "x-jarvis-tarea: copia_drive" -H "x-copia-nombre: ${NOMBRE}.cms" \
+            -H "Content-Type: application/octet-stream" --data-binary "@${NOMBRE}.cms" 2>&1) || respuesta='{"subida":false,"motivo":"no respondió el reloj"}'
+          unset secreto
+          if printf '%s' "$respuesta" | jq -e '.subida == true' >/dev/null 2>&1; then
+            echo "✓ Copia guardada también en su Google Drive (carpeta «Jarvis · Copias»)."
+          else
+            motivo=$(printf '%s' "$respuesta" | jq -r '.motivo // .error // "respuesta inesperada"' 2>/dev/null | cut -c1-200)
+            echo "::warning::La copia no se subió a Drive: ${motivo:-respuesta inesperada}"
+          fi
+
       - name: Avisar si falló
         if: failure()
         run: |

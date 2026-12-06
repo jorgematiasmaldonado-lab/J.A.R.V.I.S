@@ -6,6 +6,8 @@
 //     calendar.events     ver y crear eventos
 //     drive.readonly      buscar y leer archivos de Drive (Fase 3C-1, sin modificar nada)
 //     contacts.readonly   leer los contactos (Fase 3C-1)
+//     drive.file          guardar la copia de seguridad cifrada (Fase 5): solo
+//                         ve y toca los archivos que Jarvis mismo crea
 //   Google deja otorgarlos uno por uno: se guarda cuáles se dieron.
 // - El refresh token vive cifrado en Supabase Vault; acá solo se pide un
 //   token de acceso de corta duración cada vez que hace falta.
@@ -17,7 +19,8 @@ import { admin } from "./seguridad.ts";
 export const ALCANCE = "https://www.googleapis.com/auth/calendar.events";
 export const ALCANCE_DRIVE = "https://www.googleapis.com/auth/drive.readonly";
 export const ALCANCE_CONTACTOS = "https://www.googleapis.com/auth/contacts.readonly";
-const ALCANCES = [ALCANCE, ALCANCE_DRIVE, ALCANCE_CONTACTOS];
+export const ALCANCE_COPIAS = "https://www.googleapis.com/auth/drive.file";
+const ALCANCES = [ALCANCE, ALCANCE_DRIVE, ALCANCE_CONTACTOS, ALCANCE_COPIAS];
 const AUTORIZAR = "https://accounts.google.com/o/oauth2/v2/auth";
 // GOOGLE_APIS_URL permite apuntar a un Google de prueba (nunca se usa en producción)
 const PRUEBA = (Deno.env.get("GOOGLE_APIS_URL") ?? "").replace(/\/$/, "");
@@ -128,10 +131,11 @@ export async function accesoGoogle(userId: string): Promise<string> {
 }
 
 /** ¿Qué permisos de Google tiene hoy el dueño? (sin llamar a Google) */
-export async function permisosGoogle(userId: string): Promise<{ conectado: boolean; drive: boolean; contactos: boolean }> {
+export async function permisosGoogle(userId: string): Promise<{ conectado: boolean; drive: boolean; contactos: boolean; copias: boolean }> {
   const { data } = await admin().from("ajustes").select("google_conectado, google_alcances").eq("user_id", userId).maybeSingle();
   const a: string[] = data?.google_alcances ?? [];
-  return { conectado: !!data?.google_conectado, drive: !!data?.google_conectado && a.includes(ALCANCE_DRIVE), contactos: !!data?.google_conectado && a.includes(ALCANCE_CONTACTOS) };
+  const con = !!data?.google_conectado;
+  return { conectado: con, drive: con && a.includes(ALCANCE_DRIVE), contactos: con && a.includes(ALCANCE_CONTACTOS), copias: con && a.includes(ALCANCE_COPIAS) };
 }
 
 export async function revocar(token: string): Promise<void> {

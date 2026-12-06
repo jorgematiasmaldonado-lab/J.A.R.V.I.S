@@ -4,13 +4,13 @@
 //
 // Una vez por día (08:00) el reloj revisa que cada pieza responda:
 // modelo, Telegram, Google, GitHub, ETAC, el propio reloj, la copia de
-// seguridad y los errores e intentos de acceso de las últimas 24 h.
+// seguridad (y su copia en Drive) y los errores e intentos de acceso de las últimas 24 h.
 // Si algo falla, avisa por Telegram con qué pasa y cómo arreglarlo.
 // Si todo anda, solo escribe los lunes ("todo en orden").
 // Nada de lo que se revisa ni se envía contiene datos personales.
 // =====================================================================
 
-import { accesoGoogle } from "./google.ts";
+import { ALCANCE_COPIAS, accesoGoogle } from "./google.ts";
 import { githubConfigurado, revisarToken } from "./github.ts";
 import { etacConfigurado, leerEtac } from "./etac.ts";
 import { estadoWebhook, nombreDelBot, telegramConfigurado } from "./telegram.ts";
@@ -41,6 +41,26 @@ export function chequeoCopia(ultima: string | null, ahora = new Date()): Chequeo
     ? { nombre: "Copia de seguridad", ok: false, detalle: `la última tiene ${dias} días`,
       arreglo: "En GitHub → Actions → «Copia de seguridad», revise si falló o si GitHub pausó la tarea programada." }
     : { nombre: "Copia de seguridad", ok: true, detalle: dias === 0 ? "de hoy" : `de hace ${dias} día(s)` };
+}
+
+/**
+ * ¿La última copia llegó también al Drive? (Fase 5) Si Google no está
+ * conectado no se exige; si está conectado sin el permiso, se pide darlo.
+ */
+export function chequeoCopiaDrive(op: { googleConectado: boolean; permisoCopias: boolean; copiaUltima: string | null; driveUltima: string | null }): Chequeo {
+  const nombre = "Copia en Drive";
+  if (!op.googleConectado) return { nombre, ok: true, detalle: "Google no conectado" };
+  if (!op.permisoCopias) {
+    return { nombre, ok: false, detalle: "falta el permiso para guardar copias en Drive",
+      arreglo: "Ajustes → Conexiones → «Dar permisos» y marque la opción de Drive para las copias." };
+  }
+  if (!op.copiaUltima) return { nombre, ok: true, detalle: "todavía no hay copias" };
+  // La subida a Drive ocurre después de anotar la copia: si es más vieja que la copia, no llegó
+  if (!op.driveUltima || Date.parse(op.driveUltima) < Date.parse(op.copiaUltima) - 6 * 3_600_000) {
+    return { nombre, ok: false, detalle: "la última copia no llegó al Drive",
+      arreglo: "Mire en Actividad el motivo (copia_drive) o en GitHub → Actions → «Copia de seguridad»." };
+  }
+  return { nombre, ok: true, detalle: "la última copia está en su Drive" };
 }
 
 /** Revisa el vencimiento del token de GitHub. */
@@ -125,7 +145,7 @@ async function chequeoTelegram(pausado: boolean): Promise<Chequeo> {
 export async function revisarSalud(userId: string, op: { googleConectado: boolean; etacConectado: boolean; telegramPausado: boolean }): Promise<Chequeo[]> {
   const db = admin();
   const hace24 = new Date(Date.now() - DIA).toISOString();
-  const [modelo, telegram, google, github, etac, reloj, copia, errores, denegados] = await Promise.all([
+  const [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, errores, denegados] = await Promise.all([
     intentar("Modelo", chequeoModelo, "Revise GEMINI_API_KEY y LLM_MODELO en Supabase."),
     intentar("Telegram", () => chequeoTelegram(op.telegramPausado), "Revise TELEGRAM_BOT_TOKEN en Supabase."),
     op.googleConectado
@@ -145,8 +165,17 @@ export async function revisarSalud(userId: string, op: { googleConectado: boolea
         : { nombre: "Reloj", ok: true, detalle: n < 0 ? "funciona (sin historial)" : "sin fallas" };
     }),
     db.from("config_privada").select("copia_ultima").eq("id", 1).maybeSingle().then(({ data }) => chequeoCopia(data?.copia_ultima ?? null)),
+    Promise.all([
+      db.from("config_privada").select("copia_ultima, copia_drive_ultima").eq("id", 1).maybeSingle(),
+      db.from("ajustes").select("google_alcances").eq("user_id", userId).maybeSingle(),
+    ]).then(([c, a]) => chequeoCopiaDrive({
+      googleConectado: op.googleConectado,
+      permisoCopias: ((a.data?.google_alcances ?? []) as string[]).includes(ALCANCE_COPIAS),
+      copiaUltima: c.data?.copia_ultima ?? null,
+      driveUltima: c.data?.copia_drive_ultima ?? null,
+    })),
     db.from("actividad").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("ok", false).neq("tipo", "acceso_denegado").gte("creado", hace24),
     db.from("actividad").select("id", { count: "exact", head: true }).eq("tipo", "acceso_denegado").gte("creado", hace24),
   ]);
-  return [modelo, telegram, google, github, etac, reloj, copia, ...chequeosActividad(errores.count ?? 0, denegados.count ?? 0)];
+  return [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, ...chequeosActividad(errores.count ?? 0, denegados.count ?? 0)];
 }

@@ -8,6 +8,8 @@
 //   3. Enviar el resumen matutino.
 //   4-5. Copiar nombres de contactos y de ETAC a "Nombres protegidos".
 //   6. Vigilancia diaria de la salud del sistema (08:00, Fase 4S).
+// Además, con el encabezado x-jarvis-tarea: copia_drive, recibe la copia de
+// seguridad YA CIFRADA desde el workflow y la sube al Drive (Fase 5).
 // Autenticación: encabezado x-jarvis-reloj con un secreto generado dentro
 // de la base (config_privada). No acepta llamadas de navegadores.
 // =====================================================================
@@ -21,6 +23,7 @@ import { ALCANCE_CONTACTOS } from "../_compartido/google.ts";
 import { sincronizarContactos } from "../_compartido/google-datos.ts";
 import { etacConfigurado, sincronizarNombresEtac } from "../_compartido/etac.ts";
 import { admin, registrarActividad } from "../_compartido/seguridad.ts";
+import { MAX_BYTES_COPIA, subirCopiaDrive } from "../_compartido/copia-drive.ts";
 import { compararSeguro, enviar } from "../_compartido/telegram.ts";
 import { armarInforme, revisarSalud } from "../_compartido/vigilancia.ts";
 import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
@@ -49,6 +52,9 @@ async function atender(req: Request): Promise<Response> {
   const { data: dueno } = await db.from("dueno").select("user_id").limit(1).maybeSingle();
   if (!dueno) return json(200, { nada: "sin dueño" });
   const userId = dueno.user_id as string;
+
+  // ---------------- Copia de seguridad cifrada → Google Drive (Fase 5) ----------------
+  if (req.headers.get("x-jarvis-tarea") === "copia_drive") return await copiaDrive(req, userId);
 
   const { data: aj } = await db.from("ajustes")
     .select(`${COLUMNAS_AJUSTES}, resumen_activo, resumen_hora, ultimo_resumen, avisar_eventos, google_alcances, contactos_sincronizado, etac_conectado, etac_sincronizado, telegram_pausado_chat`).eq("user_id", userId).maybeSingle();
@@ -155,4 +161,22 @@ async function atender(req: Request): Promise<Response> {
     }
   }
   return json(200, informe);
+}
+
+/** Recibe la copia cifrada del workflow y la sube a Drive. Nunca falla en silencio. */
+async function copiaDrive(req: Request, userId: string): Promise<Response> {
+  const largo = Number(req.headers.get("content-length") ?? "0");
+  if (largo > MAX_BYTES_COPIA) return json(413, { subida: false, motivo: "la copia es demasiado grande" });
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  const nombre = req.headers.get("x-copia-nombre");
+  try {
+    const r = await subirCopiaDrive(userId, nombre ?? "", bytes);
+    await registrarActividad(userId, { tipo: "copia_drive", canal: "reloj", ok: r.subida, resultado: r.subida ? { bytes: r.bytes } : { motivo: r.motivo } });
+    return json(200, r);
+  } catch (e) {
+    const motivo = (e as Error).message;
+    console.error("copia_drive:", motivo);
+    await registrarActividad(userId, { tipo: "copia_drive", canal: "reloj", ok: false, resultado: { motivo } });
+    return json(200, { subida: false, motivo });
+  }
 }

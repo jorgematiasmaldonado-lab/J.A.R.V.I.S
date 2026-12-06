@@ -210,10 +210,10 @@ export async function cargarConexiones() {
   try {
     estadoConexiones = await api.conexiones();
     const c = estadoConexiones;
-    const faltan = c.google && (!c.google_drive || !c.google_contactos);
+    const faltan = c.google && (!c.google_drive || !c.google_contactos || !c.google_copias);
     $("conexGoogleEstado").textContent = c.google
-      ? `Calendar ✓ · Drive ${c.google_drive ? "✓" : "✗"} · Contactos ${c.google_contactos ? "✓" : "✗"}` +
-        (faltan ? " — toque «Dar permisos» y marque Drive y Contactos en Google." : " (todo en solo lectura, salvo crear eventos).")
+      ? `Calendar ✓ · Drive ${c.google_drive ? "✓" : "✗"} · Contactos ${c.google_contactos ? "✓" : "✗"} · Copias en Drive ${c.google_copias ? "✓" : "✗"}` +
+        (faltan ? " — toque «Dar permisos» y marque todas las opciones en Google." : " (lectura, salvo crear eventos y guardar sus copias cifradas).")
       : c.google_configurado ? "No conectado." : "Falta configurar Google en el servidor (README, Fase 2).";
     $("btnGoogle").textContent = faltan ? "Dar permisos" : c.google ? "Desconectar" : "Conectar";
     $("btnGoogle").dataset.modo = faltan ? "permisos" : c.google ? "desconectar" : "conectar";

@@ -353,6 +353,7 @@ async function atender(req: Request): Promise<Response> {
         return respuestaJson(req, 200, {
           google_drive: permisos.drive,
           google_contactos: permisos.contactos,
+          google_copias: permisos.copias,
           etac_configurado: etacConfigurado(),
           ...(await estadoEtac(userId)),
           github_configurado: githubConfigurado(),
