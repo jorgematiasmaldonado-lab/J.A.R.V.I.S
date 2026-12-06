@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**90 %** · **Fase 4S — Solidez.** El código está listo; falta aprobar los despliegues y configurar la copia de seguridad.
+**90 %** · **Fase 4S — Solidez.** El código está listo y la copia de seguridad ya funciona. Siguen sus tareas del paso 0 y la Fase 5.
 
 ## Último trabajo hecho
 - La primera copia de seguridad cifrada se hizo el 6 de diciembre. Desde ahora corre sola cada domingo.
