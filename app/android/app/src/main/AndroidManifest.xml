@@ -55,6 +55,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Abrir la app sobre la pantalla bloqueada (como una alarma) y vibrar al oír "Jarvis" -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Android 11+: para poder ver el servicio de voz y la síntesis del sistema -->
     <queries>

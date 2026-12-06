@@ -167,8 +167,8 @@ async function comoApp(pagina) {
         if (me === "voces") return Promise.resolve({ voces: [{ nombre: "es-ar-x-voz1", idioma: "es-AR", red: false }] });
         if (me === "verificarIdentidad") return Promise.resolve(window.__huella ? { ok: true } : { ok: false, motivo: "Cancelado" });
         if (me === "bloqueo") return Promise.resolve({ bloqueado: !!window.__bloqueado, responder: true });
-        if (me === "escuchaEstado") return Promise.resolve({ activo: false, desde: 420, hasta: 1380, bloqueado: true, corriendo: false, escuchando: false, superposicion: false });
-        if (me === "escuchaConfigurar") return Promise.resolve({ ...op, corriendo: true, escuchando: true, superposicion: false });
+        if (me === "escuchaEstado") return Promise.resolve({ activo: false, desde: 420, hasta: 1380, bloqueado: true, corriendo: false, escuchando: false, superposicion: false, ultima: 0, xiaomi: true, pantallaCompleta: false });
+        if (me === "escuchaConfigurar") return Promise.resolve({ ...op, corriendo: true, escuchando: true, superposicion: false, ultima: 0, xiaomi: true, pantallaCompleta: false });
         if (me === "bateria") return Promise.resolve({ nivel: 80, cargando: false });
         if (me === "hablar") return new Promise((ok) => setTimeout(() => ok({ cortada: false }), 50));
         return Promise.resolve({});

@@ -80,6 +80,13 @@ export function iniciar() {
 const aMin = (hhmm) => { const [h, m] = String(hhmm || "00:00").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
 const aHora = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
+function haceCuanto(ms) {
+  const min = Math.round((Date.now() - ms) / 60_000);
+  if (min < 1) return "recién";
+  if (min < 60) return `hace ${min} min`;
+  return new Date(ms).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
 function pintar(e) {
   if (!e) return;
   $("escActivo").checked = !!e.activo;
@@ -87,6 +94,9 @@ function pintar(e) {
   $("escHasta").value = aHora(e.hasta ?? 1380);
   $("escBloqueado").checked = e.bloqueado !== false;
   $("escSuperposicion").hidden = !e.activo || !!e.superposicion;
+  $("escPantallaCompleta").hidden = !e.activo || e.pantallaCompleta !== false;
+  $("escXiaomi").hidden = !e.activo || !e.xiaomi;
+  $("escUltima").textContent = e.ultima ? haceCuanto(e.ultima) : "nunca";
   $("escEstado").textContent = !e.activo ? "apagada"
     : e.escuchando ? "escuchando «Jarvis»"
     : e.corriendo ? "en pausa (fuera de horario o mientras habla)" : "arrancando…";
@@ -122,8 +132,11 @@ export function preparar() {
 }
 
 for (const id of ["escActivo", "escDesde", "escHasta", "escBloqueado"]) $(id).addEventListener("change", guardar);
-$("escPermiso").onclick = async () => {
-  try { await llamar("pedirSuperposicion"); } catch { /* sin ese ajuste en este Android */ }
+const abrirAjuste = (metodo) => async () => {
+  try { await llamar(metodo); } catch { /* sin ese ajuste en este Android */ }
 };
+$("escPermiso").onclick = abrirAjuste("pedirSuperposicion");
+$("escPermisoPC").onclick = abrirAjuste("pedirPantallaCompleta");
+$("escPermisoXiaomi").onclick = abrirAjuste("abrirPermisosApp");
 // Al volver de Ajustes de Android, ver si ya dio el permiso
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("modal").hidden && esApp()) refrescar(); });

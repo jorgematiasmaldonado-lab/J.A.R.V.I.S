@@ -506,6 +506,8 @@ El modelo chico en español (unos 40 MB) se baja del sitio oficial de Vosk al co
 En la app, **Ajustes → Escucha permanente de «Jarvis»**:
 1. Activar **Escuchar «Jarvis» siempre** y elegir el horario (por defecto de 07:00 a 23:00). Fuera del horario no escucha ni gasta batería.
 2. Tocar **Dar el permiso** y activar **Mostrar sobre otras apps** para J.A.R.V.I.S. Sin ese permiso, al oír «Jarvis» queda un aviso para tocar.
+   Si aparecen, dar también **notificaciones de pantalla completa** (Android 14 o más) y, en Xiaomi, **Mostrar en pantalla de bloqueo** y **Abrir ventanas nuevas en segundo plano**. En Ajustes se ve la última vez que oyó «Jarvis»: sirve para saber si escucha.
+   Al oír «Jarvis» vibra corto: si vibra pero no se abre, falta alguno de esos permisos.
 3. Queda un aviso fijo en la barra: «Escuchando «Jarvis»». Desde ahí también se apaga.
 
 Cómo funciona: Vosk escucha dentro del celular, en modo palabra. Al oír «Jarvis» prende la pantalla, abre la app y escucha la pregunta con el reconocimiento de siempre. Mientras Jarvis escucha o habla, la escucha se pausa sola.

@@ -29,6 +29,10 @@ test("escucha: Ajustes la activa con horario; al oír Jarvis bloqueado, vista m�
     const conf = (await p.evaluate(() => window.__nativo)).filter((x) => x.me === "escuchaConfigurar").pop().op;
     assert.deepEqual(conf, { activo: true, desde: 510, hasta: 1380, bloqueado: true });
     assert.equal(await p.isVisible("#escSuperposicion"), true, "pide Mostrar sobre otras apps");
+    assert.equal(await p.isVisible("#escPantallaCompleta"), true, "pide pantalla completa");
+    assert.equal(await p.isVisible("#escXiaomi"), true, "muestra los permisos de Xiaomi");
+    await p.click("#escPermisoXiaomi");
+    await p.waitForFunction(() => window.__nativo.some((x) => x.me === "abrirPermisosApp"));
     await p.click("#btnCerrarModal");
 
     // Oyó "Jarvis" con el celular bloqueado

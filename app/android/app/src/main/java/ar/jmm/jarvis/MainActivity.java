@@ -37,6 +37,7 @@ public class MainActivity extends BridgeActivity {
     /** Abierta por la escucha de "Jarvis": prende la pantalla y decide si se ve sobre el bloqueo. */
     private void despertar(Intent i) {
         if (i == null || !i.getBooleanExtra(EscuchaServicio.EXTRA_DESPERTAR, false)) return;
+        EscuchaServicio.quitarAviso(this);
         KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         boolean bloqueado = km != null && km.isKeyguardLocked();
         boolean sobreBloqueo = bloqueado && EscuchaServicio.responderBloqueado(this);

@@ -525,7 +525,16 @@
           <p class="text-amber-300">Para abrirse solo al oír «Jarvis», Android pide el permiso «Mostrar sobre otras apps». Sin él, queda un aviso para tocar.</p>
           <button id="escPermiso" class="border border-amber-600 rounded px-3 py-1 text-amber-200">Dar el permiso</button>
         </div>
+        <div id="escPantallaCompleta" class="border border-amber-700/60 rounded p-2 space-y-1" hidden>
+          <p class="text-amber-300">Para abrirse con la pantalla bloqueada, como una alarma, falta el permiso de «notificaciones de pantalla completa».</p>
+          <button id="escPermisoPC" class="border border-amber-600 rounded px-3 py-1 text-amber-200">Dar el permiso</button>
+        </div>
+        <div id="escXiaomi" class="border border-cyan-800 rounded p-2 space-y-1" hidden>
+          <p class="text-cyan-400">En Xiaomi active también: «Mostrar en pantalla de bloqueo» y «Abrir ventanas nuevas en segundo plano».</p>
+          <button id="escPermisoXiaomi" class="border border-cyan-700 rounded px-3 py-1">Abrir permisos de Xiaomi</button>
+        </div>
         <p class="text-cyan-500">Estado: <span id="escEstado">–</span></p>
+        <p class="text-cyan-500">Última vez que oyó «Jarvis»: <span id="escUltima">nunca</span></p>
       </div>
     </section>
 

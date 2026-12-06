@@ -28,6 +28,8 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 
 import androidx.core.app.NotificationCompat;
@@ -67,6 +69,14 @@ public class EscuchaServicio extends Service {
     static int desde(Context c) { return prefs(c).getInt("desde", 7 * 60); }
     static int hasta(Context c) { return prefs(c).getInt("hasta", 23 * 60); }
     static boolean responderBloqueado(Context c) { return prefs(c).getBoolean("bloqueado", true); }
+    /** Última vez que oyó "Jarvis" (ms), para ver en Ajustes si la escucha funciona. */
+    static long ultimaDeteccion(Context c) { return prefs(c).getLong("ultima", 0); }
+
+    /** La app ya se abrió: se quita el aviso de "lo escuché". */
+    static void quitarAviso(Context c) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(ID_AVISO);
+    }
 
     static void guardar(Context c, boolean activo, int desde, int hasta, boolean bloqueado) {
         prefs(c).edit().putBoolean("activo", activo).putInt("desde", desde).putInt("hasta", hasta).putBoolean("bloqueado", bloqueado).apply();
@@ -184,27 +194,41 @@ public class EscuchaServicio extends Service {
     private void despertar() {
         pausaHasta = 0;
         pausarInterno(PAUSA_DESPERTAR_MS);
+        prefs(this).edit().putLong("ultima", System.currentTimeMillis()).apply();
+        vibrar();
         Intent i = new Intent(this, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_DESPERTAR, true);
-        // Android solo deja abrir una pantalla desde segundo plano con el
-        // permiso "Mostrar sobre otras apps". Sin él, queda un aviso para tocar.
-        boolean puede = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
-        if (puede) {
-            try { startActivity(i); return; } catch (Exception ignorada) { }
-        }
         PendingIntent pi = PendingIntent.getActivity(this, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        // 1) Aviso "de pantalla completa", como el de una alarma: con la pantalla
+        //    apagada o bloqueada, Android abre la app directamente.
         Notification n = new NotificationCompat.Builder(this, CANAL_AVISO)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("J.A.R.V.I.S.")
             .setContentText("Lo escuché, señor. Toque para hablar.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setTimeoutAfter(PAUSA_DESPERTAR_MS)
             .setContentIntent(pi)
+            .setFullScreenIntent(pi, true)
             .build();
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(ID_AVISO, n);
+        // 2) Con "Mostrar sobre otras apps", además se abre directo (pantalla encendida)
+        boolean puede = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
+        if (puede) {
+            try { startActivity(i); } catch (Exception ignorada) { }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void vibrar() {
+        Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (v == null) return;
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(150, VibrationEffect.DEFAULT_AMPLITUDE));
+        else v.vibrate(150);
     }
 
     private boolean enHorario() {

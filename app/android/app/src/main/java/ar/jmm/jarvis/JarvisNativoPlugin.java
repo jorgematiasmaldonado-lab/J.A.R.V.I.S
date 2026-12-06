@@ -140,6 +140,14 @@ public class JarvisNativoPlugin extends Plugin {
         r.put("corriendo", EscuchaServicio.corriendo());
         r.put("escuchando", EscuchaServicio.escuchandoAhora());
         r.put("superposicion", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c));
+        r.put("ultima", EscuchaServicio.ultimaDeteccion(c));
+        r.put("xiaomi", "xiaomi".equalsIgnoreCase(Build.MANUFACTURER));
+        if (Build.VERSION.SDK_INT >= 34) {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            r.put("pantallaCompleta", nm == null || nm.canUseFullScreenIntent());
+        } else {
+            r.put("pantallaCompleta", true);
+        }
         return r;
     }
 
@@ -184,6 +192,40 @@ public class JarvisNativoPlugin extends Plugin {
             return;
         }
         getBridge().executeOnMainThread(() -> call.resolve(estadoEscucha()));
+    }
+
+    /**
+     * Permisos propios de Xiaomi (HyperOS/MIUI): "Mostrar en pantalla de bloqueo"
+     * y "Abrir ventanas nuevas en segundo plano". Si no existe esa pantalla,
+     * abre la información de la app.
+     */
+    @PluginMethod
+    public void abrirPermisosApp(PluginCall call) {
+        Context c = getContext();
+        Intent miui = new Intent("miui.intent.action.APP_PERM_EDITOR")
+            .putExtra("extra_pkgname", c.getPackageName())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { c.startActivity(miui); call.resolve(); return; } catch (Exception ignorada) { }
+        try {
+            c.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("sin_ajuste");
+        }
+    }
+
+    /** Android 14+: permiso para abrirse como una alarma sobre la pantalla bloqueada. */
+    @PluginMethod
+    public void pedirPantallaCompleta(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 34) { call.resolve(); return; }
+        try {
+            getContext().startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getContext().getPackageName()))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("sin_ajuste");
+        }
     }
 
     /** Abre Ajustes de Android en "Mostrar sobre otras apps" para Jarvis. */
