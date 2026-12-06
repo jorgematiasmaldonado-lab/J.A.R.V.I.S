@@ -4,6 +4,9 @@
 //
 // Jarvis en el centro y las apps del dueño girando en órbitas, con un
 // barrido de radar. Canvas sin librerías, mismo estilo que el Cerebro.
+// Efectos: rayos eléctricos azules y dorados que salen del núcleo, una
+// descarga sobre cada app cuando la toca el radar, escudo hexagonal que
+// gira y partículas de datos que recorren las órbitas.
 //   6A-1: carga y muestra las apps (en gris: "esperando primer barrido").
 //   6A-2: el estado real (en línea / lento / alerta) lo llena el servidor.
 // Los nombres y direcciones solo se leen de la base del dueño (RLS) y se
@@ -15,6 +18,7 @@ import { $, el } from "./ui.js";
 
 // ---------------- Colores y utilidades ----------------
 const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", ROJO = "248,113,113", ORO = "251,191,36";
+const ELECTRICO = "125,170,255", ORO2 = "253,230,138", ROJO_RAYO = "255,77,94";
 const VERDE = "134,239,172", AMBAR = "252,211,77", GRIS = "148,163,184";
 const rgba = (c, a) => `rgba(${c},${a})`;
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -31,6 +35,116 @@ let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
 let sitios = [];
 const reloj = () => performance.now() / 1000;
+
+// ---------------- Rayos ----------------
+const MAX_RAYOS = 14;
+let RAYOS = [], IMPACTOS = [], proximoRayo = 0;
+
+/** Línea quebrada tipo relámpago entre dos puntos (subdivisión con desvío). */
+function quebrar(x1, y1, x2, y2, amplitud, niveles = 5) {
+  let pts = [[x1, y1], [x2, y2]], amp = amplitud;
+  for (let n = 0; n < niveles; n++) {
+    const sig = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      const dx = bx - ax, dy = by - ay, largo = Math.hypot(dx, dy) || 1, d = (Math.random() - .5) * amp;
+      sig.push([(ax + bx) / 2 - dy / largo * d, (ay + by) / 2 + dx / largo * d], pts[i]);
+    }
+    pts = sig; amp *= .55;
+  }
+  return pts;
+}
+
+/**
+ * Nace un rayo desde el borde del núcleo.
+ *   destino: {x, y} fijo (una app) o null (un punto al azar de una órbita)
+ */
+function nuevoRayo(t, color, destino = null, fuerte = false) {
+  if (RAYOS.length >= MAX_RAYOS) return;
+  const an = destino ? Math.atan2(destino.y - cy, destino.x - cx) : Math.random() * Math.PI * 2;
+  const largo = destino ? null : R * ORBITAS[Math.random() < .5 ? 0 : 1] * (.95 + Math.random() * .3);
+  RAYOS.push({
+    t0: t, dur: fuerte ? .45 : .28 + Math.random() * .25, color, fuerte, an, largo, destino,
+    rama: Math.random() < .6, forma: null, cuadro: -1,
+  });
+}
+
+function trazar(pts, color, alfa, ancho) {
+  g.strokeStyle = rgba(color, alfa); g.lineWidth = ancho;
+  g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+}
+
+function dibujarRayos(t) {
+  RAYOS = RAYOS.filter((r) => t <= r.t0 + r.dur);
+  IMPACTOS = IMPACTOS.filter((m) => t <= m.t0 + .6);
+  if (!RAYOS.length && !IMPACTOS.length) return;
+  const cuadro = Math.floor(t * 28); // la forma cambia ~28 veces por segundo: chisporrotea
+  g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round";
+  for (const r of RAYOS) {
+    const k = (t - r.t0) / r.dur;
+    const a = Math.sin(Math.PI * Math.min(1, k * 1.7)) * (1 - k * .3) * (.7 + .3 * Math.sin(t * 80 + r.an * 50));
+    if (a <= .02) continue;
+    const x1 = cx + Math.cos(r.an) * R * .3, y1 = cy + Math.sin(r.an) * R * .3;
+    const x2 = r.destino ? r.destino.x : cx + Math.cos(r.an) * r.largo, y2 = r.destino ? r.destino.y : cy + Math.sin(r.an) * r.largo;
+    if (r.cuadro !== cuadro) {
+      r.cuadro = cuadro;
+      const largo = Math.hypot(x2 - x1, y2 - y1);
+      r.forma = quebrar(x1, y1, x2, y2, largo * .22);
+      if (r.rama) {
+        const [bx, by] = r.forma[Math.floor(r.forma.length * (.35 + Math.random() * .3))];
+        const ab = r.an + (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .5), lb = largo * (.2 + Math.random() * .2);
+        r.ramaForma = quebrar(bx, by, bx + Math.cos(ab) * lb, by + Math.sin(ab) * lb, lb * .3, 4);
+      }
+    }
+    const ancho = r.fuerte ? 1.4 : 1;
+    trazar(r.forma, r.color, a * .22, 12 * ancho);  // halo
+    trazar(r.forma, r.color, a * .85, 3.2 * ancho); // cuerpo
+    trazar(r.forma, BLANCO, a, 1.3 * ancho);        // núcleo blanco
+    if (r.rama && r.ramaForma) { trazar(r.ramaForma, r.color, a * .6, 2.2); trazar(r.ramaForma, BLANCO, a * .7, .8); }
+    brillo(x2, y2, r.fuerte ? 22 : 12, r.color, a * .7);
+  }
+  // Onda de impacto sobre la app tocada
+  for (const m of IMPACTOS) {
+    const k = (t - m.t0) / .6;
+    if (k < 0) continue;
+    g.strokeStyle = rgba(m.color, .8 * (1 - k)); g.lineWidth = 2 * (1 - k) + .5;
+    g.beginPath(); g.arc(m.x, m.y, 14 + k * 30, 0, 7); g.stroke();
+  }
+  g.restore();
+}
+
+/** Escudo hexagonal alrededor del núcleo: dos hexágonos que giran al revés. */
+function escudo(t, alerta) {
+  for (const [radio, giro, color, alfa] of [[R * .215, t * .25, alerta ? ROJO : ORO, .55], [R * .24, -t * .18, CIAN2, .35]]) {
+    g.strokeStyle = rgba(color, alfa); g.lineWidth = 1.3;
+    for (let i = 0; i < 6; i++) {
+      // cada lado con un corte en el medio: aspecto de placa técnica
+      const a0 = giro + i * Math.PI / 3, a1 = a0 + Math.PI / 3;
+      const p0 = [cx + Math.cos(a0) * radio, cy + Math.sin(a0) * radio], p1 = [cx + Math.cos(a1) * radio, cy + Math.sin(a1) * radio];
+      const m1 = [p0[0] + (p1[0] - p0[0]) * .42, p0[1] + (p1[1] - p0[1]) * .42], m2 = [p0[0] + (p1[0] - p0[0]) * .58, p0[1] + (p1[1] - p0[1]) * .58];
+      g.beginPath(); g.moveTo(...p0); g.lineTo(...m1); g.moveTo(...m2); g.lineTo(...p1); g.stroke();
+      g.fillStyle = rgba(color, alfa + .2); g.beginPath(); g.arc(p0[0], p0[1], 1.6, 0, 7); g.fill();
+    }
+  }
+}
+
+/** Partículas de datos que corren por las órbitas dejando estela. */
+function particulas(t) {
+  ORBITAS.forEach((o, i) => {
+    const r = R * o, n = 4 + i;
+    for (let k = 0; k < n; k++) {
+      const v = (i % 2 ? -1 : 1) * (.35 + i * .08);
+      const an = k / n * Math.PI * 2 + t * v + i;
+      const color = k % 3 === 0 ? ORO : CIAN2;
+      const estela = .22 * Math.sign(v);
+      const gr = g.createLinearGradient(cx + Math.cos(an - estela) * r, cy + Math.sin(an - estela) * r, cx + Math.cos(an) * r, cy + Math.sin(an) * r);
+      gr.addColorStop(0, rgba(color, 0)); gr.addColorStop(1, rgba(color, .8));
+      g.strokeStyle = gr; g.lineWidth = 1.8;
+      g.beginPath(); g.arc(cx, cy, r, v > 0 ? an - estela : an, v > 0 ? an : an - estela); g.stroke();
+      g.fillStyle = rgba(BLANCO, .9); g.beginPath(); g.arc(cx + Math.cos(an) * r, cy + Math.sin(an) * r, 1.4, 0, 7); g.fill();
+    }
+  });
+}
 
 // ---------------- Datos ----------------
 async function cargar() {
@@ -147,6 +261,8 @@ function dibujar() {
     g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(barrido) * R * 1.02, cy + Math.sin(barrido) * R * 1.02); g.stroke();
   }
 
+  if (!reducido) particulas(t);
+
   // Posición de cada app
   const pos = sitios.map((s) => {
     const an = s._a + t * VELOCIDAD[s._o], r = R * ORBITAS[s._o];
@@ -176,6 +292,19 @@ function dibujar() {
     const an = k / 6 * Math.PI * 2 + t * .4;
     g.fillStyle = rgba(CIAN2, .55); g.beginPath(); g.arc(cx + Math.cos(an) * R * .38, cy + Math.sin(an) * R * .38, 1.8, 0, 7); g.fill();
   }
+  escudo(t, alerta);
+  if (!reducido) {
+    // Rayos de ambiente: azules y dorados; rojos si hay una alerta
+    if (t >= proximoRayo) {
+      const z = Math.random();
+      const color = alerta && z < .4 ? ROJO_RAYO : z < .4 ? ORO2 : ELECTRICO;
+      // A veces sale una ráfaga de tres, en abanico
+      const n = Math.random() < .2 ? 3 : 1;
+      for (let i = 0; i < n; i++) nuevoRayo(t + i * .04, color);
+      proximoRayo = t - Math.log(1 - Math.random()) / (alerta ? 7 : 4.5);
+    }
+    dibujarRayos(t);
+  }
   brillo(cx, cy, R * .17, BLANCO, .55);
   g.textAlign = "center"; g.textBaseline = "middle";
   g.fillStyle = rgba(BLANCO, .95); g.font = `600 ${Math.max(11, Math.round(R * .07))}px ${MONO}`;
@@ -186,7 +315,14 @@ function dibujar() {
   // Nodos de las apps
   pos.forEach((p) => {
     const d = Math.abs(((p.an - barrido) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-    const ping = reducido || !p.s.activo ? 0 : Math.max(0, 1 - Math.abs(Math.PI - d) / .35); // destello al pasar el radar
+    const ping = reducido || !p.s.activo ? 0 : Math.max(0, 1 - d / .35); // destello justo cuando pasa el radar
+    // Cuando el radar la alcanza, Jarvis le manda una descarga (una por vuelta)
+    if (ping > .9 && t - (p.s._descarga ?? -99) > 2) {
+      p.s._descarga = t;
+      const color = p.s.estado === "alerta" ? ROJO_RAYO : p.s._o === 1 ? ORO2 : ELECTRICO;
+      nuevoRayo(t, color, p, true);
+      IMPACTOS.push({ t0: t + .08, x: p.x, y: p.y, color });
+    }
     if (p.s.activo && p.s.estado === "alerta" && !reducido) {
       const pul = (t * 1.4) % 1;
       g.strokeStyle = rgba(ROJO, .8 * (1 - pul)); g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 14 + pul * 34, 0, 7); g.stroke();
@@ -331,6 +467,7 @@ export function cerrar() {
   corriendo = false;
   cancelAnimationFrame(rafId); clearTimeout(rafId);
   clearInterval(temporizador);
+  RAYOS = []; IMPACTOS = [];
   if (document.fullscreenElement === $("panelGuardian")) document.exitFullscreen?.().catch(() => {});
 }
 

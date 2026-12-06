@@ -14,6 +14,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Último trabajo hecho
 - Pestaña nueva Guardián: Jarvis en el centro y sus apps girando en órbitas, con un radar.
+- El radar ahora tiene rayos azules y dorados, una descarga sobre cada app al pasar el radar, escudo hexagonal y partículas en las órbitas.
 - Se pueden cargar, editar, pausar y borrar las apps vigiladas desde el botón Apps vigiladas.
 - El servidor solo acepta direcciones públicas con https, para que nadie pueda apuntar a la red interna.
 - Los nombres de las apps quedan solo en su base: no van al repositorio ni a Gemini.
