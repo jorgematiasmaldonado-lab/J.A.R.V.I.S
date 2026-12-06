@@ -46,7 +46,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onStop() {
+    public void onStop() {
         // La próxima vez que se bloquee, la app no queda a la vista
         mostrar(false, false);
         super.onStop();
