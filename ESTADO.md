@@ -4,7 +4,7 @@
 > Lo actualiza Claude Code al final de cada sesión de trabajo (ver `CLAUDE.md`).
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 04/12/2026
+**Última actualización:** 06/12/2026
 
 ## Descripción
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
@@ -13,6 +13,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **90 %** · **Fase 4S — Solidez.** El código está listo; falta aprobar los despliegues y configurar la copia de seguridad.
 
 ## Último trabajo hecho
+- La primera copia de seguridad cifrada se hizo el 6 de diciembre. Desde ahora corre sola cada domingo.
+- Si la copia no puede entrar a la base, ahora dice el motivo real, por ejemplo una contraseña equivocada.
 - Debajo del reactor aparece una onda de voz mientras Jarvis habla.
 - El Cerebro suma rayos rojos, mezclados con los azules y dorados.
 - El logo de JMM está en el encabezado y en la pantalla de carga.
@@ -44,12 +46,12 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] En HyperOS: batería sin restricciones e inicio automático para Jarvis.
 - [x] Decidir el orden: solidez, después 4B y después contactos del celular.
 - [ ] Aprobar los despliegues de la Fase 4S: backend, web y app.
-- [ ] Crear las llaves de la copia en la PC y guardar la privada con su frase.
-- [ ] Crear el entorno "copias" en GitHub, cargar sus secretos y hacer la primera copia.
+- [x] Crear las llaves de la copia en la PC y guardar la privada con su frase.
+- [x] Crear el entorno "copias" en GitHub, cargar sus secretos y hacer la primera copia.
 - [ ] Probar el botón de pánico y después reactivar Telegram.
 - [ ] Leer los contactos del celular en la app, además de los de Google.
 - [ ] Actualizar la ficha técnica con la Fase 4A.
-- [ ] Aprobar los despliegues de los retoques de estética: backend, web y app.
+- [x] Aprobar los despliegues de los retoques de estética: backend, web y app.
 - [ ] Preguntarle a Jarvis "¿quién te creó?" y ver la onda de voz en el celular.
 - [ ] Publicar el video promocional en Instagram, WhatsApp y Facebook.
 - [ ] Activar la verificación en dos pasos en Gmail, GitHub y Supabase, con app autenticadora, y guardar los códigos de recuperación fuera del celular.
@@ -62,7 +64,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Problemas conocidos
 - La copia semanal no incluye la clave que cifra los nombres: si se perdiera Supabase entero, esos datos no se podrían leer. Se resuelve en la Fase 5.
-- Las copias solo quedan guardadas en GitHub, por 91 días: hay que bajarlas una vez por mes.
+- Las copias solo quedan guardadas en GitHub, por 90 días: hay que bajarlas una vez por mes.
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
 - Jarvis solo ve los contactos guardados en Google: los guardados en el teléfono o la SIM no aparecen.
 - A veces Gemini gratuito responde error 503 por saturación: se resuelve reintentando en un minuto.
@@ -74,7 +76,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en `docs/PLAN-FASES.md`.
-- Paso 0, lo hace usted: copia de seguridad, verificación en dos pasos, botón de pánico y despliegues pendientes.
+- Paso 0, lo hace usted: la copia ya está hecha. Faltan la verificación en dos pasos, el botón de pánico y la APK nueva.
 - **Fase 5 · Blindaje:** que Jarvis se pueda reconstruir entero si se pierde Supabase o GitHub.
 - **Fase 6A · Vigía externo:** vigilar sus apps desde afuera y avisar si algo cambia o se cae.
 - **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.
