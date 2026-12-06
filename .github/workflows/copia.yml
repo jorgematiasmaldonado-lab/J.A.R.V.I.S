@@ -45,11 +45,11 @@ jobs:
       DB_CONEXION: ${{ vars.SUPABASE_DB_CONEXION }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 22
 
@@ -132,7 +132,7 @@ jobs:
           bash scripts/copia-cifrar.sh copia "copia-jarvis-$(date -u +%Y-%m-%d).cms"
           test ! -e copia || { echo "::error::Quedó la copia sin cifrar."; exit 1; }
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6.0.0
         with:
           name: ${{ env.NOMBRE }}
           path: ${{ env.NOMBRE }}.cms

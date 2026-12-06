@@ -107,3 +107,41 @@ test("Ajustes muestra la salud del sistema y los problemas como texto", async ()
     assert.equal(await p.locator("#conexSaludLista b").count(), 0);
   } finally { await j.cerrar(); }
 });
+
+test("sesión vencida (más de 7 días desde la verificación): vuelve al inicio con el aviso", async () => {
+  const j = await abrir({});
+  const p = j.pagina;
+  try {
+    await conSesion(p, { dias: 8 });
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaLogin:not([hidden])");
+    await p.waitForFunction(() => document.querySelector("#loginMsg").textContent.includes("cada 7 días"));
+    assert.ok(await p.isVisible("#formEmail"), "pide el email para iniciar sesión de nuevo");
+    assert.equal(await p.evaluate(() => localStorage.getItem("jarvis_sesion")), null, "la sesión local se borra");
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
+
+test("sesión de hace 6 días: sigue entrando", async () => {
+  const j = await abrir({});
+  const p = j.pagina;
+  try {
+    await conSesion(p, { dias: 6 });
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
+
+test("el servidor avisa que la sesión venció: sale y lo explica", async () => {
+  const j = await abrir({ acciones: () => ({ __estado: 401, error: "sesion_vencida", mensaje: "Por seguridad, cada 7 días hay que volver a iniciar sesión" }) });
+  const p = j.pagina;
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click("#btnConfig");
+    await p.waitForSelector("#vistaLogin:not([hidden])");
+    await p.waitForFunction(() => document.querySelector("#loginMsg").textContent.includes("cada 7 días"));
+  } finally { await j.cerrar(); }
+});

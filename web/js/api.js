@@ -147,6 +147,11 @@ export async function guardarAjustes({ ciudadCambio, ...campos }) {
 // =====================================================================
 
 /** Llama a una Edge Function propia con la sesión actual. */
+// Motivo de la última salida forzada (pánico o sesión vencida), para el inicio
+let salida = "";
+export const motivoSalida = () => salida;
+export const olvidarMotivoSalida = () => { salida = ""; };
+
 async function llamarFuncion(nombre, cuerpo) {
   const { data } = await sb.auth.getSession();
   const token = data.session?.access_token;
@@ -163,8 +168,12 @@ async function llamarFuncion(nombre, cuerpo) {
   }
   let j = {};
   try { j = await r.json(); } catch { /* sin cuerpo */ }
-  // Si la sesión se cerró con el botón de pánico (desde otro equipo), se sale también acá
-  if (r.status === 401 && j.error === "sesion_cerrada") await sb.auth.signOut({ scope: "local" }).catch(() => {});
+  // Si la sesión se cerró con el botón de pánico (desde otro equipo) o venció
+  // (Fase 5: cada 7 días), se sale también acá y se explica en el inicio
+  if (r.status === 401 && (j.error === "sesion_cerrada" || j.error === "sesion_vencida")) {
+    salida = j.mensaje ?? "";
+    await sb.auth.signOut({ scope: "local" }).catch(() => {});
+  }
   if (!r.ok) throw new ErrorApi(j.mensaje ?? MENSAJES[j.error] ?? `error ${r.status} del servidor`, j.error ?? "http", r.status);
   return j;
 }

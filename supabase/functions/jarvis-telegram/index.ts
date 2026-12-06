@@ -85,7 +85,10 @@ async function atender(req: Request): Promise<Response> {
   // ---------------- Solo el dueño ----------------
   const esDueno = chatDueno !== null && u.chatId === chatDueno && u.deId === chatDueno;
   if (!esDueno || (u.tipo === "mensaje" && !u.privado)) {
-    await registrarActividad(null, { tipo: "acceso_denegado", canal: "telegram", ok: false, parametros: { motivo: "chat_no_autorizado" } });
+    // Un registro por hora por remitente: un extraño no puede llenar la auditoría (Fase 5)
+    if (await registrarDesconocido(u.deId)) {
+      await registrarActividad(null, { tipo: "acceso_denegado", canal: "telegram", ok: false, parametros: { motivo: "chat_no_autorizado" } });
+    }
     return ok(); // sin respuesta: un extraño no sabe ni que el bot existe
   }
 
@@ -189,4 +192,19 @@ function textoAdjuntos(adjuntos: Adjunto[]): string {
     else if (a.tipo === "contactos") for (const c of a.items.slice(0, 3)) l.push(`• ${c.nombre}: ${[...c.telefonos, ...c.emails].join(" · ") || "sin datos"}`);
   }
   return l.length ? `\n\nFuentes:\n${[...new Set(l)].join("\n")}` : "";
+}
+
+/**
+ * ¿Hay que anotar en la auditoría el mensaje de este desconocido? La primera
+ * vez y después una vez por hora. Solo se guarda la huella SHA-256 del id.
+ * Si la base falla, se anota igual (mejor de más que de menos).
+ */
+async function registrarDesconocido(deId: number | null | undefined): Promise<boolean> {
+  const huella = await sha256Hex(`telegram:${deId ?? "sin-id"}`);
+  const { data, error } = await admin().rpc("telegram_registrar_desconocido", { p_remitente: huella });
+  if (error) {
+    console.error("telegram_registrar_desconocido:", error.message);
+    return true;
+  }
+  return data === true;
 }

@@ -16,7 +16,8 @@ FALLAS=0
 
 for tabla in dueno ajustes mensajes actividad seudonimos uso_contadores memorias perfil acciones_pendientes \
              proyectos tareas recordatorios eventos_avisos resumenes telegram_vinculos oauth_estados config_privada \
-             licencias_documentos licencias licencias_franjas licencias_vigentes documentos documentos_fragmentos; do
+             licencias_documentos licencias licencias_franjas licencias_vigentes documentos documentos_fragmentos \
+             telegram_desconocidos; do
   cuerpo=$(curl -sS -w '\n%{http_code}' "$URL/rest/v1/$tabla?select=*&limit=1" -H "apikey: $CLAVE" -H "Authorization: Bearer $CLAVE")
   codigo=$(echo "$cuerpo" | tail -1)
   datos=$(echo "$cuerpo" | sed '$d')

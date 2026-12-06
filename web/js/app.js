@@ -73,9 +73,11 @@ let avisoLogin = "";
 async function enrutar() {
   const estado = await auth.estadoSesion();
   if (estado === "lista") return entrarApp();
+  if (estado === "sesion_vencida") avisoLogin = `Por seguridad, cada ${auth.SESION_MAX_DIAS} días hay que volver a iniciar sesión.`;
+  if (api.motivoSalida()) avisoLogin = api.motivoSalida();
   mostrarVista("vistaLogin");
   mensajeLogin(avisoLogin);
-  if (estado === "sin_sesion") mostrarPasoLogin("formEmail");
+  if (estado === "sin_sesion" || estado === "sesion_vencida") mostrarPasoLogin("formEmail");
   else if (estado === "mfa_verificar") mostrarPasoLogin("formMfa");
   else if (estado === "mfa_alta") await prepararAltaMfa();
 }
@@ -90,6 +92,7 @@ $("formEmail").onsubmit = async (e) => {
   e.preventDefault();
   emailIngresado = $("loginEmail").value.trim().toLowerCase();
   avisoLogin = "";
+  api.olvidarMotivoSalida();
   if (!emailIngresado) return;
   bloquearForm(e.target, true);
   try {
@@ -311,7 +314,7 @@ async function procesar(texto) {
   programarAvisos({ forzar: true }); // por si se creó o canceló un recordatorio
   await voz.terminarRespuesta();
   if (!voz.hablando) setEstado("", ESTADO_REPOSO());
-  if (["sin_sesion", "sesion_invalida", "mfa_requerido"].includes(codigoError)) await enrutar();
+  if (["sin_sesion", "sesion_invalida", "mfa_requerido", "sesion_cerrada", "sesion_vencida"].includes(codigoError)) await enrutar();
 }
 
 // ---------------- Conexión con la voz ----------------

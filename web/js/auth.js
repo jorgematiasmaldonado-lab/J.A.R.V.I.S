@@ -12,11 +12,24 @@
 import { sb } from "./supa.js";
 
 /** "sin_sesion" | "mfa_alta" | "mfa_verificar" | "lista" */
+/** Días que dura una sesión (la misma regla que el servidor y es_dueno(), Fase 5). */
+export const SESION_MAX_DIAS = 7;
+
+/** ¿La última verificación de la sesión es más vieja que SESION_MAX_DIAS? */
+export function sesionVencida(metodos, ahoraMs = Date.now()) {
+  const ultima = Math.max(0, ...(metodos ?? []).map((m) => Number(m?.timestamp)).filter(Number.isFinite));
+  return ultima < Math.floor(ahoraMs / 1000) - SESION_MAX_DIAS * 86400;
+}
+
 export async function estadoSesion() {
   const { data: s } = await sb.auth.getSession();
   if (!s.session) return "sin_sesion";
   const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error) return "sin_sesion";
+  if (data.currentLevel === "aal2" && sesionVencida(data.currentAuthenticationMethods)) {
+    await sb.auth.signOut({ scope: "local" }).catch(() => {});
+    return "sesion_vencida";
+  }
   if (data.currentLevel === "aal2") return "lista";
   if (data.nextLevel === "aal2") return "mfa_verificar";
   return "mfa_alta";

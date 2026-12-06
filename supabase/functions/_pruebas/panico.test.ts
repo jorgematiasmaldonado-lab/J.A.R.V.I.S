@@ -4,7 +4,7 @@
 // =====================================================================
 import { assert, assertEquals } from "jsr:@std/assert@1.0.13";
 import { esPalabraPanico, pedidoVigente, textoPanico } from "../_compartido/panico.ts";
-import { sesionVigente } from "../_compartido/seguridad.ts";
+import { SESION_MAX_DIAS, sesionDentroDePlazo, sesionVigente } from "../_compartido/seguridad.ts";
 
 const corte = "2026-12-05T10:00:00.000Z";
 const seg = (iso: string) => Math.floor(Date.parse(iso) / 1000);
@@ -48,4 +48,26 @@ Deno.test("pánico: el mensaje explica cómo volver", () => {
   const t = textoPanico({ confirmaciones: 2, sesiones: 3 });
   assert(t.includes("2 confirmación"));
   assert(t.includes("Ajustes → Conexiones"));
+});
+
+// ---------------- Fase 5: la sesión vence a los 7 días ----------------
+const ahora = Date.parse("2026-12-06T12:00:00Z");
+const conVerificacion = (dias: number) => ({ amr: [{ method: "otp", timestamp: Math.floor(ahora / 1000 - dias * 86400) - 30 }, { method: "totp", timestamp: Math.floor(ahora / 1000 - dias * 86400) }] });
+
+Deno.test("sesión: dura 7 días", () => {
+  assertEquals(SESION_MAX_DIAS, 7);
+});
+
+Deno.test("sesión: verificada hace 6,9 días sigue valiendo; hace 7,1 días ya no", () => {
+  assert(sesionDentroDePlazo(conVerificacion(6.9), ahora));
+  assertEquals(sesionDentroDePlazo(conVerificacion(7.1), ahora), false);
+});
+
+Deno.test("sesión: renovar el token no la estira (cuenta la hora de amr, no iat)", () => {
+  assertEquals(sesionDentroDePlazo({ ...conVerificacion(8), iat: Math.floor(ahora / 1000) }, ahora), false);
+});
+
+Deno.test("sesión: un token sin amr no vale", () => {
+  assertEquals(sesionDentroDePlazo({}, ahora), false);
+  assertEquals(sesionDentroDePlazo({ amr: "x" }, ahora), false);
 });

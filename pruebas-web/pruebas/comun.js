@@ -54,9 +54,14 @@ function servir(carpeta) {
 // Sesión falsa (con MFA completo: aal2)
 // ---------------------------------------------------------------------
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const jwt = (aal) => `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "u1", aal, exp: 9999999999, role: "authenticated", email: "yo@ejemplo.com", session_id: "s1" })}.ZmlybWE`;
+// "amr": hora de cada verificación (email y TOTP); "dias" la hace más vieja (vencimiento de 7 días, Fase 5)
+const amr = (dias) => {
+  const t = Math.floor(Date.now() / 1000 - dias * 86400);
+  return [{ method: "otp", timestamp: t - 30 }, { method: "totp", timestamp: t }];
+};
+const jwt = (aal, dias = 0) => `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "u1", aal, amr: amr(dias), exp: 9999999999, role: "authenticated", email: "yo@ejemplo.com", session_id: "s1" })}.ZmlybWE`;
 const USUARIO = { id: "u1", email: "yo@ejemplo.com", aud: "authenticated", role: "authenticated", factors: [{ id: "f", factor_type: "totp", status: "verified" }] };
-const sesion = (aal = "aal2") => ({ access_token: jwt(aal), refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: 9999999999, user: USUARIO });
+const sesion = (aal = "aal2", dias = 0) => ({ access_token: jwt(aal, dias), refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: 9999999999, user: USUARIO });
 
 /**
  * Abre un navegador con Supabase simulado.
@@ -113,7 +118,10 @@ async function abrir(opciones = {}) {
       const cuerpo = JSON.parse(q.postData() || "{}");
       registro.acciones.push(cuerpo);
       const resp = opciones.acciones?.(cuerpo);
-      return resp instanceof Error ? json({ error: resp.message }, 400) : json(resp ?? {});
+      if (resp instanceof Error) return json({ error: resp.message }, 400);
+      // { __estado: 401, ... } simula una respuesta de error del servidor
+      if (resp?.__estado) { const { __estado, ...resto } = resp; return json(resto, __estado); }
+      return json(resp ?? {});
     }
     if (ruta === "/functions/v1/jarvis-chat") {
       const cuerpo = JSON.parse(q.postData() || "{}");
@@ -133,8 +141,8 @@ async function abrir(opciones = {}) {
 }
 
 /** Deja una sesión ya iniciada (con MFA) antes de cargar la página. */
-async function conSesion(pagina) {
-  await pagina.addInitScript((s) => localStorage.setItem("jarvis_sesion", JSON.stringify(s)), sesion("aal2"));
+async function conSesion(pagina, { dias = 0 } = {}) {
+  await pagina.addInitScript((s) => localStorage.setItem("jarvis_sesion", JSON.stringify(s)), sesion("aal2", dias));
 }
 
 /**

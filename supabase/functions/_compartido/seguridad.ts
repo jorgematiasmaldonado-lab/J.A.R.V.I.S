@@ -143,6 +143,11 @@ export async function verificarUsuario(req: Request, canal: string): Promise<Usu
     throw new ErrorAcceso(401, "sesion_cerrada", "La sesión se cerró con el botón de pánico. Inicie sesión de nuevo");
   }
 
+  // 6) Verificación en dos pasos de hace menos de SESION_MAX_DIAS (Fase 5)
+  if (!sesionDentroDePlazo(claims)) {
+    throw new ErrorAcceso(401, "sesion_vencida", `Por seguridad, cada ${SESION_MAX_DIAS} días hay que volver a iniciar sesión`);
+  }
+
   return { id: user.id, email };
 }
 
@@ -152,13 +157,29 @@ export async function verificarUsuario(req: Request, canal: string): Promise<Usu
  * token: así un token renovado de una sesión vieja también queda afuera.
  * Lógica pura (la misma regla que public.es_dueno() en la base).
  */
+/** Días que dura una sesión antes de volver a pedir la verificación en dos pasos (Fase 5). */
+export const SESION_MAX_DIAS = 7;
+
+/** Hora (segundos) de la última verificación de la sesión, según el claim "amr". */
+function ultimaVerificacion(claims: Record<string, unknown>): number {
+  const amr = Array.isArray(claims.amr) ? claims.amr as { timestamp?: unknown }[] : [];
+  return Math.max(0, ...amr.map((m) => Number(m?.timestamp)).filter(Number.isFinite));
+}
+
+/**
+ * ¿La última verificación de la sesión fue hace menos de SESION_MAX_DIAS?
+ * Así una sesión robada no sirve para siempre: renovar el token no
+ * renueva el "amr". Lógica pura (la misma regla que public.es_dueno()).
+ */
+export function sesionDentroDePlazo(claims: Record<string, unknown>, ahoraMs = Date.now()): boolean {
+  return ultimaVerificacion(claims) >= Math.floor(ahoraMs / 1000) - SESION_MAX_DIAS * 86400;
+}
+
 export function sesionVigente(claims: Record<string, unknown>, desde: string | null | undefined): boolean {
   if (!desde) return true;
   const corte = Math.floor(Date.parse(desde) / 1000);
   if (!Number.isFinite(corte)) return true;
-  const amr = Array.isArray(claims.amr) ? claims.amr as { timestamp?: unknown }[] : [];
-  const ultima = Math.max(0, ...amr.map((m) => Number(m?.timestamp)).filter(Number.isFinite));
-  return ultima >= corte;
+  return ultimaVerificacion(claims) >= corte;
 }
 
 // ---------------------------------------------------------------------
