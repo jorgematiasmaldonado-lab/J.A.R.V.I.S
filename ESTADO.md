@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase 4B — Palabra "Jarvis".** Lista la pantalla de prueba con Vosk. Falta probarla en el celular.
+**98 %** · **Fase 4B — Palabra "Jarvis".** La prueba anda: detectó 10 de 10 en casa y 10 de 10 en el auto.
 
 ## Último trabajo hecho
 - La app suma Vosk: reconoce la voz dentro del celular, sin internet.
@@ -18,6 +18,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - En Ajustes de la app hay una pantalla nueva: Prueba de la palabra Jarvis.
 - Cuenta detecciones, minutos y batería, y suena un tono en cada acierto.
 - Tiene dos modos: libre, que muestra todo lo que oye, y palabra, que solo busca Jarvis.
+- Resultado: el modelo conoce la palabra Jarvis. Detectó 10 de 10 en casa y 10 de 10 en el auto.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -68,7 +69,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Prueba de fuego: cargar una dirección que no existe y ver que llegue el aviso a Telegram.
 - [ ] Aprobar los despliegues de la confirmación rápida: backend, web y app.
 - [x] Fase 4B-1: pantalla de prueba de la palabra Jarvis con Vosk.
-- [ ] Aprobar la app de Android, instalarla y hacer la prueba: casa, auto y con la tele.
+- [x] Aprobar la app de Android, instalarla y hacer la prueba en casa y en el auto.
+- [ ] Terminar la prueba de falsas alarmas con la tele y anotar la batería.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
 ## Problemas conocidos
