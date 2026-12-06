@@ -543,8 +543,9 @@ Pestaña **GUARDIÁN**: Jarvis en el centro y sus apps girando en órbitas, con 
   - si responde y cuánto tarda (lenta desde 3 segundos);
   - si la página cambió respecto de la versión aprobada;
   - si carga un **script de un sitio nuevo**, o si **redirige a otro dominio**: eso es alerta roja.
-- **Avisos por Telegram** con qué pasa y qué hacer. Avisa después de 2 barridos seguidos con el mismo problema, una sola vez, y otra vez cuando se arregla. Lo grave (caída, script nuevo, redirección) a cualquier hora; lo leve (lentitud, cambio) de 8 a 22.
+- **Avisos por Telegram** con qué pasa y qué hacer. Avisa después de 2 barridos seguidos con el mismo problema (el segundo se hace a los **2 minutos** del primero), una sola vez, y otra vez cuando se arregla. Lo grave (caída, script nuevo, redirección) a cualquier hora; lo leve (lentitud, cambio) de 8 a 22.
 - **Repositorio (opcional):** si una app tiene su repositorio `usuario/app` y usted publicó en la última hora (commit o GitHub Pages), el cambio se acepta solo. Si no, le pregunta. Un script de un sitio nuevo siempre se avisa.
+- La pantalla se actualiza sola cada 20 segundos mientras está abierta.
 - **Aprobar esta versión:** en la tarjeta de alerta o en la lista. **⟳ REVISAR** hace un barrido en el momento (uno por minuto como máximo).
 - **Por voz:** "Jarvis, ¿cómo están mis apps?" (herramienta `estado_guardian`). Gemini ve solo las categorías.
 - No revisa el vencimiento de los certificados: GitHub Pages los renueva solo.

@@ -32,6 +32,7 @@ import { barrer } from "../_compartido/guardian-barrido.ts";
 
 const SYNC_CADA_MINUTOS = 14;
 const GUARDIAN_CADA_MINUTOS = 15;
+const GUARDIAN_CONFIRMAR_MINUTOS = 2;
 
 function json(estado: number, cuerpo: unknown): Response {
   return new Response(JSON.stringify(cuerpo), { status: estado, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -164,8 +165,15 @@ async function atender(req: Request): Promise<Response> {
     }
   }
 
-  // 7) Guardián: barrido de las apps (cada 15 minutos, si hay alguna activa)
-  if (!c.guardian_ultimo || ahora.getTime() - new Date(c.guardian_ultimo).getTime() >= (GUARDIAN_CADA_MINUTOS - 1) * 60e3) {
+  // 7) Guardián: barrido de las apps cada 15 minutos; a los 2 si hay un problema por confirmar
+  const desdeBarrido = c.guardian_ultimo ? ahora.getTime() - new Date(c.guardian_ultimo).getTime() : Infinity;
+  let porConfirmar = false;
+  if (desdeBarrido >= GUARDIAN_CONFIRMAR_MINUTOS * 60e3 && desdeBarrido < (GUARDIAN_CADA_MINUTOS - 1) * 60e3) {
+    const { count } = await db.from("vigia_sitios").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).eq("activo", true).eq("seguidos", 1).not("problema", "is", null).neq("problema", "cambio");
+    porConfirmar = (count ?? 0) > 0;
+  }
+  if (desdeBarrido >= (GUARDIAN_CADA_MINUTOS - 1) * 60e3 || porConfirmar) {
     let q = db.from("config_privada").update({ guardian_ultimo: ahora.toISOString(), guardian_barridos: (c.guardian_barridos ?? 0) + 1 }).eq("id", 1);
     q = c.guardian_ultimo ? q.eq("guardian_ultimo", c.guardian_ultimo) : q.is("guardian_ultimo", null);
     const { data: tomado } = await q.select("id");

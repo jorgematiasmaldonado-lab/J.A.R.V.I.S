@@ -10,14 +10,13 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**97 %** · **Fase 6A — Guardián.** El barrido real ya está programado. Falta aprobar el despliegue, cargar sus apps y hacer la prueba de fuego.
+**98 %** · **Fase 6A — Guardián.** Funciona: la prueba de fuego dio la alerta. Ahora confirma los problemas en 2 minutos.
 
 ## Último trabajo hecho
-- Jarvis ahora revisa sus apps cada 15 minutos: si responden, si tardan, si cambiaron o si cargan un script de un sitio nuevo.
-- Le avisa por Telegram con qué pasa y qué hacer. Lo grave a cualquier hora, lo leve de 8 a 22.
-- Si la app tiene su repositorio y usted publicó hace poco, el cambio se acepta solo.
-- La pantalla Guardián muestra el estado real, la tarjeta de alerta y los botones Aprobar esta versión y Revisar.
-- Se le puede preguntar a Jarvis cómo están sus apps. Gemini solo ve las categorías, nunca los nombres.
+- La prueba de fuego del Guardián funcionó: la app inexistente se puso en rojo y llegó el aviso.
+- Ahora, cuando ve un problema por primera vez, lo vuelve a revisar a los 2 minutos en lugar de 15.
+- Así la alerta llega en unos 3 minutos.
+- La pantalla Guardián se actualiza sola cada 20 segundos: ya no hace falta recargar.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -63,9 +62,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Aprobar los despliegues de la Fase 6A-1: backend, web y app.
 - [ ] Cargar sus apps en Guardián, con su dirección https.
 - [x] Fase 6A-2: barrido cada 15 minutos, avisos por Telegram y botón Aprobar esta versión.
-- [ ] Aprobar los despliegues de la Fase 6A-2: backend, web y app.
+- [x] Aprobar los despliegues de la Fase 6A-2: backend, web y app.
 - [ ] Cargar el repositorio de GitHub de cada app, para que sus publicaciones se acepten solas.
-- [ ] Prueba de fuego: cargar una dirección que no existe y ver que llegue el aviso a Telegram.
+- [x] Prueba de fuego: cargar una dirección que no existe y ver que llegue el aviso a Telegram.
+- [ ] Aprobar los despliegues de la confirmación rápida: backend, web y app.
 
 ## Problemas conocidos
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
@@ -82,7 +82,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Aprobar los despliegues, cargar sus apps con su repositorio y hacer la prueba de fuego.
+- Aprobar los despliegues de la confirmación rápida y cargar el repositorio de cada app.
 - Después, la **Fase 4B:** la palabra "Jarvis" con Vosk.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
 - **Fase 4B:** la palabra "Jarvis" con Vosk. Después, los contactos del celular.

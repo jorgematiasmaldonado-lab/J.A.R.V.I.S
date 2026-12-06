@@ -496,8 +496,10 @@ $("btnGuardianRevisar").onclick = async () => {
   try {
     const r = await api.revisarGuardianAhora();
     await cargar();
+    const verificando = sitios.some((x) => x.activo && (x.detalle ?? "").includes("(verificando)"));
     consola([[r.alertas ? "r" : r.avisos ? "a" : "v",
       `> barrido manual · ${r.revisadas} revisadas · ${r.ok} en línea${r.avisos ? ` · ${r.avisos} avisos` : ""}${r.alertas ? ` · ${r.alertas} alertas` : ""}`],
+      ...(verificando ? [["a", "> hay algo para confirmar: vuelvo a revisar solo en 2 minutos"]] : []),
       ...[...$("consolaGuardian").children].slice(1).map((d) => [d.className, d.textContent])]);
   } catch (e) {
     consola([["r", `✗ ${e.message}`]]);
@@ -517,7 +519,8 @@ export function abrir() {
   }
   cargar();
   clearInterval(temporizador);
-  temporizador = setInterval(() => { if (!document.hidden) cargar(); }, 60_000);
+  // Cada 20 s mientras la pestaña está abierta: así una alerta aparece sin recargar
+  temporizador = setInterval(() => { if (!document.hidden) cargar(); }, 20_000);
 }
 
 export function cerrar() {
