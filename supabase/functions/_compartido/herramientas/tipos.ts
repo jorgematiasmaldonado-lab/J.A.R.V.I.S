@@ -55,6 +55,8 @@ export interface Contexto {
   contarEmb?: () => Promise<void>;
   /** Avisa a la app que hay una acción esperando Confirmar/Cancelar. */
   onConfirmacion?: (a: AccionPendiente) => void;
+  /** Fase 4B-2: el celular está bloqueado → solo herramientas generales. */
+  bloqueado?: boolean;
   /** Material para mostrar en pantalla debajo de la respuesta (fuentes, ficha de proyecto). */
   adjuntar?: (a: Adjunto) => void;
 }

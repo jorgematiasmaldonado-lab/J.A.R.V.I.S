@@ -15,6 +15,7 @@ import { cargarConexiones, cargarHoy, conectarVoz, retornoDeGoogle, revisarAviso
 import * as cerebro from "./cerebro.js";
 import * as guardian from "./guardian.js";
 import * as palabra from "./palabra.js";
+import * as escucha from "./escucha.js";
 import { golpeOnda, iniciarOndas } from "./ondas.js";
 import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
 import { programarAvisos } from "./notificaciones.js";
@@ -272,6 +273,9 @@ async function procesar(texto) {
   voz.empezarRespuesta();
   agregarMsg("user", texto);
   setEstado("pensando", "PROCESANDO");
+  escucha.reflejar(texto, "");
+  // Fase 4B-2: con el celular bloqueado, el servidor solo responde lo general
+  const bloqueado = await escucha.estaBloqueado();
   const inicioConsulta = Date.now();
   cerebro.mensajeEnviado(esApp() ? "ANDROID" : "WEB");
 
@@ -284,18 +288,21 @@ async function procesar(texto) {
   try {
     const res = await api.consultar(texto, {
       ubicacion: ubicacion ?? undefined,
+      bloqueado,
       onEstado: (t) => { if (!voz.hablando) setEstado("pensando", t); },
       onConfirmacion: (a) => tarjetas.push(a),
       onTraza: (d) => cerebro.traza(d),
       onTexto: (d) => {
         recibido += d;
         burbuja.textContent = recibido;
+        escucha.reflejar(null, recibido);
         bajarChat();
         voz.agregarTexto(d);
       },
     });
     if (!recibido.trim()) voz.agregarTexto(res.texto + " ");
     burbuja.textContent = res.texto;
+    escucha.reflejar(null, res.texto);
     mostrarAdjuntos(res.adjuntos);
     if (res.aviso) agregarMsg("sistema", res.aviso);
     cerebro.respuestaLista(Date.now() - inicioConsulta);
@@ -306,6 +313,7 @@ async function procesar(texto) {
     voz.empezarRespuesta();
     voz.agregarTexto(msg + " ");
     burbuja.textContent = msg;
+    escucha.reflejar(null, msg);
   } finally {
     burbuja.classList.remove("escribiendo");
     // Las tarjetas van debajo de la respuesta que las explica
@@ -422,6 +430,7 @@ $("btnConfig").onclick = () => {
   $("cfgEtacSalud").checked = !!ajustes.etac_salud;
   cargarVoces();
   palabra.preparar();
+  escucha.preparar();
   abrirModal();
   cargarConexiones();
 };
@@ -543,3 +552,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !esApp()) 
 }
 
 iniciar();
+
+// Fase 4B-2: la escucha permanente de "Jarvis" despierta a la app
+escucha.iniciar();

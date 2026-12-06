@@ -68,6 +68,8 @@ export async function prepararConversacion(userId: string, canal: string): Promi
 export interface OpcionesConversacion {
   mensaje: string;
   ubicacion?: { lat: number; lon: number };
+  /** Fase 4B-2: celular bloqueado → sin historial, sin memoria y solo herramientas generales. */
+  bloqueado?: boolean;
   onEstado?: (texto: string) => void;
   onTexto?: (delta: string) => void;
   onConfirmacion?: (accion: AccionPendiente) => void;
@@ -97,7 +99,7 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
   };
   const adjuntos: Adjunto[] = [];
   const ctx: Contexto = {
-    userId, canal, ajustes, ubicacion: op.ubicacion, seud, emb, contarEmb, onConfirmacion: op.onConfirmacion,
+    userId, canal, ajustes, ubicacion: op.ubicacion, seud, emb, contarEmb, onConfirmacion: op.onConfirmacion, bloqueado: !!op.bloqueado,
     adjuntar: (a) => { if (adjuntos.length < 6) adjuntos.push(a); },
   };
 
@@ -105,7 +107,8 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
     // Memoria: el perfil siempre, y los recuerdos parecidos al mensaje.
     // Si falla (cupo, red), Jarvis responde igual, sin recuerdos.
     let recuerdos: Recuerdo[] = [];
-    if (emb) {
+    // Con el celular bloqueado no se usa la memoria: quien habla puede no ser el dueño
+    if (emb && !op.bloqueado) {
       try {
         recuerdos = await buscarMemorias(
           { userId, seud, emb, canal, contarEmb }, mensaje, RECUERDOS_POR_MENSAJE, Number(Deno.env.get("MEMORIA_UMBRAL") ?? 0.6),
@@ -115,16 +118,16 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
       }
     }
     op.onTraza?.("memoria", { recuerdos: recuerdos.length, activa: !!emb });
-    const perfil = await leerPerfil(userId);
+    const perfil = op.bloqueado ? "" : await leerPerfil(userId);
 
     const resultado = await ejecutarAgente({
       proveedor: crearProveedor(),
       seud,
-      sistema: promptSistema({ nombreTrato: ajustes.nombre_trato, zonaHoraria: zona, canal, googleConectado: ajustes.google_conectado }),
+      sistema: promptSistema({ nombreTrato: ajustes.nombre_trato, zonaHoraria: zona, canal, googleConectado: ajustes.google_conectado, bloqueado: op.bloqueado }),
       contexto: contextoMemoria(perfil, recuerdos, zona),
-      historial: p.historial,
+      historial: op.bloqueado ? [] : p.historial,
       mensaje,
-      herramientas: declaraciones(),
+      herramientas: declaraciones(!!op.bloqueado),
       ejecutar: (nombre, args) => ejecutarHerramienta(nombre, args, ctx),
       estadoDe,
       antesDeLlamar: async () => {
@@ -154,6 +157,7 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
         llamadas_llm: resultado.llamadasLlm,
         herramientas: resultado.herramientasUsadas,
         recuerdos_usados: recuerdos.length,
+        bloqueado: !!op.bloqueado,
         datos_seudonimizados: seud.reemplazos,
         capa: capaGemini(),
         ms: Date.now() - inicio,

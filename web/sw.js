@@ -13,6 +13,7 @@ const ARCHIVOS = [
   "js/app.js", "js/api.js", "js/auth.js", "js/config.js", "js/supa.js", "js/ui.js", "js/voz.js", "js/paneles.js", "js/organizacion.js", "js/cerebro.js",
   "js/guardian.js",
   "js/palabra.js",
+  "js/escucha.js",
   "js/adjuntos.js",
   "js/documentos.js",
   "js/lector-cronograma.js",

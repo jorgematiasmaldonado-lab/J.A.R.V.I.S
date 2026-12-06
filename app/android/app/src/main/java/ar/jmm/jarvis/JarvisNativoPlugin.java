@@ -15,17 +15,25 @@
 //   - palabraPrueba / palabraParar / bateria (Fase 4B-1): prueba de la
 //     palabra "Jarvis" con Vosk, dentro del celular y sin internet (ver
 //     PalabraJarvis). Solo con la app abierta, en la pantalla de prueba.
+//   - escuchaEstado / escuchaConfigurar / pedirSuperposicion / bloqueo
+//     (Fase 4B-2): escucha permanente con EscuchaServicio. Eventos para la
+//     web: "despertar" (oyó "Jarvis") y "bloqueo" ({bloqueado}).
 // Ninguna clave ni token vive acá.
 // =====================================================================
 package ar.jmm.jarvis;
 
 import android.Manifest;
+import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -60,6 +68,137 @@ import java.util.concurrent.atomic.AtomicInteger;
     permissions = { @Permission(alias = "microfono", strings = { Manifest.permission.RECORD_AUDIO }) }
 )
 public class JarvisNativoPlugin extends Plugin {
+
+    // =================================================================
+    // Escucha permanente de "Jarvis" (Fase 4B-2)
+    // =================================================================
+    private BroadcastReceiver pantalla;
+
+    @Override
+    public void load() {
+        // Avisa a la web cuando se desbloquea o se apaga la pantalla
+        pantalla = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                JSObject r = new JSObject();
+                r.put("bloqueado", !Intent.ACTION_USER_PRESENT.equals(i.getAction()));
+                notifyListeners("bloqueo", r);
+            }
+        };
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_USER_PRESENT);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        ContextCompat.registerReceiver(getContext(), pantalla, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+        despertarSiCorresponde(getActivity().getIntent());
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        despertarSiCorresponde(intent);
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        // Con la app a la vista Android sí deja arrancar el micrófono (también después de reiniciar)
+        arrancarEscuchaSiCorresponde();
+    }
+
+    private void arrancarEscuchaSiCorresponde() {
+        Context c = getContext();
+        if (!EscuchaServicio.activo(c) || EscuchaServicio.corriendo()) return;
+        if (getPermissionState("microfono") != PermissionState.GRANTED) return;
+        try { EscuchaServicio.iniciar(c); } catch (Exception ignorada) { }
+    }
+
+    private void despertarSiCorresponde(Intent i) {
+        if (i == null || !i.getBooleanExtra(EscuchaServicio.EXTRA_DESPERTAR, false)) return;
+        i.removeExtra(EscuchaServicio.EXTRA_DESPERTAR); // una sola vez
+        JSObject r = estadoBloqueo();
+        // retener: si la web todavía está cargando, lo recibe apenas escuche
+        notifyListeners("despertar", r, true);
+    }
+
+    private JSObject estadoBloqueo() {
+        KeyguardManager km = (KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE);
+        JSObject r = new JSObject();
+        r.put("bloqueado", km != null && km.isKeyguardLocked());
+        r.put("responder", EscuchaServicio.responderBloqueado(getContext()));
+        return r;
+    }
+
+    @PluginMethod
+    public void bloqueo(PluginCall call) { call.resolve(estadoBloqueo()); }
+
+    private JSObject estadoEscucha() {
+        Context c = getContext();
+        JSObject r = new JSObject();
+        r.put("activo", EscuchaServicio.activo(c));
+        r.put("desde", EscuchaServicio.desde(c));
+        r.put("hasta", EscuchaServicio.hasta(c));
+        r.put("bloqueado", EscuchaServicio.responderBloqueado(c));
+        r.put("corriendo", EscuchaServicio.corriendo());
+        r.put("escuchando", EscuchaServicio.escuchandoAhora());
+        r.put("superposicion", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c));
+        return r;
+    }
+
+    @PluginMethod
+    public void escuchaEstado(PluginCall call) { call.resolve(estadoEscucha()); }
+
+    @PluginMethod
+    public void escuchaConfigurar(PluginCall call) {
+        int desde = Math.max(0, Math.min(call.getInt("desde", 7 * 60), 1439));
+        int hasta = Math.max(0, Math.min(call.getInt("hasta", 23 * 60), 1439));
+        boolean activo = Boolean.TRUE.equals(call.getBoolean("activo", false));
+        boolean bloqueado = Boolean.TRUE.equals(call.getBoolean("bloqueado", true));
+        EscuchaServicio.guardar(getContext(), activo, desde, hasta, bloqueado);
+        if (!activo) {
+            EscuchaServicio.detener(getContext());
+            call.resolve(estadoEscucha());
+            return;
+        }
+        if (getPermissionState("microfono") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microfono", call, "permisoEscucha");
+            return;
+        }
+        reiniciarEscucha(call);
+    }
+
+    @PermissionCallback
+    private void permisoEscucha(PluginCall call) {
+        if (getPermissionState("microfono") != PermissionState.GRANTED) {
+            EscuchaServicio.guardar(getContext(), false, EscuchaServicio.desde(getContext()), EscuchaServicio.hasta(getContext()), EscuchaServicio.responderBloqueado(getContext()));
+            call.reject("sin_permiso");
+            return;
+        }
+        reiniciarEscucha(call);
+    }
+
+    private void reiniciarEscucha(PluginCall call) {
+        try {
+            // Si ya corre, vuelve a leer el horario nuevo
+            EscuchaServicio.iniciar(getContext());
+        } catch (Exception e) {
+            call.reject("no_pude_iniciar");
+            return;
+        }
+        getBridge().executeOnMainThread(() -> call.resolve(estadoEscucha()));
+    }
+
+    /** Abre Ajustes de Android en "Mostrar sobre otras apps" para Jarvis. */
+    @PluginMethod
+    public void pedirSuperposicion(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 23) { call.resolve(); return; }
+        try {
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("sin_ajuste");
+        }
+    }
 
     // =================================================================
     // Información básica (para Ajustes y para saber que estamos en la app)
@@ -173,6 +312,9 @@ public class JarvisNativoPlugin extends Plugin {
         PluginCall c;
         synchronized (frases) { c = frases.remove(id); }
         if (c == null) return;
+        boolean quedan;
+        synchronized (frases) { quedan = !frases.isEmpty(); }
+        if (!quedan) EscuchaServicio.reanudarEn(800);
         JSObject r = new JSObject();
         r.put("cortada", cortada);
         c.resolve(r);
@@ -195,6 +337,7 @@ public class JarvisNativoPlugin extends Plugin {
             tts.setPitch(Math.max(0.5f, Math.min(tono, 2.0f)));
             String id = "j" + contador.incrementAndGet();
             synchronized (frases) { frases.put(id, call); }
+            EscuchaServicio.pausar(120_000); // que no se escuche a sí mismo
             if (tts.speak(texto, TextToSpeech.QUEUE_ADD, null, id) != TextToSpeech.SUCCESS) terminarFrase(id, true);
         });
     }
@@ -261,6 +404,7 @@ public class JarvisNativoPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             terminarEscucha(); // una sola escucha a la vez
             terminarPalabra(); // ni la prueba de Vosk al mismo tiempo
+            EscuchaServicio.pausar(60_000); // ni la escucha permanente
             if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
                 avisar(call, "error", "sin_soporte");
                 avisar(call, "fin", null);
@@ -321,6 +465,7 @@ public class JarvisNativoPlugin extends Plugin {
             reconocedor = null;
         }
         if (escucha != null) {
+            EscuchaServicio.reanudarEn(1500);
             PluginCall c = escucha;
             escucha = null;
             avisar(c, "fin", null);
@@ -389,6 +534,7 @@ public class JarvisNativoPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             terminarEscucha(); // el reconocedor del sistema y Vosk no pueden usar el micrófono a la vez
             terminarPalabra();
+            EscuchaServicio.pausar(30 * 60_000); // la prueba usa el micrófono
             pruebaPalabra = call;
             String modo = "gramatica".equals(call.getString("modo")) ? "gramatica" : "libre";
             palabra.iniciar(getContext(), modo, (tipo, texto) -> {
@@ -410,6 +556,7 @@ public class JarvisNativoPlugin extends Plugin {
     private void terminarPalabra() {
         palabra.parar();
         if (pruebaPalabra != null) {
+            EscuchaServicio.reanudarEn(500);
             PluginCall c = pruebaPalabra;
             pruebaPalabra = null;
             avisar(c, "fin", null);
@@ -455,6 +602,10 @@ public class JarvisNativoPlugin extends Plugin {
         if (tts != null) { tts.shutdown(); tts = null; ttsListo = false; }
         if (reconocedor != null) { reconocedor.destroy(); reconocedor = null; }
         palabra.parar();
+        if (pantalla != null) {
+            try { getContext().unregisterReceiver(pantalla); } catch (Exception ignorada) { }
+            pantalla = null;
+        }
     }
 
     private static String recortar(String s, int max) {

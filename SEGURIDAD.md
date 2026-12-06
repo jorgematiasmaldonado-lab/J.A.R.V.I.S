@@ -194,6 +194,15 @@
 - Lo que oye el reconocedor se muestra con textContent y no se guarda en ningún lado.
 - No se pide ningún permiso nuevo: usa el micrófono que la app ya tenía.
 
+## Revisión Fase 4B-2 (escucha permanente y celular bloqueado)
+- La palabra «Jarvis» se reconoce dentro del celular con Vosk: el audio de la escucha no sale del teléfono.
+- El servicio de escucha muestra siempre un aviso fijo en la barra, con botón para apagarlo.
+- Con el celular bloqueado, la app avisa `bloqueado: true` y el servidor solo ofrece clima, noticias y crear recordatorios. Sin historial ni memoria. Si el modelo pidiera otra herramienta, el servidor no la ejecuta.
+- La vista bloqueada no muestra historial, memoria, documentos, tarjetas ni Ajustes. Al apagarse la pantalla se borra lo que mostraba.
+- La app solo se muestra sobre el bloqueo cuando la abre la escucha, y deja de poder hacerlo apenas sale de la pantalla.
+- El permiso «Mostrar sobre otras apps» lo da el dueño a mano y se puede quitar en Ajustes de Android.
+- Riesgo aceptado por el dueño: con el celular bloqueado, cualquiera cerca puede pedir la hora, el clima, las noticias o crear un recordatorio.
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

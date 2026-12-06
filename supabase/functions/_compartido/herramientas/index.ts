@@ -57,8 +57,16 @@ const PARAMETROS_PRIVADOS = new Set([
 ]);
 const POR_NOMBRE = new Map(REGISTRO.map((h) => [h.nombre, h]));
 
-export function declaraciones(): DeclaracionHerramienta[] {
-  return REGISTRO.map((h) => ({ name: h.nombre, description: h.descripcion, parameters: h.parametros }));
+/**
+ * Fase 4B-2: con el celular bloqueado, cualquiera cerca puede hablarle a Jarvis.
+ * Solo quedan las herramientas generales, sin datos personales.
+ * Crear recordatorios sí (decisión del dueño): escribe, pero no muestra nada.
+ */
+export const HERRAMIENTAS_BLOQUEADO: ReadonlySet<string> = new Set(["obtener_clima", "noticias", "crear_recordatorio"]);
+
+export function declaraciones(bloqueado = false): DeclaracionHerramienta[] {
+  return REGISTRO.filter((h) => !bloqueado || HERRAMIENTAS_BLOQUEADO.has(h.nombre))
+    .map((h) => ({ name: h.nombre, description: h.descripcion, parameters: h.parametros }));
 }
 
 export function estadoDe(nombre: string): string {
@@ -81,6 +89,8 @@ export async function ejecutarHerramienta(
 ): Promise<Record<string, unknown>> {
   const h = POR_NOMBRE.get(nombre);
   if (!h) return { error: "Herramienta desconocida" };
+  // Segunda barrera: aunque el modelo la pida, con el celular bloqueado no se ejecuta
+  if (ctx.bloqueado && !HERRAMIENTAS_BLOQUEADO.has(nombre)) return { error: "no disponible con el celular bloqueado: pida que lo desbloquee" };
 
   let args: Record<string, unknown>;
   try {

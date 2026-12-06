@@ -53,7 +53,7 @@ export async function consultar(mensaje, op = {}) {
         "Authorization": `Bearer ${token}`,
         "apikey": SUPABASE_CLAVE_PUBLICA,
       },
-      body: JSON.stringify({ mensaje, canal: "web", ...(op.ubicacion ? { ubicacion: op.ubicacion } : {}) }),
+      body: JSON.stringify({ mensaje, canal: "web", ...(op.ubicacion ? { ubicacion: op.ubicacion } : {}), ...(op.bloqueado ? { bloqueado: true } : {}) }),
     });
   } catch {
     throw new ErrorApi("no logro comunicarme con el servidor; revise la conexión", "red", 0);

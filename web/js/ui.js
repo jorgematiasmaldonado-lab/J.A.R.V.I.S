@@ -17,6 +17,9 @@ export function setEstado(clase, texto) {
   $("reactor").className = CLASE_REACTOR + clase;
   $("estado").textContent = texto;
   ondasActivas(clase === "hablando");
+  // Fase 4B-2: la vista mínima (celular bloqueado) copia el estado
+  const vb = $("vbReactor");
+  if (vb && !$("vistaBloqueo").hidden) { vb.className = "reactor w-40 h-40 " + clase; $("vbEstado").textContent = texto; }
 }
 
 const ESTILOS = {

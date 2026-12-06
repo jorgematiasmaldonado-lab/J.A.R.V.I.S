@@ -508,6 +508,27 @@
     </div>
     <p id="cfgMsg" class="text-xs text-red-300 min-h-4" role="status"></p>
 
+    <!-- Fase 4B-2: escucha permanente de "Jarvis" (solo en la app) -->
+    <section id="secEscucha" class="space-y-2" hidden>
+      <p class="text-[11px] text-cyan-600 tracking-widest">ESCUCHA PERMANENTE DE «JARVIS»</p>
+      <div class="border border-cyan-900 rounded p-3 space-y-2 text-xs">
+        <p class="text-cyan-600">Con la pantalla apagada, el celular espera su nombre. Escucha dentro del teléfono, sin internet: el audio no sale de ahí. Deja un aviso fijo en la barra.</p>
+        <label class="flex items-center gap-2"><input id="escActivo" type="checkbox" class="accent-cyan-400"> Escuchar «Jarvis» siempre</label>
+        <div class="flex items-center gap-2">
+          <span>Horario: de</span>
+          <input id="escDesde" type="time" value="07:00" class="bg-slate-900 border border-cyan-800 rounded px-2 py-1">
+          <span>a</span>
+          <input id="escHasta" type="time" value="23:00" class="bg-slate-900 border border-cyan-800 rounded px-2 py-1">
+        </div>
+        <label class="flex items-center gap-2"><input id="escBloqueado" type="checkbox" class="accent-cyan-400" checked> Responder con el celular bloqueado (solo hora, clima, noticias y recordatorios)</label>
+        <div id="escSuperposicion" class="border border-amber-700/60 rounded p-2 space-y-1" hidden>
+          <p class="text-amber-300">Para abrirse solo al oír «Jarvis», Android pide el permiso «Mostrar sobre otras apps». Sin él, queda un aviso para tocar.</p>
+          <button id="escPermiso" class="border border-amber-600 rounded px-3 py-1 text-amber-200">Dar el permiso</button>
+        </div>
+        <p class="text-cyan-500">Estado: <span id="escEstado">–</span></p>
+      </div>
+    </section>
+
     <!-- Fase 4B-1: prueba de la palabra "Jarvis" con Vosk (solo en la app) -->
     <section id="secPalabra" class="space-y-2" hidden>
       <p class="text-[11px] text-cyan-600 tracking-widest">PRUEBA DE LA PALABRA «JARVIS»</p>
@@ -567,5 +588,16 @@
   </div>
 </div>
 
+<!-- Fase 4B-2: vista mínima con el celular bloqueado (solo voz: sin historial, memoria, documentos ni Ajustes) -->
+<section id="vistaBloqueo" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center gap-6 px-6 text-center" hidden aria-live="polite">
+  <p class="text-[11px] tracking-[.3em] text-cyan-600">J.A.R.V.I.S.</p>
+  <div id="vbReactor" class="reactor w-40 h-40" aria-hidden="true">
+    <span class="anillo r1"></span><span class="anillo r2"></span><span class="anillo r3"></span><span class="nucleo"></span>
+  </div>
+  <p id="vbEstado" class="text-xs tracking-widest text-cyan-400">ESCUCHANDO</p>
+  <p id="vbPregunta" class="text-sm text-cyan-300 italic min-h-5"></p>
+  <p id="vbRespuesta" class="text-base text-cyan-100 min-h-6 max-w-md"></p>
+  <p class="text-[11px] text-cyan-700 mt-6">Celular bloqueado: respondo lo general.<br>Para lo demás, desbloquéelo.</p>
+</section>
 </body>
 </html>

@@ -502,6 +502,18 @@ Cómo probar: diga "Jarvis" 10 veces y anote cuántas detectó. Después déjela
 
 El modelo chico en español (unos 40 MB) se baja del sitio oficial de Vosk al compilar, se verifica por su huella y va dentro de la APK.
 
+### Escucha permanente de "Jarvis" (Fase 4B-2)
+En la app, **Ajustes → Escucha permanente de «Jarvis»**:
+1. Activar **Escuchar «Jarvis» siempre** y elegir el horario (por defecto de 07:00 a 23:00). Fuera del horario no escucha ni gasta batería.
+2. Tocar **Dar el permiso** y activar **Mostrar sobre otras apps** para J.A.R.V.I.S. Sin ese permiso, al oír «Jarvis» queda un aviso para tocar.
+3. Queda un aviso fijo en la barra: «Escuchando «Jarvis»». Desde ahí también se apaga.
+
+Cómo funciona: Vosk escucha dentro del celular, en modo palabra. Al oír «Jarvis» prende la pantalla, abre la app y escucha la pregunta con el reconocimiento de siempre. Mientras Jarvis escucha o habla, la escucha se pausa sola.
+
+**Con el celular bloqueado** (se puede apagar en Ajustes) aparece una vista mínima: solo el reactor, la pregunta y la respuesta. Responde la hora, el clima, las noticias y crea recordatorios. Para todo lo demás dice «Desbloquee el celular». Ese límite lo pone el servidor: con el celular bloqueado, el modelo no recibe las demás herramientas, ni el historial, ni la memoria.
+
+Límite de Android: después de reiniciar el celular hay que abrir Jarvis una vez para que vuelva a escuchar.
+
 ## Solidez (Fase 4S)
 
 ### Pruebas automáticas de la web y la app

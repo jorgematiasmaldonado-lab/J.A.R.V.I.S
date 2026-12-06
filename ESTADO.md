@@ -10,17 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase 4B — Palabra "Jarvis".** La prueba salió perfecta: 10 de 10 en casa, 10 de 10 en el auto y ninguna falsa alarma con la tele.
+**98 %** · **Fase 4B — Palabra "Jarvis".** Lista la escucha permanente. Falta instalarla y probarla con el celular bloqueado.
 
 ## Último trabajo hecho
-- La app suma Vosk: reconoce la voz dentro del celular, sin internet.
-- El modelo de voz en español se baja al compilar y se verifica por su huella.
-- En Ajustes de la app hay una pantalla nueva: Prueba de la palabra Jarvis.
-- Cuenta detecciones, minutos y batería, y suena un tono en cada acierto.
-- Tiene dos modos: libre, que muestra todo lo que oye, y palabra, que solo busca Jarvis.
-- Resultado: el modelo conoce la palabra Jarvis. Detectó 10 de 10 en casa y 10 de 10 en el auto.
-- Con la tele prendida 15 minutos no saltó ni una vez. Con la pantalla encendida gastó 4 % de batería.
-- Decidido para la 4B-2: con el celular bloqueado responde solo lo general, y escucha con horario, de 7 a 23 por defecto.
+- La prueba de la palabra Jarvis salió perfecta: 20 de 20 y ninguna falsa alarma con la tele.
+- Nueva escucha permanente: con la pantalla apagada, el celular espera su nombre dentro del teléfono.
+- Escucha solo en el horario elegido, de 7 a 23 por defecto, y deja un aviso fijo en la barra.
+- Al oír Jarvis, prende la pantalla, abre la app y escucha la pregunta.
+- Con el celular bloqueado muestra una vista mínima y responde solo hora, clima, noticias y recordatorios.
+- Ese límite lo controla el servidor: sin historial, sin memoria y sin las demás herramientas.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -73,14 +71,20 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Fase 4B-1: pantalla de prueba de la palabra Jarvis con Vosk.
 - [x] Aprobar la app de Android, instalarla y hacer la prueba en casa y en el auto.
 - [x] Terminar la prueba de falsas alarmas con la tele y anotar la batería.
-- [ ] Confirmar el plan de la Fase 4B-2.
+- [x] Confirmar el plan de la Fase 4B-2.
+- [x] Fase 4B-2: escucha permanente, vista bloqueada y límite en el servidor.
+- [ ] Aprobar los despliegues de la Fase 4B-2: backend, web y app.
+- [ ] En Ajustes de la app: activar la escucha permanente y dar el permiso Mostrar sobre otras apps.
+- [ ] Probar con el celular bloqueado: la hora, el clima y algo personal, que debe pedir desbloquear.
+- [ ] Contar cuánta batería gasta en un día de uso normal.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
 ## Problemas conocidos
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
-- En Chrome de Android el modo manos libres se corta y reinicia. En la app pasa lo mismo hasta la Fase 4B, que trae la palabra "Jarvis" con Vosk.
+- En Chrome de Android el modo manos libres se corta y reinicia. En la app conviene usar la escucha permanente.
+- Después de reiniciar el celular hay que abrir Jarvis una vez para que vuelva a escuchar: Android no deja otra opción.
 - Jarvis solo ve los contactos guardados en Google: los guardados en el teléfono o la SIM no aparecen.
 - A veces Gemini gratuito responde error 503 por saturación: se resuelve reintentando en un minuto.
 - En la app, conectar Google abre el navegador: al terminar hay que volver a la app.
@@ -91,8 +95,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Aprobar la app de Android e instalar la versión nueva.
-- Hacer la prueba de la palabra Jarvis: 10 veces en casa, 10 en el auto y 15 minutos con la tele.
-- Con esos resultados, **Fase 4B-2:** escucha con pantalla apagada y respuesta sin desbloquear.
+- Aprobar los despliegues de la Fase 4B-2 e instalar la app nueva.
+- Activar la escucha en Ajustes, dar el permiso y probar con el celular bloqueado.
+- Medir la batería en un día normal. Si gasta mucho, se achica el horario.
+- Después, la **Fase 4E:** los contactos guardados en el celular.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
-- Luego: contactos del celular, vigía del código, llamadas, vigía de las bases, modo sin conexión y agentes.

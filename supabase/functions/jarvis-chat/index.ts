@@ -4,7 +4,9 @@
 //
 // POST /functions/v1/jarvis-chat
 //   Encabezados: Authorization: Bearer <JWT de Supabase (aal2)>
-//   Cuerpo: { "mensaje": "…", "canal": "web", "ubicacion": { "lat": -31.4, "lon": -64.5 } }
+//   Cuerpo: { "mensaje": "…", "canal": "web", "ubicacion": { "lat": -31.4, "lon": -64.5 }, "bloqueado": false }
+//   bloqueado (Fase 4B-2): la app avisa que el celular está bloqueado → Jarvis
+//   responde solo lo general (sin historial, memoria ni datos personales).
 //
 // Responde con Server-Sent Events:
 //   event: estado        data: { "texto": "CONSULTANDO SENSORES" }
@@ -31,6 +33,7 @@ const ESQUEMA_PETICION: Esquema = {
   properties: {
     mensaje: { type: "string", minLength: 1, maxLength: 2000 },
     canal: { type: "string", enum: ["web", "android"] },
+    bloqueado: { type: "boolean" },
     ubicacion: {
       type: "object",
       properties: {
@@ -78,7 +81,7 @@ async function atender(req: Request): Promise<Response> {
   }
 
   // --- Cuerpo -----------------------------------------------------------
-  let peticion: { mensaje: string; canal?: string; ubicacion?: { lat: number; lon: number } };
+  let peticion: { mensaje: string; canal?: string; ubicacion?: { lat: number; lon: number }; bloqueado?: boolean };
   try {
     const crudo = await req.text();
     if (crudo.length > TAMANO_MAXIMO) return respuestaJson(req, 413, { error: "mensaje_demasiado_grande" });
@@ -110,6 +113,7 @@ async function atender(req: Request): Promise<Response> {
         const r = await conversar(preparada, {
           mensaje: peticion.mensaje,
           ubicacion: peticion.ubicacion,
+          bloqueado: peticion.bloqueado === true,
           onEstado: (texto) => enviar("estado", { texto }),
           onTexto: (t) => enviar("texto", { t }),
           // Las acciones sensibles aparecen en la app como tarjeta Confirmar / Cancelar
