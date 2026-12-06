@@ -74,7 +74,7 @@ jobs:
         # APK: el celular no descarga nada y el audio de la escucha no sale del teléfono.
         env:
           MODELO: vosk-model-small-es-0.42
-          MODELO_SHA256: ""
+          MODELO_SHA256: "09b239888f633ef2f0b4e09736e3d9936acfd810bc65d53fad45261762c6511f"
         run: |
           set -euo pipefail
           curl -fsSL --retry 3 -o modelo.zip "https://alphacephei.com/vosk/models/${MODELO}.zip"
@@ -92,10 +92,15 @@ jobs:
           echo "${huella:0:16}" > "$destino/uuid"
           rm -rf modelo.zip modelo-tmp
           du -sh "$destino"; find "$destino" -maxdepth 2 | sort
-          # ¿Conoce el modelo la palabra "jarvis" y parecidas? (sirve para elegir la detección)
-          for w in jarvis yarvis jarbis yarbis charlie jervis harvis; do
-            if grep -rqswi --include='words.txt' "$w" "$destino"; then echo "✓ el modelo conoce: $w"; else echo "· no conoce: $w"; fi
-          done
+          # ¿Conoce el modelo la palabra "jarvis"? Solo se puede saber si trae su lista de palabras
+          lista=$(find "$destino" -name words.txt | head -1)
+          if [[ -z "$lista" ]]; then
+            echo "· El modelo no trae lista de palabras: lo dirá la prueba en el celular."
+          else
+            for w in jarvis yarvis jarbis yarbis jervis harvis; do
+              if grep -qswi "$w" "$lista"; then echo "✓ el modelo conoce: $w"; else echo "· no conoce: $w"; fi
+            done
+          fi
 
       - name: Verificar el Gradle Wrapper contra el oficial
         working-directory: app/android
