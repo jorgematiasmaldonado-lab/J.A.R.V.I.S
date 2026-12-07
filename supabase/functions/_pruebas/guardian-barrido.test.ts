@@ -54,16 +54,19 @@ Deno.test("guardián: la primera visita sana fija la versión buena", () => {
 Deno.test("guardián: caída avisa recién al segundo barrido, aunque sea de noche, y una sola vez", () => {
   const e1 = evaluar(fila(), caida, noche);
   assertEquals([e1.cambios.estado, e1.cambios.seguidos, e1.aviso], ["aviso", 1, null]);
+  assertEquals(e1.cambios.problema_desde, noche.ahora.toISOString(), "anota cuándo apareció");
   const e2 = evaluar(fila({ problema: "caida", seguidos: 1, estado: "aviso" }), caida, noche);
   assertEquals(e2.cambios.estado, "alerta");
   assert(e2.aviso?.grave && e2.aviso.texto.includes("Ventas no responde") && e2.aviso.texto.includes("Qué hacer"));
   assertEquals(e2.cambios.avisado, "caida");
+  assertEquals("problema_desde" in e2.cambios, false, "mientras sigue el mismo problema, se conserva la hora");
   const e3 = evaluar(fila({ problema: "caida", seguidos: 2, estado: "alerta", avisado: "caida" }), caida, noche);
   assertEquals(e3.aviso, null);
   // Vuelve: avisa que se normalizó (era grave, así que también de noche)
   const e4 = evaluar(fila({ problema: "caida", seguidos: 3, estado: "alerta", avisado: "caida" }), sano(), noche);
   assert(e4.aviso?.texto.includes("volvió a la normalidad"));
   assertEquals(e4.cambios.avisado, null);
+  assertEquals(e4.cambios.problema_desde, null);
 });
 
 Deno.test("guardián: script de un sitio nuevo es alerta aunque haya una publicación", () => {

@@ -589,7 +589,7 @@ Cada **hora** Jarvis lee los avisos de seguridad que GitHub ya calcula en sus re
 - **Código riesgoso** (CodeQL) en los públicos.
 - **Telegram en el momento**, a cualquier hora, ante una **clave expuesta** o una falla **crítica**, una sola vez por aviso, con qué hacer. Lo demás va al **resumen de las 8**.
 - La clave filtrada **nunca** se guarda, ni se muestra, ni va a Gemini. En la base queda solo la cantidad por repositorio.
-- En **Guardián**: un punto sobre cada app que tenga repositorio (rojo, ámbar o verde), el chip **CÓDIGO** y la lista *Código en GitHub* dentro de **＋ APPS VIGILADAS**.
+- En **Guardián**: un punto sobre cada app que tenga repositorio (rojo, ámbar o verde), el chip **CÓDIGO** y la lista *Código en GitHub* dentro de **＋ APPS VIGILADAS**. Los repositorios que no son de ninguna app cargada giran como rombos en su propia órbita del radar.
 - **Por voz:** "Jarvis, ¿se filtró alguna clave?" o "¿tengo problemas de seguridad en el código?" (herramienta `estado_codigo`). Gemini ve solo categorías y cantidades.
 
 ### Activar el vigía (20 minutos, una sola vez)

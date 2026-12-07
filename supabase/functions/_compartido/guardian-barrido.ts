@@ -141,6 +141,9 @@ export function evaluar(f: Fila, r: Resultado, op: { publicoReciente: boolean; d
   const grave = !!problema && GRAVES.has(problema);
   const estado = !problema ? "ok" : grave && seguidos >= 2 ? "alerta" : "aviso";
   Object.assign(cambios, { problema, seguidos, estado, detalle: detalle(problema, r, nuevos, seguidos) });
+  // Hora en que apareció el problema (se conserva mientras siga el mismo)
+  if (!problema) cambios.problema_desde = null;
+  else if (problema !== f.problema) cambios.problema_desde = op.ahora.toISOString();
 
   let aviso: Evaluacion["aviso"] = null;
   if (problema && seguidos >= UMBRAL[problema] && f.avisado !== problema && (grave || op.dia)) {

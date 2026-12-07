@@ -235,8 +235,10 @@ export const borrarDocumento = (id) => llamarAcciones({ accion: "documento_borra
 
 // Guardián (Fase 6A): la web solo lee; altas y bajas las valida el servidor
 export async function listarSitiosVigilados() {
-  const { data, error } = await sb.from("vigia_sitios")
-    .select("id, nombre, categoria, url, repo, activo, estado, problema, ms, ultima_revision, detalle, huella").order("creado").limit(50);
+  const columnas = "id, nombre, categoria, url, repo, activo, estado, problema, ms, ultima_revision, detalle, huella";
+  let { data, error } = await sb.from("vigia_sitios").select(columnas + ", problema_desde").order("creado").limit(50);
+  // Si la base todavía no tiene la columna nueva (despliegue pendiente), se lee sin ella
+  if (error) ({ data, error } = await sb.from("vigia_sitios").select(columnas).order("creado").limit(50));
   errorDb(error, "leer las apps vigiladas");
   return data ?? [];
 }

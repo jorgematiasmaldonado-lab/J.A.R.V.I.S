@@ -177,3 +177,36 @@ test("guardián: vigía del código (Fase 6B) muestra cantidades, nunca HTML ni 
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
+
+test("guardián: rótulo según el problema, hora de detección y repositorios sin app en el radar", async () => {
+  const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
+  const detectado = new Date(Date.now() - 300 * 60e3);
+  const lista = [
+    { id: 1, nombre: "Ventas", categoria: "ventas", url: "https://demo-ventas.github.io/", repo: "demo/ventas", activo: true, estado: "aviso", problema: "cambio", ms: 795, ultima_revision: hace(2), problema_desde: detectado.toISOString(), detalle: "la página cambió sin una publicación suya", huella: "a" },
+    { id: 2, nombre: "Stock", categoria: "stock", url: "https://demo-stock.github.io/", repo: null, activo: true, estado: "aviso", problema: "lento", ms: 4100, ultima_revision: hace(2), detalle: "responde lento: 4100 ms", huella: "b" },
+  ];
+  const fila = (repo, estado, extra = {}) => ({ repo, privado: false, estado, detalle: null, claves: 0, libs_criticas: 0, libs_altas: 0, libs_otras: 0, codigo_graves: 0, codigo_otros: 0, fuentes: {}, revisado: hace(5), ...extra });
+  const codigo = [fila("demo/ventas", "ok"), fila("demo/registro", "alerta", { claves: 1 }), fila("demo/tesoreria", "ok"), fila("demo/hotdog", "aviso", { libs_altas: 7 })];
+  const j = await abrir({ rest: { "/rest/v1/vigia_sitios": () => lista, "/rest/v1/vigia_codigo": () => codigo } });
+  const p = j.pagina;
+  // Se anota todo lo que se escribe en el canvas
+  await p.addInitScript(() => {
+    window.__textos = new Set();
+    const orig = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { window.__textos.add(String(t)); return orig.call(this, t, ...r); };
+  });
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForSelector("#gdAlerta:not([hidden])");
+    const hora = detectado.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+    assert.ok((await p.textContent("#gdAlerta")).includes(`Detectado ${hora}`), "muestra cuándo apareció, no el último barrido");
+    await p.waitForFunction(() => ["CAMBIÓ · REVISAR", "REGISTRO", "TESORERIA", "HOTDOG", "1 CLAVE", "7 LIBRERÍAS"].every((x) => window.__textos.has(x)), null, { timeout: 5000 });
+    const textos = await p.evaluate(() => [...window.__textos]);
+    assert.ok(textos.includes("LENTO · 4100 ms"));
+    assert.ok(!textos.includes("LENTO · 795 ms"), "un cambio ya no se rotula LENTO");
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});

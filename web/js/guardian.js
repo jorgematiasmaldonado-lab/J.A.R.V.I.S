@@ -33,12 +33,18 @@ const CATEGORIA = {
   gestion: "GESTIÓN", ventas: "VENTAS", stock: "STOCK", tesoreria: "TESORERÍA", flota: "FLOTA",
   personal: "PERSONAL", app: "APP", web: "WEB", otra: "OTRA",
 };
+/** Rótulo de un aviso amarillo según el problema (antes decía siempre "LENTO"). */
+const rotuloAviso = (s) =>
+  s.problema === "lento" ? `LENTO · ${s.ms ?? "?"} ms`
+  : s.problema === "cambio" ? "CAMBIÓ · REVISAR"
+  : s.problema ? "VERIFICANDO…" // caída, script o redirección vistos una sola vez
+  : "AVISO";
 const colorDe = (s) => !s.activo ? GRIS : s.estado === "alerta" ? ROJO : s.estado === "aviso" ? AMBAR : s.estado === "ok" ? VERDE : GRIS;
 
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
-let sitios = [], codigo = [];
+let sitios = [], codigo = [], repos = [];
 const reloj = () => performance.now() / 1000;
 
 // ---------------- Rayos ----------------
@@ -164,6 +170,10 @@ async function cargar() {
   try { codigo = await api.listarCodigoVigilado(); } catch { codigo = []; }
   const porRepo = new Map(codigo.map((c) => [c.repo.toLowerCase(), c]));
   for (const s of nuevos) s._codigo = s.repo ? porRepo.get(s.repo.toLowerCase()) ?? null : null;
+  // Repositorios revisados que no son de ninguna app cargada: también van al radar, en su propia órbita
+  const deApps = new Set(nuevos.filter((s) => s.repo).map((s) => s.repo.toLowerCase()));
+  repos = codigo.filter((c) => !deApps.has(c.repo.toLowerCase()))
+    .map((c, k, todos) => ({ c, nombre: c.repo.split("/").pop(), _a: (k / todos.length) * Math.PI * 2 + Math.PI / 7 }));
   // Se reemplaza recién ahora y tablero() las ubica en el mismo paso: el dibujo nunca ve apps sin órbita
   sitios = nuevos;
   tablero();
@@ -229,7 +239,9 @@ function tarjetaAlerta(activos) {
   if (!s) return;
   const roja = s.estado === "alerta";
   caja.className = "gd-alerta " + (roja ? "roja" : "ambar");
-  const hora = s.ultima_revision ? new Date(s.ultima_revision).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "";
+  // Cuándo apareció el problema; si la base todavía no lo tiene, el último barrido
+  const desde = s.problema_desde ?? s.ultima_revision;
+  const hora = desde ? new Date(desde).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "";
   const hijos = [
     el("b", "", `${roja ? "⚠ ALERTA" : "△ REVISAR"} · ${s.nombre.toUpperCase()}`),
     el("div", "", s.detalle ?? ""),
@@ -400,12 +412,53 @@ function dibujar() {
     g.fillText(nombre.length > 16 ? nombre.slice(0, 15) + "…" : nombre, p.x, ly);
     const sub = !p.s.activo ? "EN PAUSA"
       : p.s.estado === "alerta" ? "⚠ ALERTA"
-      : p.s.estado === "aviso" ? `LENTO · ${p.s.ms ?? "?"} ms`
+      : p.s.estado === "aviso" ? rotuloAviso(p.s)
       : p.s.estado === "ok" ? `EN LÍNEA · ${p.s.ms ?? "?"} ms`
       : "ESPERANDO BARRIDO";
     g.font = `9px ${MONO}`; g.fillStyle = rgba(p.s.estado && p.s.estado !== "ok" ? p.c : p.s.estado === "ok" ? CIAN2 : GRIS, .85);
     g.fillText(sub, p.x, ly + (arriba ? -12 : 12));
   });
+
+  dibujarRepos(t);
+}
+
+/** Repositorios sin app (Fase 6B): rombos chicos en una órbita intermedia, con el estado del código. */
+const ORBITA_REPOS = .62, VELOCIDAD_REPOS = .028;
+function dibujarRepos(t) {
+  if (!repos.length) return;
+  const r = R * ORBITA_REPOS;
+  arco(r, 0, Math.PI * 2, CIAN, .07, 1);
+  for (const q of repos) {
+    const an = q._a + t * VELOCIDAD_REPOS, x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r;
+    const e = q.c.estado;
+    const col = e === "alerta" ? ROJO : e === "aviso" ? AMBAR : e === "ok" ? VERDE : GRIS;
+    if (e === "alerta" && !reducido) {
+      const pul = (t * 1.2) % 1;
+      g.strokeStyle = rgba(ROJO, .7 * (1 - pul)); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 8 + pul * 22, 0, 7); g.stroke();
+    }
+    brillo(x, y, 16, col, e === "ok" ? .12 : .3);
+    g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.closePath();
+    g.fillStyle = "rgba(2,6,23,.9)"; g.fill();
+    g.strokeStyle = rgba(col, .9); g.lineWidth = 1.3; g.stroke();
+    g.fillStyle = rgba(col, .95); g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill();
+    const arriba = y < cy, ly = y + (arriba ? -13 : 17);
+    const nombre = q.nombre.toUpperCase();
+    g.font = `500 8.5px ${MONO}`; g.fillStyle = rgba(e === "ok" ? CIAN2 : col, e === "ok" ? .7 : .95);
+    g.fillText(nombre.length > 14 ? nombre.slice(0, 13) + "…" : nombre, x, ly);
+    if (e === "alerta" || e === "aviso") {
+      g.font = `8px ${MONO}`; g.fillStyle = rgba(col, .9);
+      g.fillText(resumenCorto(q.c), x, ly + (arriba ? -10 : 10));
+    }
+  }
+}
+
+/** "1 CLAVE", "7 LIBRERÍAS", "2 CÓDIGO" para el rótulo del rombo. */
+function resumenCorto(c) {
+  if (c.claves) return `${c.claves} ${c.claves === 1 ? "CLAVE" : "CLAVES"}`;
+  const libs = c.libs_criticas + c.libs_altas + c.libs_otras;
+  if (libs) return `${libs} ${libs === 1 ? "LIBRERÍA" : "LIBRERÍAS"}`;
+  const cod = c.codigo_graves + c.codigo_otros;
+  return cod ? `${cod} EN CÓDIGO` : "REVISAR";
 }
 
 function bucle() {

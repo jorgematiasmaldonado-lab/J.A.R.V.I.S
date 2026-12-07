@@ -61,7 +61,7 @@ export interface DatosSitio { nombre: string; categoria: CategoriaGuardian; url:
 /** Columnas del barrido: se borran cuando cambia la dirección (es otra app). */
 const SIN_BARRIDO = {
   estado: null, ms: null, ultima_revision: null, detalle: null, huella: null, scripts: null,
-  huella_buena: null, scripts_buenos: null, problema: null, seguidos: 0, avisado: null, aprobado: null,
+  huella_buena: null, scripts_buenos: null, problema: null, problema_desde: null, seguidos: 0, avisado: null, aprobado: null,
 };
 
 /** "dueño/repo", o también la dirección https://github.com/dueño/repo. Vacío = sin repositorio. */
@@ -110,7 +110,7 @@ export async function aprobarSitio(userId: string, id: number): Promise<boolean>
   if (!f.huella) return false; // todavía no hay una visita sana para aprobar
   const { error } = await db.from("vigia_sitios").update({
     huella_buena: f.huella, scripts_buenos: f.scripts ?? [], aprobado: new Date().toISOString(),
-    ...(["cambio", "scripts"].includes(f.problema) ? { problema: null, seguidos: 0, estado: "ok", detalle: null, avisado: null } : {}),
+    ...(["cambio", "scripts"].includes(f.problema) ? { problema: null, problema_desde: null, seguidos: 0, estado: "ok", detalle: null, avisado: null } : {}),
   }).eq("id", id).eq("user_id", userId);
   if (error) throw new Error("aprobar sitio: " + error.message);
   return true;

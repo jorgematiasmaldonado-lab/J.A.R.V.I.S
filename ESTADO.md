@@ -10,16 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase 6B — Vigía del código.** Andando: ya avisó por Telegram de una clave real. Falta activar lo de GitHub en 15 repositorios.
+**100 %** · **Fase 6B — Vigía del código.** Terminada: revisa los 17 repositorios y ya avisó una clave real.
 
 ## Último trabajo hecho
-- Probado: el vigía encontró la clave de Firebase de Registro de Personal y avisó por Telegram.
-- Fase 6B: cada hora Jarvis lee los avisos de seguridad de GitHub de sus repositorios.
-- Revisa librerías con fallas, claves expuestas y código riesgoso.
-- Una clave expuesta o una falla crítica llega por Telegram en el momento, con qué hacer. Lo demás, en el resumen de las 8.
-- La clave filtrada nunca se guarda ni va a Gemini: solo cantidades.
-- El repositorio privado tiene su propio revisor de claves diario en GitHub Actions.
-- Guardián muestra un punto de código en cada app y la lista de repositorios.
+- Guardián: los 17 repositorios revisados ahora aparecen en el radar, como rombos en su propia órbita.
+- Guardián: un aviso amarillo ya no dice siempre «LENTO». Dice «CAMBIÓ», «LENTO» o «VERIFICANDO», según el caso.
+- Guardián: la tarjeta muestra la hora en que apareció el problema, no la del último barrido.
+- El aviso de HOT DOG 369 vino de una nota que Claude Code subió de madrugada: GitHub volvió a publicar el sitio.
+- Usted activó la revisión de claves y CodeQL en los 16 repositorios públicos.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -89,10 +87,12 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Confirmar el plan de la Fase 6B para empezar.
 - [x] Fase 6B: vigía del código, cada hora, con avisos por Telegram.
 - [x] Aprobar el despliegue del backend de la Fase 6B.
-- [ ] Aprobar la app de Android de la Fase 6B.
+- [x] Aprobar la app de Android de la Fase 6B.
+- [ ] Aprobar los despliegues de los retoques del radar: backend, web y app.
+- [ ] Cargar el repositorio de GitHub de HOT DOG 369 en Guardián, y aprobar su versión actual.
 - [x] Sumar al token de Jarvis los permisos de avisos y de Actions, en solo lectura.
 - [x] Activar Dependabot alerts en todos.
-- [ ] Activar secret scanning, push protection y CodeQL en los 15 públicos que faltan. Tesorería ya está.
+- [x] Activar secret scanning, push protection y CodeQL en los 16 públicos.
 - [ ] Correr una vez a mano el revisor de claves del repositorio privado.
 - [x] Prueba de fuego: llegó a Telegram el aviso de una clave real.
 - [ ] Registro de Personal: restringir la clave de Firebase por dominio y por API, y cerrar el aviso en GitHub.
