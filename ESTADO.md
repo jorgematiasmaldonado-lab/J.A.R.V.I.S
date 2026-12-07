@@ -119,7 +119,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
 - Medir la batería de la escucha permanente en un día normal.
-- Activar el vigía del código con la guía del README, "Activar el vigía".
+- Actualizar las librerías de HOT DOG 369 fuera del horario del local, con su visto bueno.
 - Restringir la clave de Firebase de Registro de Personal.
 - Actualizar la librería tar de la app, con su permiso.
 - Siguiente: la **Fase 4C**, llamadas: anunciar quién llama.
