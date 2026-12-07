@@ -96,6 +96,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
 ## Problemas conocidos
+- GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app, pero conviene actualizarla.
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
@@ -114,5 +115,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Medir la batería de la escucha permanente en un día normal.
 - Activar el vigía del código con la guía del README, "Activar el vigía".
 - Hacer la prueba de fuego con una clave falsa.
+- Actualizar la librería tar de la app, con su permiso.
 - Siguiente: la **Fase 4C**, llamadas: anunciar quién llama.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
