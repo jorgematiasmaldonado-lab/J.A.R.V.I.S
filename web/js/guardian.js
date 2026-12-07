@@ -153,8 +153,9 @@ function particulas(t) {
 
 // ---------------- Datos ----------------
 async function cargar() {
+  let nuevos;
   try {
-    sitios = await api.listarSitiosVigilados();
+    nuevos = await api.listarSitiosVigilados();
   } catch (e) {
     consola([["r", `✗ ${e.message}`]]);
     return;
@@ -162,7 +163,9 @@ async function cargar() {
   // El vigía del código es un extra: si falla, el Guardián se ve igual
   try { codigo = await api.listarCodigoVigilado(); } catch { codigo = []; }
   const porRepo = new Map(codigo.map((c) => [c.repo.toLowerCase(), c]));
-  for (const s of sitios) s._codigo = s.repo ? porRepo.get(s.repo.toLowerCase()) ?? null : null;
+  for (const s of nuevos) s._codigo = s.repo ? porRepo.get(s.repo.toLowerCase()) ?? null : null;
+  // Se reemplaza recién ahora y tablero() las ubica en el mismo paso: el dibujo nunca ve apps sin órbita
+  sitios = nuevos;
   tablero();
   lista();
   listaCodigo();
