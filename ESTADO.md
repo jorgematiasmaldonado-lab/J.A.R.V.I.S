@@ -10,9 +10,10 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase 6B — Vigía del código.** Programada: falta activar lo de GitHub y la prueba de fuego.
+**99 %** · **Fase 6B — Vigía del código.** Andando: ya avisó por Telegram de una clave real. Falta activar lo de GitHub en 15 repositorios.
 
 ## Último trabajo hecho
+- Probado: el vigía encontró la clave de Firebase de Registro de Personal y avisó por Telegram.
 - Fase 6B: cada hora Jarvis lee los avisos de seguridad de GitHub de sus repositorios.
 - Revisa librerías con fallas, claves expuestas y código riesgoso.
 - Una clave expuesta o una falla crítica llega por Telegram en el momento, con qué hacer. Lo demás, en el resumen de las 8.
@@ -87,11 +88,16 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Plan de la Fase 6B: vigía del código, revisión cada hora y CodeQL en los públicos.
 - [x] Confirmar el plan de la Fase 6B para empezar.
 - [x] Fase 6B: vigía del código, cada hora, con avisos por Telegram.
-- [ ] Aprobar los despliegues de la Fase 6B: backend y web.
-- [ ] Sumar al token de Jarvis los permisos de avisos y de Actions, en solo lectura.
-- [ ] Activar Dependabot alerts en todos, y secret scanning y CodeQL en los 16 públicos.
+- [x] Aprobar el despliegue del backend de la Fase 6B.
+- [ ] Aprobar la app de Android de la Fase 6B.
+- [x] Sumar al token de Jarvis los permisos de avisos y de Actions, en solo lectura.
+- [x] Activar Dependabot alerts en todos.
+- [ ] Activar secret scanning, push protection y CodeQL en los 15 públicos que faltan. Tesorería ya está.
 - [ ] Correr una vez a mano el revisor de claves del repositorio privado.
-- [ ] Prueba de fuego: una clave falsa en un repositorio de prueba debe llegar a Telegram.
+- [x] Prueba de fuego: llegó a Telegram el aviso de una clave real.
+- [ ] Registro de Personal: restringir la clave de Firebase por dominio y por API, y cerrar el aviso en GitHub.
+- [ ] Registro de Personal: el SALT del DNI está a la vista en el repositorio público. Revisarlo con Claude Code.
+- [ ] Revisar las librerías con fallas de HOT DOG 369.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
@@ -114,7 +120,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
 - Medir la batería de la escucha permanente en un día normal.
 - Activar el vigía del código con la guía del README, "Activar el vigía".
-- Hacer la prueba de fuego con una clave falsa.
+- Restringir la clave de Firebase de Registro de Personal.
 - Actualizar la librería tar de la app, con su permiso.
 - Siguiente: la **Fase 4C**, llamadas: anunciar quién llama.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
