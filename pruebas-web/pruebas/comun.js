@@ -169,6 +169,12 @@ async function comoApp(pagina) {
         if (me === "bloqueo") return Promise.resolve({ bloqueado: !!window.__bloqueado, responder: true });
         if (me === "escuchaEstado") return Promise.resolve({ activo: false, desde: 420, hasta: 1380, bloqueado: true, corriendo: false, escuchando: false, superposicion: false, ultima: 0, xiaomi: true, pantallaCompleta: false });
         if (me === "escuchaConfigurar") return Promise.resolve({ ...op, corriendo: true, escuchando: true, superposicion: false, ultima: 0, xiaomi: true, pantallaCompleta: false });
+        if (me === "contactosCelular") return Promise.resolve({ contactos: [
+          { nombre: "Tío Beto", telefonos: ["3541 11-2233"] },
+          { nombre: "Roberto Sosa", telefonos: ["351 444-5566"] },
+          { nombre: "Ana Ríos", telefonos: ["3541 22-3344", "351 777-8899"] },
+          { nombre: "Hola Mundo SRL", telefonos: ["0800 333 4444"] },
+        ] });
         if (me === "bateria") return Promise.resolve({ nivel: 80, cargando: false });
         if (me === "hablar") return new Promise((ok) => setTimeout(() => ok({ cortada: false }), 50));
         return Promise.resolve({});

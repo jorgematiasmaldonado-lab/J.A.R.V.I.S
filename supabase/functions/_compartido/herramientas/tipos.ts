@@ -12,6 +12,7 @@ import type { Esquema } from "../validar.ts";
 import type { Seudonimizador } from "../seudonimizar.ts";
 import type { ProveedorEmbeddings } from "../llm/embeddings.ts";
 import type { AccionPendiente, Propuesta } from "../confirmaciones.ts";
+import type { Contacto } from "../google-datos.ts";
 
 export type Nivel = "lectura" | "escritura" | "sensible";
 
@@ -55,6 +56,8 @@ export interface Contexto {
   contarEmb?: () => Promise<void>;
   /** Avisa a la app que hay una acción esperando Confirmar/Cancelar. */
   onConfirmacion?: (a: AccionPendiente) => void;
+  /** Fase 4E: contactos del celular que coinciden con lo que dijo el dueño (no se guardan). */
+  contactosCelular?: Contacto[];
   /** Fase 4B-2: el celular está bloqueado → solo herramientas generales. */
   bloqueado?: boolean;
   /** Material para mostrar en pantalla debajo de la respuesta (fuentes, ficha de proyecto). */

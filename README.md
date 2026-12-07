@@ -516,6 +516,12 @@ Cómo funciona: Vosk escucha dentro del celular, en modo palabra. Al oír «Jarv
 
 Límite de Android: después de reiniciar el celular hay que abrir Jarvis una vez para que vuelva a escuchar.
 
+### Contactos del celular (Fase 4E)
+En la app, **Ajustes → Contactos del celular → Usar los contactos del celular**. La primera vez Android pide el permiso de contactos (solo lectura; se quita desde Ajustes de Android).
+- Jarvis busca en los contactos del teléfono y de la SIM, mezclados con los de Google y sin repetir. En pantalla se marca «📱 del celular» o «Google».
+- **No se suben:** la lista se lee en el celular y queda solo en memoria. Con cada pregunta viajan solo los contactos que coinciden con lo que usted dijo o con la charla reciente (máximo 10, nombre y teléfonos). El servidor los usa en esa consulta y no los guarda. A Gemini le llegan como `[PERSONA_n]` y `[TEL_n]`.
+- Con el celular bloqueado no viaja ninguno. Telegram y la web de la compu siguen solo con los de Google.
+
 ## Solidez (Fase 4S)
 
 ### Pruebas automáticas de la web y la app

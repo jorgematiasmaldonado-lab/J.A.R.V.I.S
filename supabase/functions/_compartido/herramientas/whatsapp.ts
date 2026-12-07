@@ -4,14 +4,15 @@
 //
 //   preparar_whatsapp (sensible) "Mandale a Gómez que llego tarde"
 //
-// Nivel SENSIBLE: el modelo solo PROPONE. Se busca el contacto en Google,
+// Nivel SENSIBLE: el modelo solo PROPONE. Se busca el contacto en Google
+// y en el celular (Fase 4E),
 // se arma la tarjeta (a quién, a qué número y el texto exacto) y recién
 // cuando el dueño toca Confirmar se abre WhatsApp con el mensaje escrito.
 // El envío final lo hace la persona en WhatsApp: Jarvis nunca envía solo.
 // =====================================================================
 
 import { coincidencias, mejorUnico } from "../coincidencias.ts";
-import { listarContactos } from "../google-datos.ts";
+import { contactosDisponibles } from "../contactos.ts";
 import { permisosGoogle } from "../google.ts";
 import { motivoProhibido } from "../memoria.ts";
 import { numeroLegible, numeroWhatsapp } from "../whatsapp.ts";
@@ -43,17 +44,18 @@ export const prepararWhatsapp: Herramienta = {
       nombre = contacto;
       telefono = contacto;
     } else {
-      if (!(await permisosGoogle(ctx.userId)).contactos) {
-        return { nada: "No tengo permiso para leer sus contactos: conecte Google en Ajustes marcando Contactos, o dígame el número." };
+      const celular = ctx.contactosCelular ?? [];
+      if (!celular.length && !(await permisosGoogle(ctx.userId)).contactos) {
+        return { nada: "No tengo permiso para leer sus contactos: conecte Google en Ajustes marcando Contactos, active los contactos del celular en la app, o dígame el número." };
       }
-      const lista = (await listarContactos(ctx.userId)).filter((c) => c.telefonos.length);
+      const lista = (await contactosDisponibles(ctx.userId, celular)).lista.filter((c) => c.telefonos.length);
       const elegido = mejorUnico(lista, textoContacto, contacto);
       if (!elegido) {
         const parecidos = coincidencias(lista, textoContacto, contacto).slice(0, 4).map((c) => c.nombre);
         return {
           nada: parecidos.length
             ? `Hay más de un contacto parecido (${parecidos.join(", ")}). Pregúntele a cuál.`
-            : "No encuentro ese contacto con teléfono en sus contactos de Google. Pídale el nombre completo o el número.",
+            : "No encuentro ese contacto con teléfono en sus contactos. Pídale el nombre completo o el número.",
         };
       }
       nombre = elegido.nombre;

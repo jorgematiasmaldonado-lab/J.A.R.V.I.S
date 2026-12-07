@@ -58,6 +58,8 @@
     <!-- Abrir la app sobre la pantalla bloqueada (como una alarma) y vibrar al oír "Jarvis" -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Fase 4E: leer (nunca escribir) los contactos del teléfono y de la SIM -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <!-- Android 11+: para poder ver el servicio de voz y la síntesis del sistema -->
     <queries>

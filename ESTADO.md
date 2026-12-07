@@ -10,15 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase 4B — Palabra "Jarvis".** Terminada: responde con la pantalla apagada y el celular bloqueado.
+**99 %** · **Fase 4E — Contactos del celular.** Lista: falta instalarla y probarla con un contacto de la SIM.
 
 ## Último trabajo hecho
-- Arreglado: al preguntar por una app, la respuesta se cortaba. Ocultar los nombres protegidos gastaba demasiado procesamiento; ahora es 500 veces más rápido. Probado: funciona.
-- La escucha permanente funciona: con la pantalla apagada, al decir Jarvis se abre y responde.
-- Al oír Jarvis vibra corto y se abre como una alarma, también con el celular bloqueado.
-- Con el celular bloqueado responde solo hora, clima, noticias y recordatorios.
-- En Ajustes se ve la última vez que oyó Jarvis y los permisos que faltan, incluidos los de Xiaomi.
-- La prueba anterior dio 20 de 20 aciertos y ninguna falsa alarma con la tele.
+- Fase 4E: Jarvis ve también los contactos del teléfono y de la SIM, mezclados con los de Google.
+- Los contactos no se suben: viajan solo los que coinciden con lo que usted dice, como mucho 10, y no se guardan.
+- A Gemini le llegan como códigos, nunca el nombre ni el número.
+- Con el celular bloqueado no viaja ninguno.
+- Antes: se arregló el corte de respuestas al preguntar por una app.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -45,7 +44,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Crear las llaves de la copia en la PC y guardar la privada con su frase.
 - [x] Crear el entorno "copias" en GitHub, cargar sus secretos y hacer la primera copia.
 - [x] Probar el botón de pánico y después reactivar Telegram.
-- [ ] Leer los contactos del celular en la app, además de los de Google.
+- [x] Leer los contactos del celular en la app, además de los de Google.
 - [ ] Actualizar la ficha técnica con la Fase 4A.
 - [x] Aprobar los despliegues de los retoques de estética: backend, web y app.
 - [ ] Preguntarle a Jarvis "¿quién te creó?" y ver la onda de voz en el celular.
@@ -79,7 +78,11 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Probar con el celular bloqueado una pregunta personal: debe pedir desbloquear.
 - [ ] Contar cuánta batería gasta en un día de uso normal.
 - [x] Plan de la Fase 4E: contactos del celular, mezclados con Google, solo nombre y teléfonos.
-- [ ] Confirmar el plan de la Fase 4E para empezar.
+- [x] Confirmar el plan de la Fase 4E para empezar.
+- [x] Fase 4E: contactos del teléfono y de la SIM en la app.
+- [ ] Aprobar los despliegues de la Fase 4E: backend, web y app.
+- [ ] En Ajustes de la app: activar Usar los contactos del celular y dar el permiso.
+- [ ] Probar: mandar un WhatsApp a un contacto que esté solo en la SIM.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
@@ -89,7 +92,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
 - En Chrome de Android el modo manos libres se corta y reinicia. En la app conviene usar la escucha permanente.
 - Después de reiniciar el celular hay que abrir Jarvis una vez para que vuelva a escuchar: Android no deja otra opción.
-- Jarvis solo ve los contactos guardados en Google: los guardados en el teléfono o la SIM no aparecen.
+- Los contactos del teléfono y la SIM solo se ven desde la app: en Telegram y en la web de la compu, solo los de Google.
 - A veces Gemini gratuito responde error 503 por saturación: se resuelve reintentando en un minuto.
 - En la app, conectar Google abre el navegador: al terminar hay que volver a la app.
 - Los nombres que no estén en "Nombres protegidos" no se ocultan al modelo. Los del cronograma se agregan solos.
@@ -99,7 +102,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Usar la escucha unos días y medir la batería. Si gasta mucho, se achica el horario.
-- Probar con el celular bloqueado una pregunta personal: debe pedir desbloquear.
-- Siguiente: la **Fase 4E**, los contactos guardados en el celular.
+- Aprobar los despliegues de la Fase 4E e instalar la app nueva.
+- Activar los contactos del celular y probar un WhatsApp a un contacto de la SIM.
+- Medir la batería de la escucha permanente en un día normal.
+- Siguiente: la **Fase 6B**, según el plan.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

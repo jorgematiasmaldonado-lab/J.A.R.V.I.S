@@ -18,6 +18,9 @@
 //   - escuchaEstado / escuchaConfigurar / pedirSuperposicion / bloqueo
 //     (Fase 4B-2): escucha permanente con EscuchaServicio. Eventos para la
 //     web: "despertar" (oyó "Jarvis") y "bloqueo" ({bloqueado}).
+//   - contactosCelular / contactosPermiso (Fase 4E): lee (solo lee) los
+//     contactos del teléfono y de la SIM: nombre y teléfonos. La lista va a
+//     la web, que elige los pocos que coinciden con lo que dijo el dueño.
 // Ninguna clave ni token vive acá.
 // =====================================================================
 package ar.jmm.jarvis;
@@ -65,7 +68,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 @CapacitorPlugin(
     name = "JarvisNativo",
-    permissions = { @Permission(alias = "microfono", strings = { Manifest.permission.RECORD_AUDIO }) }
+    permissions = {
+        @Permission(alias = "microfono", strings = { Manifest.permission.RECORD_AUDIO }),
+        @Permission(alias = "contactos", strings = { Manifest.permission.READ_CONTACTS })
+    }
 )
 public class JarvisNativoPlugin extends Plugin {
 
@@ -226,6 +232,78 @@ public class JarvisNativoPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("sin_ajuste");
         }
+    }
+
+    // =================================================================
+    // Contactos del teléfono y de la SIM (Fase 4E, solo lectura)
+    // =================================================================
+    private static final int MAX_CONTACTOS = 5000;
+
+    @PluginMethod
+    public void contactosPermiso(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("permiso", getPermissionState("contactos") == PermissionState.GRANTED);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void contactosCelular(PluginCall call) {
+        if (getPermissionState("contactos") != PermissionState.GRANTED) {
+            requestPermissionForAlias("contactos", call, "permisoContactos");
+            return;
+        }
+        leerContactos(call);
+    }
+
+    @PermissionCallback
+    private void permisoContactos(PluginCall call) {
+        if (getPermissionState("contactos") == PermissionState.GRANTED) leerContactos(call);
+        else call.reject("sin_permiso");
+    }
+
+    private void leerContactos(PluginCall call) {
+        new Thread(() -> {
+            java.util.LinkedHashMap<String, java.util.LinkedHashSet<String>> mapa = new java.util.LinkedHashMap<>();
+            android.content.ContentResolver cr = getContext().getContentResolver();
+            // 1) Teléfono (incluye la SIM en la mayoría de los celulares)
+            try (android.database.Cursor c = cr.query(
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[] {
+                    android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER },
+                null, null, null)) {
+                while (c != null && c.moveToNext() && mapa.size() < MAX_CONTACTOS) sumar(mapa, c.getString(0), c.getString(1));
+            } catch (Exception ignorada) { }
+            // 2) SIM directa (algunos Xiaomi no la muestran en la agenda)
+            try (android.database.Cursor c = cr.query(Uri.parse("content://icc/adn"), null, null, null, null)) {
+                if (c != null) {
+                    int n = c.getColumnIndex("name"), t = c.getColumnIndex("number");
+                    while (n >= 0 && t >= 0 && c.moveToNext() && mapa.size() < MAX_CONTACTOS) sumar(mapa, c.getString(n), c.getString(t));
+                }
+            } catch (Exception ignorada) { }
+            JSArray lista = new JSArray();
+            for (Map.Entry<String, java.util.LinkedHashSet<String>> e : mapa.entrySet()) {
+                JSObject o = new JSObject();
+                o.put("nombre", e.getKey());
+                JSArray tels = new JSArray();
+                int k = 0;
+                for (String tel : e.getValue()) { if (k++ >= 5) break; tels.put(tel); }
+                o.put("telefonos", tels);
+                lista.put(o);
+            }
+            JSObject r = new JSObject();
+            r.put("contactos", lista);
+            call.resolve(r);
+        }).start();
+    }
+
+    private static void sumar(Map<String, java.util.LinkedHashSet<String>> mapa, String nombre, String numero) {
+        if (nombre == null || numero == null) return;
+        String n = recortar(nombre.trim(), 120), t = recortar(numero.trim(), 40);
+        if (n.length() < 2 || t.replaceAll("\\D", "").length() < 6) return;
+        java.util.LinkedHashSet<String> s = mapa.get(n);
+        if (s == null) { s = new java.util.LinkedHashSet<>(); mapa.put(n, s); }
+        s.add(t);
     }
 
     /** Abre Ajustes de Android en "Mostrar sobre otras apps" para Jarvis. */

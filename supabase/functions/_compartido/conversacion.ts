@@ -18,6 +18,7 @@ import { crearEmbeddings } from "./llm/embeddings.ts";
 import { capaGemini, crearProveedor, ErrorLLM } from "./llm/index.ts";
 import { buscarMemorias, contextoMemoria, leerPerfil, type Recuerdo } from "./memoria.ts";
 import { promptSistema } from "./prompt.ts";
+import { contactosDelCelular, entradasSeudonimo } from "./contactos.ts";
 import { admin, config, consumirCupo, registrarActividad } from "./seguridad.ts";
 import { type EntradaSeudonimo, Seudonimizador } from "./seudonimizar.ts";
 import { cargarSeudonimos } from "./seudonimos.ts";
@@ -68,6 +69,8 @@ export async function prepararConversacion(userId: string, canal: string): Promi
 export interface OpcionesConversacion {
   mensaje: string;
   ubicacion?: { lat: number; lon: number };
+  /** Fase 4E: contactos del celular que coinciden con lo que dijo el dueño (máx. 10, no se guardan). */
+  contactosCelular?: { nombre: string; telefonos?: string[] }[];
   /** Fase 4B-2: celular bloqueado → sin historial, sin memoria y solo herramientas generales. */
   bloqueado?: boolean;
   onEstado?: (texto: string) => void;
@@ -98,7 +101,11 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
     if (!c.permitido) throw new ErrorCupo("alcanzamos el tope diario de consultas a la memoria");
   };
   const adjuntos: Adjunto[] = [];
+  // Fase 4E: con el celular bloqueado no se usan; si llegan, sus nombres también se ocultan a Gemini
+  const contactosCelular = op.bloqueado ? [] : contactosDelCelular(op.contactosCelular);
+  seud.agregar(entradasSeudonimo(contactosCelular));
   const ctx: Contexto = {
+    contactosCelular,
     userId, canal, ajustes, ubicacion: op.ubicacion, seud, emb, contarEmb, onConfirmacion: op.onConfirmacion, bloqueado: !!op.bloqueado,
     adjuntar: (a) => { if (adjuntos.length < 6) adjuntos.push(a); },
   };
@@ -158,6 +165,7 @@ export async function conversar(p: Preparada, op: OpcionesConversacion): Promise
         herramientas: resultado.herramientasUsadas,
         recuerdos_usados: recuerdos.length,
         bloqueado: !!op.bloqueado,
+        contactos_celular: contactosCelular.length,
         datos_seudonimizados: seud.reemplazos,
         capa: capaGemini(),
         ms: Date.now() - inicio,

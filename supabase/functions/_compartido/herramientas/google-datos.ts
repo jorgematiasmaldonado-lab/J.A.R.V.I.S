@@ -10,8 +10,9 @@
 // oculta el seudonimizador); el dueño los ve reales en pantalla.
 // =====================================================================
 
+import { contactosDisponibles } from "../contactos.ts";
 import { coincidencias } from "../coincidencias.ts";
-import { buscarEnDrive, type Contacto, leerDeDrive, listarContactos } from "../google-datos.ts";
+import { buscarEnDrive, type Contacto, leerDeDrive } from "../google-datos.ts";
 import { permisosGoogle } from "../google.ts";
 import { hace } from "./proyectos.ts";
 import type { Herramienta } from "./tipos.ts";
@@ -79,7 +80,7 @@ export const textoContacto = (c: Contacto) => {
 
 export const buscarContacto: Herramienta = {
   nombre: "buscar_contacto",
-  descripcion: "Busca un contacto de Google del usuario por nombre o apellido y devuelve sus teléfonos y emails.",
+  descripcion: "Busca un contacto del usuario (de Google y del celular) por nombre o apellido y devuelve sus teléfonos y emails.",
   nivel: "lectura",
   estado: "BUSCANDO CONTACTO",
   parametros: {
@@ -88,8 +89,10 @@ export const buscarContacto: Herramienta = {
     required: ["nombre"],
   },
   async ejecutar(a, ctx) {
-    if (!(await permisosGoogle(ctx.userId)).contactos) return { error: SIN_CONTACTOS };
-    const lista = await listarContactos(ctx.userId);
+    // Fase 4E: los de Google y los del celular, mezclados
+    const celular = ctx.contactosCelular ?? [];
+    if (!celular.length && !(await permisosGoogle(ctx.userId)).contactos) return { error: SIN_CONTACTOS };
+    const { lista } = await contactosDisponibles(ctx.userId, celular);
     const encontrados = coincidencias(lista, textoContacto, a.nombre as string, 0.5).slice(0, 5);
     if (!encontrados.length) return { encontrados: 0, indicacion: "No hay ningún contacto con ese nombre. Decilo." };
     ctx.adjuntar?.({ tipo: "contactos", items: encontrados });

@@ -16,6 +16,7 @@ import * as cerebro from "./cerebro.js";
 import * as guardian from "./guardian.js";
 import * as palabra from "./palabra.js";
 import * as escucha from "./escucha.js";
+import * as contactos from "./contactos.js";
 import { golpeOnda, iniciarOndas } from "./ondas.js";
 import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
 import { programarAvisos } from "./notificaciones.js";
@@ -276,6 +277,9 @@ async function procesar(texto) {
   escucha.reflejar(texto, "");
   // Fase 4B-2: con el celular bloqueado, el servidor solo responde lo general
   const bloqueado = await escucha.estaBloqueado();
+  // Fase 4E: solo los contactos del celular que coinciden con lo que dijo (y la charla reciente)
+  const recientes = [...$("msgs").children].slice(-8).map((d) => d.textContent ?? "");
+  const contactosCelular = bloqueado ? [] : await contactos.paraEnviar(texto, recientes);
   const inicioConsulta = Date.now();
   cerebro.mensajeEnviado(esApp() ? "ANDROID" : "WEB");
 
@@ -289,6 +293,7 @@ async function procesar(texto) {
     const res = await api.consultar(texto, {
       ubicacion: ubicacion ?? undefined,
       bloqueado,
+      contactosCelular,
       onEstado: (t) => { if (!voz.hablando) setEstado("pensando", t); },
       onConfirmacion: (a) => tarjetas.push(a),
       onTraza: (d) => cerebro.traza(d),
@@ -431,6 +436,7 @@ $("btnConfig").onclick = () => {
   cargarVoces();
   palabra.preparar();
   escucha.preparar();
+  contactos.preparar();
   abrirModal();
   cargarConexiones();
 };

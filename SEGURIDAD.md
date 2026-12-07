@@ -203,6 +203,13 @@
 - El permiso «Mostrar sobre otras apps» lo da el dueño a mano y se puede quitar en Ajustes de Android.
 - Riesgo aceptado por el dueño: con el celular bloqueado, cualquiera cerca puede pedir la hora, el clima, las noticias o crear un recordatorio.
 
+## Revisión Fase 4E (contactos del celular)
+- Permiso de contactos solo de lectura. La app nunca escribe ni borra contactos.
+- La lista del teléfono y la SIM queda solo en la memoria de la app, 10 minutos. No se guarda en el celular ni en Supabase.
+- Con cada pregunta viajan como mucho 10 contactos, los que coinciden con lo dicho: solo nombre y teléfonos, sin emails.
+- El servidor los valida (cantidad y largo), los oculta con códigos antes de Gemini y no los guarda. En la actividad queda solo la cantidad.
+- Con el celular bloqueado no se mandan. WhatsApp sigue pasando por Confirmar con huella.
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

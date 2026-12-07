@@ -508,6 +508,16 @@
     </div>
     <p id="cfgMsg" class="text-xs text-red-300 min-h-4" role="status"></p>
 
+    <!-- Fase 4E: contactos del celular (solo en la app) -->
+    <section id="secContactos" class="space-y-2" hidden>
+      <p class="text-[11px] text-cyan-600 tracking-widest">CONTACTOS DEL CELULAR</p>
+      <div class="border border-cyan-900 rounded p-3 space-y-2 text-xs">
+        <p class="text-cyan-600">Jarvis busca también en los contactos del teléfono y de la SIM. No se suben: con cada pregunta viajan solo los que coinciden con lo que usted dice (nombre y teléfonos) y no se guardan.</p>
+        <label class="flex items-center gap-2"><input id="ctcActivo" type="checkbox" class="accent-cyan-400"> Usar los contactos del celular</label>
+        <p class="text-cyan-500">Estado: <span id="ctcEstado">apagado</span></p>
+      </div>
+    </section>
+
     <!-- Fase 4B-2: escucha permanente de "Jarvis" (solo en la app) -->
     <section id="secEscucha" class="space-y-2" hidden>
       <p class="text-[11px] text-cyan-600 tracking-widest">ESCUCHA PERMANENTE DE «JARVIS»</p>

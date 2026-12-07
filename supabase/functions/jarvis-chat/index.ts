@@ -7,6 +7,8 @@
 //   Cuerpo: { "mensaje": "…", "canal": "web", "ubicacion": { "lat": -31.4, "lon": -64.5 }, "bloqueado": false }
 //   bloqueado (Fase 4B-2): la app avisa que el celular está bloqueado → Jarvis
 //   responde solo lo general (sin historial, memoria ni datos personales).
+//   contactos_celular (Fase 4E): hasta 10 contactos del celular que coinciden
+//   con el mensaje (nombre y teléfonos). Se usan en esta consulta y no se guardan.
 //
 // Responde con Server-Sent Events:
 //   event: estado        data: { "texto": "CONSULTANDO SENSORES" }
@@ -34,6 +36,19 @@ const ESQUEMA_PETICION: Esquema = {
     mensaje: { type: "string", minLength: 1, maxLength: 2000 },
     canal: { type: "string", enum: ["web", "android"] },
     bloqueado: { type: "boolean" },
+    // Fase 4E: contactos del celular que coinciden con el mensaje (solo nombre y teléfonos; no se guardan)
+    contactos_celular: {
+      type: "array",
+      maxItems: 10,
+      items: {
+        type: "object",
+        properties: {
+          nombre: { type: "string", minLength: 1, maxLength: 120 },
+          telefonos: { type: "array", maxItems: 5, items: { type: "string", maxLength: 40 } },
+        },
+        required: ["nombre"],
+      },
+    },
     ubicacion: {
       type: "object",
       properties: {
@@ -81,7 +96,9 @@ async function atender(req: Request): Promise<Response> {
   }
 
   // --- Cuerpo -----------------------------------------------------------
-  let peticion: { mensaje: string; canal?: string; ubicacion?: { lat: number; lon: number }; bloqueado?: boolean };
+  let peticion: { mensaje: string; canal?: string; ubicacion?: { lat: number; lon: number }; bloqueado?: boolean;
+    contactos_celular?: { nombre: string; telefonos?: string[] }[];
+  };
   try {
     const crudo = await req.text();
     if (crudo.length > TAMANO_MAXIMO) return respuestaJson(req, 413, { error: "mensaje_demasiado_grande" });
@@ -114,6 +131,7 @@ async function atender(req: Request): Promise<Response> {
           mensaje: peticion.mensaje,
           ubicacion: peticion.ubicacion,
           bloqueado: peticion.bloqueado === true,
+          contactosCelular: peticion.contactos_celular,
           onEstado: (texto) => enviar("estado", { texto }),
           onTexto: (t) => enviar("texto", { t }),
           // Las acciones sensibles aparecen en la app como tarjeta Confirmar / Cancelar

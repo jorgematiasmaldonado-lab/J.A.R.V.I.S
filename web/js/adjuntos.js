@@ -119,6 +119,7 @@ function contactos(a) {
   for (const c of (a.items ?? []).slice(0, 5)) {
     const d = el("div", "border-t border-cyan-950 pt-1");
     d.append(el("p", "text-cyan-100 font-bold", String(c.nombre ?? "").slice(0, 120)));
+    if (c.origen) d.append(el("p", "text-[10px] text-cyan-600", c.origen === "celular" ? "📱 del celular" : "Google"));
     for (const t of (c.telefonos ?? []).slice(0, 5)) {
       const limpio = String(t).replace(/[^\d+]/g, "");
       if (limpio.length >= 6) { const l = el("a", "block text-cyan-300 underline", `📞 ${String(t).slice(0, 40)}`); l.href = `tel:${limpio}`; d.append(l); }
