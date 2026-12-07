@@ -84,6 +84,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar los despliegues de la Fase 4E: backend, web y app.
 - [x] En Ajustes de la app: activar Usar los contactos del celular y dar el permiso.
 - [x] Probar: mandar un WhatsApp a un contacto que esté solo en la SIM.
+- [x] Plan de la Fase 6B: vigía del código, revisión cada hora y CodeQL en los públicos.
+- [ ] Confirmar el plan de la Fase 6B para empezar.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 

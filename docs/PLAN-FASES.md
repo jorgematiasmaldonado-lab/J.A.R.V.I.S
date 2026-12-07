@@ -146,19 +146,24 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 
 ## Fase 6B · Vigía del código
 
-**Objetivo:** enterarse si alguno de sus 16 repositorios tiene una librería con falla conocida, una clave subida por error o código riesgoso.
+**Objetivo:** enterarse si alguno de sus 17 repositorios tiene una librería con falla conocida, una clave subida por error o código riesgoso.
+
+**Situación:** 16 repositorios son públicos y 1 es privado (bomberos de Bialet Massé). En los públicos, GitHub revisa librerías, claves y código gratis. En el privado, solo las librerías son gratis.
 
 **Qué se hace:**
-- Activar en cada repositorio las herramientas gratuitas de GitHub: avisos de librerías, búsqueda de secretos y análisis de código. Ya funcionan en Jarvis.
-- Jarvis lee esos avisos una vez por día y los resume: "Dos apps tienen librerías para actualizar; ninguna clave expuesta".
-- Los avisos graves llegan por Telegram en el momento.
-- Se suman a la pantalla Guardián.
+- Usted activa lo gratuito en GitHub con una guía: avisos de librerías en todos, y análisis de código (CodeQL) en los 16 públicos.
+- Usted suma al token de solo lectura de Jarvis tres permisos de lectura: avisos de librerías, de claves y de código.
+- Para el repositorio privado, un trabajo diario en GitHub Actions corre el mismo revisor de claves que usa Jarvis. Sin librerías nuevas.
+- Jarvis revisa los avisos cada hora y guarda un resumen por repositorio en una tabla nueva protegida. Nunca guarda ni muestra la clave filtrada.
+- Clave expuesta o falla crítica: aviso por Telegram en el momento, con qué hacer. Lo demás, en el resumen de las 8.
+- La pantalla Guardián muestra un indicador de código por app. Por voz, a Gemini le llegan solo categorías y cantidades.
 
-**Decisiones que va a tener que tomar:**
-- Ampliar el token de lectura de GitHub que ya usa Jarvis para que alcance a todos los repositorios, solo con permisos de lectura de avisos de seguridad.
-- Repositorios privados: el análisis de código gratuito de GitHub está pensado para repositorios públicos. Se revisa uno por uno qué se puede activar sin costo, y no se activa nada pago sin avisarle.
+**Decisiones tomadas:**
+- Revisión cada hora, más el resumen diario de las 8.
+- CodeQL activado en los 16 repositorios públicos.
+- GitHub no abre propuestas de arreglo solo: Jarvis avisa y usted decide con Claude Code.
 
-**Listo cuando:** una clave de prueba subida a propósito a un repositorio de prueba genera el aviso.
+**Listo cuando:** una clave falsa subida a propósito a un repositorio de prueba genera el aviso en Telegram.
 
 ---
 
