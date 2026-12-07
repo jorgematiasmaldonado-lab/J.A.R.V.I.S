@@ -210,3 +210,29 @@ test("guardián: rótulo según el problema, hora de detección y repositorios s
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
+
+test("guardián: una app con su repositorio no queda repetida como rombo, aunque el dueño esté mal escrito", async () => {
+  const h = new Date(Date.now() - 120e3).toISOString();
+  const lista = [{ id: 1, nombre: "Asistente", categoria: "app", url: "https://demo.github.io/", repo: "otro-dueno/j.a.r.v.i.s", activo: true, estado: "ok", problema: null, ms: 150, ultima_revision: h, detalle: null, huella: "a" }];
+  const fila = (repo, extra = {}) => ({ repo, privado: false, estado: "aviso", detalle: "16 librerías con fallas", claves: 0, libs_criticas: 0, libs_altas: 16, libs_otras: 0, codigo_graves: 0, codigo_otros: 0, fuentes: {}, revisado: h, ...extra });
+  const codigo = [fila("dueno/J.A.R.V.I.S"), fila("dueno/tesoreria", { estado: "ok", libs_altas: 0, detalle: null })];
+  const j = await abrir({ rest: { "/rest/v1/vigia_sitios": () => lista, "/rest/v1/vigia_codigo": () => codigo } });
+  const p = j.pagina;
+  await p.addInitScript(() => {
+    window.__textos = new Set();
+    const orig = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { window.__textos.add(String(t)); return orig.call(this, t, ...r); };
+  });
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForFunction(() => window.__textos.has("TESORERIA") && window.__textos.has("ASISTENTE"), null, { timeout: 5000 });
+    const textos = await p.evaluate(() => [...window.__textos]);
+    assert.ok(!textos.includes("J.A.R.V.I.S"), "el repositorio de la app no se dibuja otra vez como rombo");
+    await p.click("#btnGuardianApps");
+    assert.match(await p.textContent("#gdLista"), /código: 16 librerías con fallas/);
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});

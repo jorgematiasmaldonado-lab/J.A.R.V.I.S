@@ -145,3 +145,21 @@ Deno.test("guardián: lo que ve el modelo no tiene nombres ni direcciones", () =
   assertEquals([inf.vigiladas, inf.alertas, inf.en_linea], [2, 1, 1]);
   assert(!texto.includes("http"));
 });
+
+Deno.test("guardián: el repositorio se guarda con el nombre exacto de GitHub", async () => {
+  const { repoCanonico } = await import("../_compartido/guardian.ts");
+  const { ErrorGitHub } = await import("../_compartido/github.ts");
+  const repo = (full: string) => ({ repo: full, nombre: "", descripcion: null, privado: false, ultimo_push: null, url: "", issues_abiertos: 0, pages: false });
+  Deno.env.set("GITHUB_TOKEN", "token-de-prueba");
+  try {
+    assertEquals(await repoCanonico("usuario/j.a.r.v.i.s", () => Promise.resolve(repo("usuario/J.A.R.V.I.S"))), "usuario/J.A.R.V.I.S");
+    let error = "";
+    try { await repoCanonico("usuario/no-existe", () => Promise.resolve(null)); } catch (e) { error = (e as Error).message; }
+    assert(error.includes("no encuentro el repositorio"));
+    // GitHub caído: se guarda como se escribió
+    assertEquals(await repoCanonico("usuario/app", () => Promise.reject(new ErrorGitHub("GitHub no respondió a tiempo"))), "usuario/app");
+    assertEquals(await repoCanonico(null), null);
+  } finally {
+    Deno.env.delete("GITHUB_TOKEN");
+  }
+});

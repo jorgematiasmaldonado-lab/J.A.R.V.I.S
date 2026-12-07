@@ -168,11 +168,10 @@ async function cargar() {
   }
   // El vigía del código es un extra: si falla, el Guardián se ve igual
   try { codigo = await api.listarCodigoVigilado(); } catch { codigo = []; }
-  const porRepo = new Map(codigo.map((c) => [c.repo.toLowerCase(), c]));
-  for (const s of nuevos) s._codigo = s.repo ? porRepo.get(s.repo.toLowerCase()) ?? null : null;
+  for (const s of nuevos) s._codigo = s.repo ? repoDeApp(s.repo) : null;
   // Repositorios revisados que no son de ninguna app cargada: también van al radar, en su propia órbita
-  const deApps = new Set(nuevos.filter((s) => s.repo).map((s) => s.repo.toLowerCase()));
-  repos = codigo.filter((c) => !deApps.has(c.repo.toLowerCase()))
+  const deApps = new Set(nuevos.map((s) => s._codigo).filter(Boolean));
+  repos = codigo.filter((c) => !deApps.has(c))
     .map((c, k, todos) => ({ c, nombre: c.repo.split("/").pop(), _a: (k / todos.length) * Math.PI * 2 + Math.PI / 7 }));
   // Se reemplaza recién ahora y tablero() las ubica en el mismo paso: el dibujo nunca ve apps sin órbita
   sitios = nuevos;
@@ -515,6 +514,19 @@ function lista() {
 }
 
 // ---------------- Vigía del código (Fase 6B) ----------------
+/**
+ * Fila de código del repositorio de una app. Primero "dueño/nombre" exacto (sin
+ * mayúsculas); si no está (dueño mal escrito o repositorio renombrado), por el
+ * nombre solo, siempre que haya uno solo con ese nombre.
+ */
+function repoDeApp(repo) {
+  const r = repo.toLowerCase(), nombre = r.split("/").pop();
+  const exacto = codigo.find((c) => c.repo.toLowerCase() === r);
+  if (exacto) return exacto;
+  const porNombre = codigo.filter((c) => c.repo.toLowerCase().split("/").pop() === nombre);
+  return porNombre.length === 1 ? porNombre[0] : null;
+}
+
 const claseCodigo = (c) => c.estado === "alerta" ? "text-red-300" : c.estado === "aviso" ? "text-amber-200" : c.estado === "ok" ? "text-green-300" : "text-slate-500";
 const textoCodigo = (c) => c.estado === "ok" ? "sin avisos" : c.detalle ?? (c.estado === "sin_datos" ? "sin revisiones activadas" : c.estado);
 

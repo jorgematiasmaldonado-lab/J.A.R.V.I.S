@@ -13,6 +13,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **100 %** · **Fase 6B — Vigía del código.** Terminada: revisa los 17 repositorios y ya avisó una clave real.
 
 ## Último trabajo hecho
+- Guardián: una app con su repositorio ya no aparece repetida como rombo. Al guardar, el repositorio queda con el nombre exacto de GitHub.
 - Guardián: los 17 repositorios revisados ahora aparecen en el radar, como rombos en su propia órbita.
 - Guardián: un aviso amarillo ya no dice siempre «LENTO». Dice «CAMBIÓ», «LENTO» o «VERIFICANDO», según el caso.
 - Guardián: la tarjeta muestra la hora en que apareció el problema, no la del último barrido.

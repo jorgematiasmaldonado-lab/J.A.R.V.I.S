@@ -8,7 +8,7 @@
 // Los nombres de las apps no salen nunca hacia el modelo.
 // =====================================================================
 
-import { REPO_VALIDO } from "./github.ts";
+import { datosRepo, ErrorGitHub, githubConfigurado, REPO_VALIDO } from "./github.ts";
 import { admin } from "./seguridad.ts";
 
 export const CATEGORIAS_GUARDIAN = ["gestion", "ventas", "stock", "tesoreria", "flota", "personal", "app", "web", "otra"] as const;
@@ -72,10 +72,27 @@ export function normalizarRepo(texto: string | null | undefined): string | null 
   return t;
 }
 
+/**
+ * Nombre exacto del repositorio según GitHub (mayúsculas, dueño y nombre nuevo si se renombró).
+ * Si no existe, lo dice; si GitHub no responde o no está configurado, queda como se escribió.
+ */
+export async function repoCanonico(repo: string | null, leer = datosRepo): Promise<string | null> {
+  if (!repo || !githubConfigurado()) return repo;
+  try {
+    const d = await leer(repo);
+    if (!d) throw new ErrorGuardian("url_invalida", `no encuentro el repositorio ${repo} en GitHub: revise el dueño y el nombre`);
+    return d.repo;
+  } catch (e) {
+    if (e instanceof ErrorGitHub) return repo;
+    throw e;
+  }
+}
+
 /** Crea (sin id) o edita (con id) una app vigilada. Devuelve su id. */
 export async function guardarSitio(userId: string, datos: DatosSitio, id?: number): Promise<number> {
   const url = normalizarUrl(datos.url);
-  const fila = { nombre: datos.nombre.trim(), categoria: datos.categoria, url, activo: datos.activo ?? true, repo: normalizarRepo(datos.repo) };
+  const repo = await repoCanonico(normalizarRepo(datos.repo));
+  const fila = { nombre: datos.nombre.trim(), categoria: datos.categoria, url, activo: datos.activo ?? true, repo };
   const db = admin();
   if (id) {
     const { data: antes } = await db.from("vigia_sitios").select("url").eq("id", id).eq("user_id", userId).maybeSingle();
