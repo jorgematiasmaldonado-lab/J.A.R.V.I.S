@@ -79,3 +79,24 @@ Deno.test("ocultarObjeto recorre objetos anidados", () => {
   const o = s.ocultarObjeto({ a: "Juan Pérez", b: [{ c: "tel 351 555 1234" }], n: 3 });
   assertEquals(o, { a: "[PERSONA_7]", b: [{ c: "tel [TEL_1]" }], n: 3 });
 });
+
+Deno.test("seudonimizar: el filtro rápido no se saltea nombres con acentos, ñ, mayúsculas o espacios", () => {
+  const s = new Seudonimizador([
+    { id: 1, tipo: "PERSONA", valor: "Muñoz", alias: ["Pepe Muñoz"] },
+    { id: 2, tipo: "PERSONA", valor: "José Pérez" },
+    { id: 3, tipo: "PERSONA", valor: "Ana-Lía Ríos" },
+  ]);
+  const t = s.ocultar("Hablé con MUNOZ, con pepe   muñoz, con jose PEREZ y con Ana-Lia Rios. Munozito no cuenta.");
+  assertEquals(t, "Hablé con [PERSONA_1], con [PERSONA_1], con [PERSONA_2] y con [PERSONA_3]. Munozito no cuenta.");
+});
+
+Deno.test("seudonimizar: con 2000 nombres protegidos sigue siendo rápido (límite de CPU de Supabase)", () => {
+  const entradas = Array.from({ length: 2000 }, (_, i) => ({ id: i + 10, tipo: "PERSONA" as const, valor: `Nombre${i} Apellido${i}`, alias: [`Apellido${i}`] }));
+  const inicio = performance.now();
+  const s = new Seudonimizador(entradas);
+  const textos = Array.from({ length: 60 }, (_, i) => `Avance del proyecto ${i}: recargo por QR, débito y crédito. Lo revisó Apellido1500.`);
+  const r = s.ocultarObjeto(textos);
+  const ms = performance.now() - inicio;
+  assertEquals(r[0], "Avance del proyecto 0: recargo por QR, débito y crédito. Lo revisó [PERSONA_1510].");
+  assert(ms < 500, `tardó ${Math.round(ms)} ms`);
+});

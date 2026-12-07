@@ -37,6 +37,16 @@ function escaparRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Minúsculas y sin acentos: "Muñoz" → "munoz". */
+function plano(s: string): string {
+  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** Primera palabra (letras y números seguidos) de un nombre, ya en plano. */
+function clave(valor: string): string {
+  return plano(valor).match(/[\p{L}\p{N}]+/u)?.[0] ?? "";
+}
+
 /** Construye una expresión que ignora mayúsculas, acentos y espacios repetidos. */
 function regexDeNombre(valor: string): RegExp {
   const base = valor.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
@@ -88,7 +98,8 @@ export class Seudonimizador {
   private directo = new Map<string, string>();   // valor real (normalizado) → código
   private inverso = new Map<string, string>();   // código → valor real (tal como apareció)
   private contadores = new Map<string, number>();
-  private listas: { regex: RegExp; codigo: string; valor: string; largo: number }[] = [];
+  /** La expresión se arma recién la primera vez que hace falta (ahorra CPU en cada consulta). */
+  private listas: { forma: string; regex?: RegExp; codigo: string; valor: string; largo: number; clave: string }[] = [];
   private conocidos = new Set<string>();
   /** Cantidad de reemplazos hechos (para auditoría, sin guardar los datos). */
   reemplazos = 0;
@@ -108,7 +119,7 @@ export class Seudonimizador {
       if (this.conocidos.has(codigo)) continue;
       this.conocidos.add(codigo);
       for (const forma of [e.valor, ...(e.alias ?? [])]) {
-        if (forma && forma.trim().length >= 2) this.listas.push({ regex: regexDeNombre(forma.trim()), codigo, valor: e.valor, largo: forma.trim().length });
+        if (forma && forma.trim().length >= 2) this.listas.push({ forma: forma.trim(), codigo, valor: e.valor, largo: forma.trim().length, clave: clave(forma) });
       }
       this.inverso.set(codigo, e.valor);
     }
@@ -133,9 +144,16 @@ export class Seudonimizador {
   ocultar(texto: string): string {
     if (!texto) return texto;
     let salida = texto;
-    // 1) Nombres de la lista privada (códigos estables)
-    for (const { regex, codigo } of this.listas) {
-      salida = salida.replace(regex, () => { this.reemplazos++; return codigo; });
+    // 1) Nombres de la lista privada (códigos estables).
+    // Rendimiento: con cientos de nombres, probar cada expresión en cada texto
+    // supera el límite de CPU de Supabase y la respuesta se corta. Solo se
+    // prueban los nombres cuya primera palabra aparece en el texto (sin
+    // acentos ni mayúsculas): si no aparece, el nombre no puede estar.
+    const palabras = new Set(plano(texto).match(/[\p{L}\p{N}]+/gu) ?? []);
+    for (const n of this.listas) {
+      if (n.clave && !palabras.has(n.clave)) continue;
+      n.regex ??= regexDeNombre(n.forma);
+      salida = salida.replace(n.regex, () => { this.reemplazos++; return n.codigo; });
     }
     // 2) Patrones automáticos
     for (const { tipo, regex, valido } of PATRONES) {
