@@ -4,21 +4,20 @@
 > Lo actualiza Claude Code al final de cada sesión de trabajo (ver `CLAUDE.md`).
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 06/12/2026
+**Última actualización:** 07/12/2026
 
 ## Descripción
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase 4B — Palabra "Jarvis".** Lista la escucha permanente. Falta instalarla y probarla con el celular bloqueado.
+**99 %** · **Fase 4B — Palabra "Jarvis".** Terminada: responde con la pantalla apagada y el celular bloqueado.
 
 ## Último trabajo hecho
-- La prueba de la palabra Jarvis salió perfecta: 20 de 20 y ninguna falsa alarma con la tele.
-- Nueva escucha permanente: con la pantalla apagada, el celular espera su nombre dentro del teléfono.
-- Escucha solo en el horario elegido, de 7 a 23 por defecto, y deja un aviso fijo en la barra.
-- Al oír Jarvis, prende la pantalla, abre la app y escucha la pregunta.
-- Con el celular bloqueado muestra una vista mínima y responde solo hora, clima, noticias y recordatorios.
-- Ese límite lo controla el servidor: sin historial, sin memoria y sin las demás herramientas.
+- La escucha permanente funciona: con la pantalla apagada, al decir Jarvis se abre y responde.
+- Al oír Jarvis vibra corto y se abre como una alarma, también con el celular bloqueado.
+- Con el celular bloqueado responde solo hora, clima, noticias y recordatorios.
+- En Ajustes se ve la última vez que oyó Jarvis y los permisos que faltan, incluidos los de Xiaomi.
+- La prueba anterior dio 20 de 20 aciertos y ninguna falsa alarma con la tele.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -73,9 +72,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Terminar la prueba de falsas alarmas con la tele y anotar la batería.
 - [x] Confirmar el plan de la Fase 4B-2.
 - [x] Fase 4B-2: escucha permanente, vista bloqueada y límite en el servidor.
-- [ ] Aprobar los despliegues de la Fase 4B-2: backend, web y app.
-- [ ] En Ajustes de la app: activar la escucha permanente y dar el permiso Mostrar sobre otras apps.
-- [ ] Probar con el celular bloqueado: la hora, el clima y algo personal, que debe pedir desbloquear.
+- [x] Aprobar los despliegues de la Fase 4B-2: backend, web y app.
+- [x] En Ajustes de la app: activar la escucha permanente y dar los permisos.
+- [x] Probar con la pantalla apagada: dice Jarvis, se abre y responde.
+- [ ] Probar con el celular bloqueado una pregunta personal: debe pedir desbloquear.
 - [ ] Contar cuánta batería gasta en un día de uso normal.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
@@ -95,8 +95,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Aprobar los despliegues de la Fase 4B-2 e instalar la app nueva.
-- Activar la escucha en Ajustes, dar el permiso y probar con el celular bloqueado.
-- Medir la batería en un día normal. Si gasta mucho, se achica el horario.
-- Después, la **Fase 4E:** los contactos guardados en el celular.
+- Usar la escucha unos días y medir la batería. Si gasta mucho, se achica el horario.
+- Probar con el celular bloqueado una pregunta personal: debe pedir desbloquear.
+- Siguiente: la **Fase 4E**, los contactos guardados en el celular.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
