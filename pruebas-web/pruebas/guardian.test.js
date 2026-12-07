@@ -145,3 +145,35 @@ test("guardián: sin apps cargadas, invita a sumar la primera", async () => {
 test("guardián: el módulo está en la caché de la app", () => {
   assert.match(fs.readFileSync(`${__dirname}/../../web/sw.js`, "utf8"), /"js\/guardian\.js"/);
 });
+
+test("guardián: vigía del código (Fase 6B) muestra cantidades, nunca HTML ni claves", async () => {
+  const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
+  const lista = [
+    { id: 1, nombre: "Gestión", categoria: "gestion", url: "https://demo-gestion.github.io/", repo: "demo/gestion", activo: true, estado: "ok", problema: null, ms: 180, ultima_revision: hace(3), detalle: null, huella: "a" },
+  ];
+  const codigo = [
+    { repo: "demo/gestion", privado: false, estado: "alerta", detalle: "1 clave expuesta", claves: 1, libs_criticas: 0, libs_altas: 0, libs_otras: 0, codigo_graves: 0, codigo_otros: 0, fuentes: { claves: "ok" }, revisado: hace(10) },
+    { repo: "demo/<img src=x onerror=alert(1)>", privado: true, estado: "aviso", detalle: "2 librerías con fallas", claves: 0, libs_criticas: 0, libs_altas: 2, libs_otras: 0, codigo_graves: 0, codigo_otros: 0, fuentes: {}, revisado: hace(10) },
+    { repo: "demo/limpio", privado: false, estado: "ok", detalle: null, claves: 0, libs_criticas: 0, libs_altas: 0, libs_otras: 0, codigo_graves: 0, codigo_otros: 0, fuentes: {}, revisado: hace(10) },
+  ];
+  const j = await abrir({ rest: { "/rest/v1/vigia_sitios": () => lista, "/rest/v1/vigia_codigo": () => codigo } });
+  const p = j.pagina;
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForFunction(() => document.querySelector("#gdChips").textContent.includes("CÓDIGO 1"));
+    assert.match(await p.textContent("#consolaGuardian"), /código · demo\/gestion: 1 clave expuesta/);
+    await p.click("#btnGuardianApps");
+    assert.match(await p.textContent("#gdLista"), /código: 1 clave expuesta/);
+    const cod = await p.textContent("#gdCodigo");
+    assert.match(cod, /3 repositorios · revisado hace 10 min/);
+    assert.match(cod, /privado/);
+    assert.match(cod, /limpio.*sin avisos/);
+    // La alerta va primero
+    assert.match(await p.locator("#gdCodigo > div").first().textContent(), /gestion/);
+    assert.equal(await p.locator("#panelGuardian img").count(), 0, "los nombres nunca se interpretan como HTML");
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});

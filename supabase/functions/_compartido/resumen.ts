@@ -21,6 +21,7 @@ import { cargarSeudonimos } from "./seudonimos.ts";
 import { cronogramaVigente, novedadesDelDia } from "./licencias.ts";
 import { etacConfigurado, leerEtac, protegerNombres } from "./etac.ts";
 import { enviar } from "./telegram.ts";
+import { fraseResumen } from "./vigia-codigo.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "./tiempo.ts";
 
 export interface DatosDelDia {
@@ -85,6 +86,16 @@ export async function juntarDatosDelDia(userId: string, ajustes: Ajustes, ahora 
       const dias = Math.ceil((Date.parse(t.vence) - ahora.getTime()) / 86_400_000);
       if (dias <= 30) avisos_sistema.push(`El token de GitHub vence en ${dias} día(s): conviene renovarlo.`);
     }
+  }
+
+  // Vigía del código (Fase 6B): solo cantidades, sin nombres de repositorios
+  try {
+    const { data: codigo } = await admin().from("vigia_codigo")
+      .select("estado, claves, libs_criticas, libs_altas, libs_otras, codigo_graves, codigo_otros, fuentes").eq("user_id", userId).limit(100);
+    const frase = fraseResumen(codigo ?? []);
+    if (frase) avisos_sistema.push(frase);
+  } catch (e) {
+    console.error("Resumen sin vigía del código:", (e as Error).message);
   }
 
   // Licencias del personal (solo si hay un cronograma cargado)

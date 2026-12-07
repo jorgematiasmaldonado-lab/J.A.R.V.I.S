@@ -210,6 +210,14 @@
 - El servidor los valida (cantidad y largo), los oculta con códigos antes de Gemini y no los guarda. En la actividad queda solo la cantidad.
 - Con el celular bloqueado no se mandan. WhatsApp sigue pasando por Confirmar con huella.
 
+## Revisión Fase 6B (vigía del código)
+- Solo lectura: el token suma permisos de lectura de avisos y de Actions; nunca escritura. Todos los pedidos son GET.
+- El valor de una clave filtrada se pide oculto (`hide_secret`) y, si llegara igual, se descarta al leerlo: nunca se guarda, ni se muestra, ni va a Gemini ni a la auditoría.
+- Tabla `vigia_codigo` con RLS (dueño), sin permisos para `anon`, solo lectura para la web y verificada en `verificar-publicado.sh`. Guarda cantidades, el tipo de clave y los números de aviso ya informados.
+- A Gemini le llegan categorías y cantidades: el repositorio se nombra por la categoría de su app o como "REPOSITORIO n".
+- GitHub no abre propuestas de arreglo solo (Dependabot security updates apagado, por decisión).
+- El repositorio privado corre su propio buscador de claves, sin secretos y con permiso de solo lectura del contenido.
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

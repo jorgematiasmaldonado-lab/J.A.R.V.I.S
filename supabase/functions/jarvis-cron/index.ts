@@ -9,6 +9,7 @@
 //   4-5. Copiar nombres de contactos y de ETAC a "Nombres protegidos".
 //   6. Vigilancia diaria de la salud del sistema (08:00, Fase 4S).
 //   7. Guardián: barrido de las apps vigiladas cada 15 min (Fase 6A-2).
+//   8. Vigía del código: avisos de seguridad de GitHub cada hora (Fase 6B).
 // Además, con el encabezado x-jarvis-tarea: copia_drive, recibe la copia de
 // seguridad YA CIFRADA desde el workflow y la sube al Drive (Fase 5).
 // Autenticación: encabezado x-jarvis-reloj con un secreto generado dentro
@@ -29,10 +30,12 @@ import { compararSeguro, enviar } from "../_compartido/telegram.ts";
 import { armarInforme, revisarSalud } from "../_compartido/vigilancia.ts";
 import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
 import { barrer } from "../_compartido/guardian-barrido.ts";
+import { barrerCodigo } from "../_compartido/vigia-codigo.ts";
 
 const SYNC_CADA_MINUTOS = 14;
 const GUARDIAN_CADA_MINUTOS = 15;
 const GUARDIAN_CONFIRMAR_MINUTOS = 2;
+const CODIGO_CADA_MINUTOS = 60;
 
 function json(estado: number, cuerpo: unknown): Response {
   return new Response(JSON.stringify(cuerpo), { status: estado, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -50,7 +53,7 @@ Deno.serve(async (req) => {
 async function atender(req: Request): Promise<Response> {
   if (req.method !== "POST") return json(405, { error: "metodo_no_permitido" });
   const db = admin();
-  const { data: c } = await db.from("config_privada").select("secreto_reloj, ultima_sync, vigilancia_fecha, guardian_ultimo, guardian_barridos").eq("id", 1).maybeSingle();
+  const { data: c } = await db.from("config_privada").select("secreto_reloj, ultima_sync, vigilancia_fecha, guardian_ultimo, guardian_barridos, codigo_ultimo").eq("id", 1).maybeSingle();
   if (!c || !compararSeguro(req.headers.get("x-jarvis-reloj") ?? "", c.secreto_reloj)) return json(401, { error: "no_autorizado" });
 
   const { data: dueno } = await db.from("dueno").select("user_id").limit(1).maybeSingle();
@@ -183,6 +186,22 @@ async function atender(req: Request): Promise<Response> {
       } catch (e) {
         informe.guardian = { error: (e as Error).message };
         await registrarActividad(userId, { tipo: "guardian", herramienta: "barrido", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
+      }
+    }
+  }
+
+  // 8) Vigía del código: avisos de seguridad de GitHub, cada hora
+  const desdeCodigo = c.codigo_ultimo ? ahora.getTime() - new Date(c.codigo_ultimo).getTime() : Infinity;
+  if (desdeCodigo >= (CODIGO_CADA_MINUTOS - 1) * 60e3) {
+    let q = db.from("config_privada").update({ codigo_ultimo: ahora.toISOString() }).eq("id", 1);
+    q = c.codigo_ultimo ? q.eq("codigo_ultimo", c.codigo_ultimo) : q.is("codigo_ultimo", null);
+    const { data: tomado } = await q.select("id");
+    if (tomado?.length) {
+      try {
+        informe.vigia_codigo = await barrerCodigo(userId, { chatId: ajustes.telegram_chat_id ?? null, ahora });
+      } catch (e) {
+        informe.vigia_codigo = { error: (e as Error).message };
+        await registrarActividad(userId, { tipo: "vigia_codigo", herramienta: "revision", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
       }
     }
   }

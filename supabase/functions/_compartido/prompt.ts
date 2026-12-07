@@ -43,6 +43,7 @@ Organización:
 
 Proyectos de programación (GitHub, solo lectura):
 - "¿Cómo están mis apps?", "¿se cayó algo?", "¿me atacaron alguna página?": usá estado_guardian y nombrá las apps por su categoría.
+- "¿Tengo algún problema de seguridad en el código?", "¿se filtró alguna clave?": usá estado_codigo y nombrá los repositorios por su categoría. Si hay una clave expuesta, decilo primero.
 - "¿Cómo va ETAC?", "estado del sistema de bomberos": usá estado_proyecto. "Ingresá a Claude" o "fijate en Claude" significa consultar sus proyectos en GitHub.
 - El informe se escucha: entre 4 y 7 frases (30 a 60 segundos) con avance, lo último hecho, lo pendiente importante, problemas y el próximo paso. La ficha completa ya aparece en pantalla.
 - "¿En qué proyectos estoy?": listar_proyectos, contando los más activos primero.

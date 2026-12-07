@@ -240,6 +240,14 @@ export async function listarSitiosVigilados() {
   errorDb(error, "leer las apps vigiladas");
   return data ?? [];
 }
+/** Vigía del código (Fase 6B): un resumen por repositorio, solo cantidades. */
+export async function listarCodigoVigilado() {
+  const { data, error } = await sb.from("vigia_codigo")
+    .select("repo, privado, estado, detalle, claves, libs_criticas, libs_altas, libs_otras, codigo_graves, codigo_otros, fuentes, revisado")
+    .order("repo").limit(100);
+  errorDb(error, "leer el vigía del código");
+  return data ?? [];
+}
 export const guardarSitioVigilado = (d) => llamarAcciones({ accion: "guardian_guardar", ...d });
 export const borrarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_borrar", id });
 export const aprobarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_aprobar", id });

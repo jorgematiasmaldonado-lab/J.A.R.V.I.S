@@ -16,7 +16,7 @@
 | 2 | **Fase 6A · Vigía externo** ✅ | Vigilar sus apps desde afuera | 1 sesión |
 | 3 | **Fase 4B · Palabra "Jarvis"** ✅ | Manos libres de verdad en el celular | 2 sesiones |
 | 4 | **Fase 4E · Contactos del celular** ✅ | Ver los contactos del teléfono y la SIM | 1 sesión |
-| 5 | **Fase 6B · Vigía del código** | Fallas y claves filtradas en sus 16 repositorios | 1 sesión |
+| 5 | **Fase 6B · Vigía del código** ✅ código listo | Fallas y claves filtradas en sus 17 repositorios | 1 sesión |
 | 6 | **Fase 4C · Llamadas** | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
 | 7 | **Fase 6C · Vigía de las bases** | Intrusiones en Supabase y Firebase de sus apps | 2 sesiones |
 | 8 | **Fase 4D · Sin conexión** | Que Jarvis siga útil sin internet | 1 sesión |
@@ -145,6 +145,8 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 ---
 
 ## Fase 6B · Vigía del código
+
+> **Programada (07/12/2026).** Falta que usted active lo de GitHub (README, "Activar el vigía") y la prueba de fuego con una clave falsa.
 
 **Objetivo:** enterarse si alguno de sus 17 repositorios tiene una librería con falla conocida, una clave subida por error o código riesgoso.
 

@@ -11,6 +11,9 @@
 //   6A-2: el estado real (en línea / lenta / cambiada / alerta) lo llena el
 //         barrido del servidor cada 15 min; acá se muestra, con la tarjeta
 //         de alerta y los botones "Aprobar esta versión" y "Revisar ahora".
+//   6B:   vigía del código: un punto sobre cada app con repositorio (rojo:
+//         clave expuesta o falla crítica; ámbar: otros avisos) y la lista de
+//         todos los repositorios con sus cantidades. La clave nunca llega acá.
 // Los nombres y direcciones solo se leen de la base del dueño (RLS) y se
 // muestran con textContent o en el canvas: nunca como HTML.
 // =====================================================================
@@ -35,7 +38,7 @@ const colorDe = (s) => !s.activo ? GRIS : s.estado === "alerta" ? ROJO : s.estad
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
-let sitios = [];
+let sitios = [], codigo = [];
 const reloj = () => performance.now() / 1000;
 
 // ---------------- Rayos ----------------
@@ -156,8 +159,13 @@ async function cargar() {
     consola([["r", `✗ ${e.message}`]]);
     return;
   }
+  // El vigía del código es un extra: si falla, el Guardián se ve igual
+  try { codigo = await api.listarCodigoVigilado(); } catch { codigo = []; }
+  const porRepo = new Map(codigo.map((c) => [c.repo.toLowerCase(), c]));
+  for (const s of sitios) s._codigo = s.repo ? porRepo.get(s.repo.toLowerCase()) ?? null : null;
   tablero();
   lista();
+  listaCodigo();
 }
 
 /** Ubica cada app en una órbita, repartidas para que no se encimen. */
@@ -182,6 +190,9 @@ function tablero() {
   const avisos = n((s) => s.estado === "aviso"), alertas = n((s) => s.estado === "alerta");
   if (avisos) chips.push(chip("AVISOS", avisos, "ambar"));
   if (alertas) chips.push(chip("ALERTAS", alertas, "rojo"));
+  const codAlertas = codigo.filter((c) => c.estado === "alerta").length, codAvisos = codigo.filter((c) => c.estado === "aviso").length;
+  if (codAlertas) chips.push(chip("CÓDIGO", codAlertas, "rojo"));
+  else if (codAvisos) chips.push(chip("CÓDIGO", codAvisos, "ambar"));
   $("gdChips").replaceChildren(...chips);
 
   const lineas = [];
@@ -200,6 +211,7 @@ function tablero() {
     for (const s of activos.filter((x) => x.estado === "alerta").concat(activos.filter((x) => x.estado === "aviso")).slice(0, 3)) {
       lineas.push([s.estado === "alerta" ? "r" : "a", `${s.estado === "alerta" ? "⚠" : "△"} ${s.nombre}: ${s.detalle ?? "revisar"}`]);
     }
+    for (const c of codigo.filter((x) => x.estado === "alerta").slice(0, 2)) lineas.push(["r", `⚠ código · ${c.repo}: ${c.detalle ?? "revisar"}`]);
     if (activos.length && !esperando && !alertas && !avisos) lineas.push(["v", `✓ ${activos.length === 1 ? "en línea" : `los ${activos.length} en línea`} · sin cambios inesperados`]);
   }
   consola(lineas);
@@ -371,6 +383,13 @@ function dibujar() {
     g.closePath(); g.fillStyle = "rgba(2,6,23,.88)"; g.fill();
     g.strokeStyle = rgba(p.c, p.s.activo ? .95 : .5); g.lineWidth = 1.6; g.stroke();
     g.fillStyle = rgba(p.c, p.s.activo ? 1 : .5); g.beginPath(); g.arc(p.x, p.y, 3.6, 0, 7); g.fill();
+    // Vigía del código: punto en la esquina del nodo (rojo, ámbar o verde)
+    const cod = p.s._codigo;
+    if (cod && cod.estado !== "sin_datos") {
+      const cc = cod.estado === "alerta" ? ROJO : cod.estado === "aviso" ? AMBAR : VERDE;
+      g.beginPath(); g.arc(p.x + 11, p.y - 11, 3.4, 0, 7); g.fillStyle = rgba(cc, .95); g.fill();
+      g.strokeStyle = "rgba(2,6,23,.9)"; g.lineWidth = 1.2; g.stroke();
+    }
 
     const arriba = p.y < cy, ly = p.y + (arriba ? -24 : 26);
     const nombre = p.s.nombre.toUpperCase();
@@ -422,6 +441,7 @@ function lista() {
       el("div", "text-cyan-700 truncate", s.url + (s.repo ? ` · ${s.repo}` : "")),
       el("div", "truncate " + claseEstado, estado),
     );
+    if (s._codigo) texto.append(el("div", "truncate " + claseCodigo(s._codigo), "código: " + textoCodigo(s._codigo)));
     if (s.activo && ["cambio", "scripts"].includes(s.problema)) texto.append(botonAprobar(s, "mt-1 border border-amber-700 rounded px-2 py-0.5 text-amber-200"));
     const editar = el("button", "border border-cyan-800 rounded px-2 py-1 text-cyan-300", "✎");
     editar.setAttribute("aria-label", `Editar ${s.nombre}`);
@@ -436,6 +456,34 @@ function lista() {
     fila.append(texto, editar, borrar);
     return fila;
   }));
+}
+
+// ---------------- Vigía del código (Fase 6B) ----------------
+const claseCodigo = (c) => c.estado === "alerta" ? "text-red-300" : c.estado === "aviso" ? "text-amber-200" : c.estado === "ok" ? "text-green-300" : "text-slate-500";
+const textoCodigo = (c) => c.estado === "ok" ? "sin avisos" : c.detalle ?? (c.estado === "sin_datos" ? "sin revisiones activadas" : c.estado);
+
+function listaCodigo() {
+  const cont = $("gdCodigo");
+  if (!cont) return;
+  if (!codigo.length) {
+    cont.replaceChildren(el("p", "text-xs text-cyan-700", "Todavía no hay una revisión del código (se hace cada hora)."));
+    return;
+  }
+  const orden = { alerta: 0, aviso: 1, sin_datos: 2, ok: 3 };
+  const filas = [...codigo].sort((a, b) => (orden[a.estado] ?? 9) - (orden[b.estado] ?? 9) || a.repo.localeCompare(b.repo));
+  const ultima = codigo.map((c) => c.revisado).filter(Boolean).sort().at(-1);
+  const min = ultima ? Math.max(0, Math.round((Date.now() - new Date(ultima).getTime()) / 60e3)) : null;
+  cont.replaceChildren(
+    el("p", "text-[11px] text-cyan-700", `${codigo.length} repositorios · revisado ${min == null ? "—" : min ? `hace ${min} min` : "recién"}`),
+    ...filas.map((c) => {
+      const fila = el("div", "flex items-center gap-2 border border-cyan-900 rounded px-2 py-1 text-xs");
+      fila.append(
+        el("span", "flex-1 min-w-0 truncate text-cyan-100", c.repo.split("/").pop() + (c.privado ? " · privado" : "")),
+        el("span", "truncate max-w-[60%] text-right " + claseCodigo(c), textoCodigo(c)),
+      );
+      return fila;
+    }),
+  );
 }
 
 function mensaje(texto, error = false) {

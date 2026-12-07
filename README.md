@@ -301,6 +301,7 @@ Un token **fine-grained** de **solo lectura**. Vive solo en Supabase, nunca en e
    - **Issues**: issues abiertos.
    - **Pages**: fecha de la última publicación.
    - **Metadata**: obligatorio, ya viene marcado.
+   - Para el **vigía del código (Fase 6B)**, cuatro más: **Dependabot alerts**, **Secret scanning alerts**, **Code scanning alerts** y **Actions**.
 
    No marcar nada más, y nada con *Read and write*.
 5. **Generate token** y copiarlo (empieza con `github_pat_`). Pegarlo **solo** en Supabase → Edge Functions → **Secrets** → `GITHUB_TOKEN`. No pegarlo en el chat ni en otro lado.
@@ -580,6 +581,26 @@ Pestaña **GUARDIÁN**: Jarvis en el centro y sus apps girando en órbitas, con 
 - **Aprobar esta versión:** en la tarjeta de alerta o en la lista. **⟳ REVISAR** hace un barrido en el momento (uno por minuto como máximo).
 - **Por voz:** "Jarvis, ¿cómo están mis apps?" (herramienta `estado_guardian`). Gemini ve solo las categorías.
 - No revisa el vencimiento de los certificados: GitHub Pages los renueva solo.
+
+## Vigía del código (Fase 6B)
+Cada **hora** Jarvis lee los avisos de seguridad que GitHub ya calcula en sus repositorios. No instala nada en ellos ni propone arreglos: avisa, y usted decide con Claude Code.
+- **Librerías con fallas conocidas** (Dependabot), en todos los repositorios.
+- **Claves expuestas** (secret scanning) en los públicos. En el **privado**, un trabajo diario de GitHub Actions corre el mismo buscador de claves que usa Jarvis (`revisar-claves.yml`), y Jarvis lee si pasó o falló.
+- **Código riesgoso** (CodeQL) en los públicos.
+- **Telegram en el momento**, a cualquier hora, ante una **clave expuesta** o una falla **crítica**, una sola vez por aviso, con qué hacer. Lo demás va al **resumen de las 8**.
+- La clave filtrada **nunca** se guarda, ni se muestra, ni va a Gemini. En la base queda solo la cantidad por repositorio.
+- En **Guardián**: un punto sobre cada app que tenga repositorio (rojo, ámbar o verde), el chip **CÓDIGO** y la lista *Código en GitHub* dentro de **＋ APPS VIGILADAS**.
+- **Por voz:** "Jarvis, ¿se filtró alguna clave?" o "¿tengo problemas de seguridad en el código?" (herramienta `estado_codigo`). Gemini ve solo categorías y cantidades.
+
+### Activar el vigía (20 minutos, una sola vez)
+1. **Token de Jarvis:** GitHub → Settings → Developer settings → Fine-grained tokens → `jarvis-lectura` → **Edit**. En *Repository permissions*, sumar en **Read-only**: *Dependabot alerts*, *Secret scanning alerts*, *Code scanning alerts* y *Actions*. **Update**. El token no cambia: no hay que tocar Supabase.
+2. **Avisos de librerías en todos:** GitHub → Settings → **Code security** → *Dependabot alerts* → **Enable all**. Dejar *Dependabot security updates* **apagado**: así GitHub no abre propuestas de arreglo solo.
+3. **Claves en los públicos:** en cada repositorio público → Settings → **Code security** → *Secret Protection* (o *Secret scanning*) → **Enable**. Activar también *Push protection*: GitHub frena el push si trae una clave.
+4. **CodeQL en los públicos:** en cada repositorio público → Settings → **Code security** → *Code scanning* → *CodeQL analysis* → **Set up → Default** → **Enable CodeQL**.
+5. **El privado:** ya tiene su trabajo `Revisar claves`. Abrir su pestaña **Actions** y correrlo una vez a mano (*Run workflow*).
+6. Esperar una hora y abrir Guardián → **＋ APPS VIGILADAS** → *Código en GitHub*. Si dice "al token le faltan permisos", revisar el paso 1. Si dice "sin revisiones activadas", los pasos 2 a 4 de ese repositorio.
+
+**Prueba de fuego:** en un repositorio público de prueba, subir un archivo con una clave **falsa** con forma de clave de GitHub (por ejemplo, `ghp_` seguido de 36 letras y números inventados). GitHub la detecta en minutos, y en la próxima revisión llega el aviso a Telegram. Después: cerrar el aviso en GitHub como *Used in tests* y borrar el archivo.
 
 ## Costos (Fases 0 a 4S)
 

@@ -10,15 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase 4E — Contactos del celular.** Terminada: encontró un contacto que está solo en la SIM.
+**99 %** · **Fase 6B — Vigía del código.** Programada: falta activar lo de GitHub y la prueba de fuego.
 
 ## Último trabajo hecho
-- Probado: Jarvis encontró un contacto que está solo en la SIM y preparó el WhatsApp.
-- Fase 4E: Jarvis ve también los contactos del teléfono y de la SIM, mezclados con los de Google.
-- Los contactos no se suben: viajan solo los que coinciden con lo que usted dice, como mucho 10, y no se guardan.
-- A Gemini le llegan como códigos, nunca el nombre ni el número.
-- Con el celular bloqueado no viaja ninguno.
-- Antes: se arregló el corte de respuestas al preguntar por una app.
+- Fase 6B: cada hora Jarvis lee los avisos de seguridad de GitHub de sus repositorios.
+- Revisa librerías con fallas, claves expuestas y código riesgoso.
+- Una clave expuesta o una falla crítica llega por Telegram en el momento, con qué hacer. Lo demás, en el resumen de las 8.
+- La clave filtrada nunca se guarda ni va a Gemini: solo cantidades.
+- El repositorio privado tiene su propio revisor de claves diario en GitHub Actions.
+- Guardián muestra un punto de código en cada app y la lista de repositorios.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -85,7 +85,13 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] En Ajustes de la app: activar Usar los contactos del celular y dar el permiso.
 - [x] Probar: mandar un WhatsApp a un contacto que esté solo en la SIM.
 - [x] Plan de la Fase 6B: vigía del código, revisión cada hora y CodeQL en los públicos.
-- [ ] Confirmar el plan de la Fase 6B para empezar.
+- [x] Confirmar el plan de la Fase 6B para empezar.
+- [x] Fase 6B: vigía del código, cada hora, con avisos por Telegram.
+- [ ] Aprobar los despliegues de la Fase 6B: backend y web.
+- [ ] Sumar al token de Jarvis los permisos de avisos y de Actions, en solo lectura.
+- [ ] Activar Dependabot alerts en todos, y secret scanning y CodeQL en los 16 públicos.
+- [ ] Correr una vez a mano el revisor de claves del repositorio privado.
+- [ ] Prueba de fuego: una clave falsa en un repositorio de prueba debe llegar a Telegram.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
@@ -106,5 +112,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
 - Medir la batería de la escucha permanente en un día normal.
-- Siguiente: la **Fase 6B**, vigía del código: fallas y claves filtradas en sus repositorios.
+- Activar el vigía del código con la guía del README, "Activar el vigía".
+- Hacer la prueba de fuego con una clave falsa.
+- Siguiente: la **Fase 4C**, llamadas: anunciar quién llama.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
