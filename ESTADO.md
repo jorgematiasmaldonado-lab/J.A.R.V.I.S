@@ -10,9 +10,10 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase 4E — Contactos del celular.** Lista: falta instalarla y probarla con un contacto de la SIM.
+**99 %** · **Fase 4E — Contactos del celular.** Terminada: encontró un contacto que está solo en la SIM.
 
 ## Último trabajo hecho
+- Probado: Jarvis encontró un contacto que está solo en la SIM y preparó el WhatsApp.
 - Fase 4E: Jarvis ve también los contactos del teléfono y de la SIM, mezclados con los de Google.
 - Los contactos no se suben: viajan solo los que coinciden con lo que usted dice, como mucho 10, y no se guardan.
 - A Gemini le llegan como códigos, nunca el nombre ni el número.
@@ -80,9 +81,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Plan de la Fase 4E: contactos del celular, mezclados con Google, solo nombre y teléfonos.
 - [x] Confirmar el plan de la Fase 4E para empezar.
 - [x] Fase 4E: contactos del teléfono y de la SIM en la app.
-- [ ] Aprobar los despliegues de la Fase 4E: backend, web y app.
-- [ ] En Ajustes de la app: activar Usar los contactos del celular y dar el permiso.
-- [ ] Probar: mandar un WhatsApp a un contacto que esté solo en la SIM.
+- [x] Aprobar los despliegues de la Fase 4E: backend, web y app.
+- [x] En Ajustes de la app: activar Usar los contactos del celular y dar el permiso.
+- [x] Probar: mandar un WhatsApp a un contacto que esté solo en la SIM.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
@@ -102,8 +103,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Aprobar los despliegues de la Fase 4E e instalar la app nueva.
-- Activar los contactos del celular y probar un WhatsApp a un contacto de la SIM.
 - Medir la batería de la escucha permanente en un día normal.
-- Siguiente: la **Fase 6B**, según el plan.
+- Siguiente: la **Fase 6B**, vigía del código: fallas y claves filtradas en sus repositorios.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

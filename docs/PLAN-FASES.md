@@ -15,7 +15,7 @@
 | 1 | **Fase 5 · Blindaje** ✅ código listo | Que Jarvis no se pierda ni se lo roben | 1 sesión |
 | 2 | **Fase 6A · Vigía externo** ✅ | Vigilar sus apps desde afuera | 1 sesión |
 | 3 | **Fase 4B · Palabra "Jarvis"** ✅ | Manos libres de verdad en el celular | 2 sesiones |
-| 4 | **Fase 4E · Contactos del celular** ✅ código listo | Ver los contactos del teléfono y la SIM | 1 sesión |
+| 4 | **Fase 4E · Contactos del celular** ✅ | Ver los contactos del teléfono y la SIM | 1 sesión |
 | 5 | **Fase 6B · Vigía del código** | Fallas y claves filtradas en sus 16 repositorios | 1 sesión |
 | 6 | **Fase 4C · Llamadas** | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
 | 7 | **Fase 6C · Vigía de las bases** | Intrusiones en Supabase y Firebase de sus apps | 2 sesiones |
@@ -131,7 +131,7 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 - A Gemini llega solo el código, por ejemplo `[PERSONA_4]`, nunca el nombre ni el número.
 - Se integra con WhatsApp: "mandale a Juan que llego tarde" sigue pasando por *Confirmar*.
 
-**Estado:** programada; falta probarla en el celular.
+**Estado:** terminada. Encontró un contacto que está solo en la SIM.
 
 **Cómo llegan al servidor sin subirse:** la app busca dentro del celular los contactos cuyo nombre aparece en el mensaje o en la charla reciente, y manda solo esos (máximo 10) junto con la pregunta. El servidor los usa en esa consulta y no los guarda. Con el celular bloqueado no se mandan.
 
