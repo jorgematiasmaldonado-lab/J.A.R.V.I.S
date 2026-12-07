@@ -131,7 +131,12 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 - A Gemini llega solo el código, por ejemplo `[PERSONA_4]`, nunca el nombre ni el número.
 - Se integra con WhatsApp: "mandale a Juan que llego tarde" sigue pasando por *Confirmar*.
 
-**Decisiones que va a tener que tomar:** si los contactos del celular se mezclan con los de Google o se muestran aparte.
+**Cómo llegan al servidor sin subirse:** la app busca dentro del celular los contactos cuyo nombre aparece en el mensaje o en la charla reciente, y manda solo esos (máximo 10) junto con la pregunta. El servidor los usa en esa consulta y no los guarda. Con el celular bloqueado no se mandan.
+
+**Decisiones tomadas:**
+- Mezclados con los de Google: una sola búsqueda, sin repetidos, marcando de dónde viene cada uno.
+- De cada contacto se manda solo el nombre y los teléfonos (sin emails).
+- Solo en la app: Telegram y la web de la compu siguen con los de Google.
 
 **Listo cuando:** Jarvis encuentra un contacto que solo está en la SIM.
 

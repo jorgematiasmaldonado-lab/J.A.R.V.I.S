@@ -78,6 +78,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Probar con la pantalla apagada: dice Jarvis, se abre y responde.
 - [ ] Probar con el celular bloqueado una pregunta personal: debe pedir desbloquear.
 - [ ] Contar cuánta batería gasta en un día de uso normal.
+- [x] Plan de la Fase 4E: contactos del celular, mezclados con Google, solo nombre y teléfonos.
+- [ ] Confirmar el plan de la Fase 4E para empezar.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
