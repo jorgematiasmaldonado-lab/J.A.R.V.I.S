@@ -13,7 +13,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **99 %** · **Fase 4B — Palabra "Jarvis".** Terminada: responde con la pantalla apagada y el celular bloqueado.
 
 ## Último trabajo hecho
-- Arreglado: al preguntar por una app, la respuesta se cortaba. Ocultar los nombres protegidos gastaba demasiado procesamiento; ahora es 500 veces más rápido.
+- Arreglado: al preguntar por una app, la respuesta se cortaba. Ocultar los nombres protegidos gastaba demasiado procesamiento; ahora es 500 veces más rápido. Probado: funciona.
 - La escucha permanente funciona: con la pantalla apagada, al decir Jarvis se abre y responde.
 - Al oír Jarvis vibra corto y se abre como una alarma, también con el celular bloqueado.
 - Con el celular bloqueado responde solo hora, clima, noticias y recordatorios.
@@ -78,7 +78,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Probar con la pantalla apagada: dice Jarvis, se abre y responde.
 - [ ] Probar con el celular bloqueado una pregunta personal: debe pedir desbloquear.
 - [ ] Contar cuánta batería gasta en un día de uso normal.
-- [ ] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
+- [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
 ## Problemas conocidos
