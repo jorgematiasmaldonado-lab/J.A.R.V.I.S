@@ -4,7 +4,7 @@
 > Lo actualiza Claude Code al final de cada sesión de trabajo (ver `CLAUDE.md`).
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 07/12/2026
+**Última actualización:** 08/12/2026
 
 ## Descripción
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
@@ -13,18 +13,17 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **100 %** · **Fase 6B — Vigía del código.** Terminada: revisa los 17 repositorios y ya avisó una clave real.
 
 ## Último trabajo hecho
-- Guardián: una app con su repositorio ya no aparece repetida como rombo. Al guardar, el repositorio queda con el nombre exacto de GitHub.
-- Guardián: los 17 repositorios revisados ahora aparecen en el radar, como rombos en su propia órbita.
-- Guardián: un aviso amarillo ya no dice siempre «LENTO». Dice «CAMBIÓ», «LENTO» o «VERIFICANDO», según el caso.
-- Guardián: la tarjeta muestra la hora en que apareció el problema, no la del último barrido.
-- El aviso de HOT DOG 369 vino de una nota que Claude Code subió de madrugada: GitHub volvió a publicar el sitio.
-- Usted activó la revisión de claves y CodeQL en los 16 repositorios públicos.
+- Mi primer proyecto: se quitaron dos historiales de chats con IA. No tenían datos del personal, pero sí una clave de Firebase.
+- SR Gestoría: las librerías de la Caja y la Mesa ahora se verifican. Se probó con y sin señal.
+- HOT DOG 369: las librerías corregidas están listas en una rama aparte. El local no cambió.
+- Registro de Personal: se anotó cómo proteger mejor los DNI del padrón.
+- La librería tar se deja para después: sus arreglos tienen menos de dos semanas.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
 - [x] Cargar el cronograma real en DOCS y revisar la vista previa.
 - [ ] Configurar el mínimo de personal por guardia en Ajustes.
-- [ ] Subir ESTADO.md a los otros ocho repositorios: falta dar acceso a la app de Claude en GitHub.
+- [x] Subir ESTADO.md a los otros repositorios.
 - [x] Actualizar pdf.js en Gestión de Personal ETAC.
 - [x] Aprobar el despliegue de la Fase 3B-2.
 - [x] Aprobar el despliegue de la Fase 3C-1.
@@ -97,13 +96,21 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Correr una vez a mano el revisor de claves del repositorio privado.
 - [x] Prueba de fuego: llegó a Telegram el aviso de una clave real.
 - [ ] Registro de Personal: restringir la clave de Firebase por dominio y por API, y cerrar el aviso en GitHub.
-- [ ] Registro de Personal: el SALT del DNI está a la vista en el repositorio público. Revisarlo con Claude Code.
-- [ ] Revisar las librerías con fallas de HOT DOG 369.
+- [x] Registro de Personal: revisar el SALT del DNI. Esconderlo no alcanza: hay que cambiar el método.
+- [ ] Registro de Personal: decidir si se cambia el método de los DNI y se reconvierte el padrón.
+- [x] Revisar las librerías con fallas de HOT DOG 369.
+- [ ] HOT DOG 369: revisar la vista previa de la rama actualizar-librerias y unirla con el local cerrado.
+- [ ] Mi primer proyecto: borrar o limitar su clave de Firebase en Google Cloud.
+- [ ] SR Gestoría: aprobar en Guardián la versión nueva.
+- [ ] Pasarle a Claude Code la lista de avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro.
+- [ ] Después del 16 de diciembre: actualizar tar a la 8 y probar el armado de la app.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 
 ## Problemas conocidos
-- GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app, pero conviene actualizarla.
+- GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app.
+- Los arreglos de tar son de fines de noviembre y Capacitor todavía no los usa. Se esperan dos semanas antes de forzarlos.
+- Los avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro parecen falsas alarmas: todo el texto ya se escapa.
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
@@ -120,8 +127,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 ## Próximos pasos
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
 - Medir la batería de la escucha permanente en un día normal.
-- Actualizar las librerías de HOT DOG 369 fuera del horario del local, con su visto bueno.
+- Publicar la rama de librerías de HOT DOG 369 fuera del horario del local.
 - Restringir la clave de Firebase de Registro de Personal.
-- Actualizar la librería tar de la app, con su permiso.
+- Actualizar la librería tar después del 16 de diciembre.
 - Siguiente: la **Fase 4C**, llamadas: anunciar quién llama.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
