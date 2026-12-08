@@ -551,6 +551,26 @@
       </div>
     </section>
 
+    <!-- Fase 4C: llamadas (solo en la app) -->
+    <section id="secLlamadas" class="space-y-2" hidden>
+      <p class="text-[11px] text-cyan-600 tracking-widest">LLAMADAS</p>
+      <div class="border border-cyan-900 rounded p-3 space-y-2 text-xs">
+        <p class="text-cyan-600">Jarvis le dice quién llama y usted responde «atender» o «rechazar» mientras suena. Todo pasa dentro del celular: el número y el nombre no salen del teléfono ni se guardan.</p>
+        <label class="flex items-center gap-2"><input id="llmActivo" type="checkbox" class="accent-cyan-400"> Anunciar quién llama</label>
+        <label class="flex items-center gap-2"><input id="llmSiempre" type="checkbox" class="accent-cyan-400"> También sin auriculares ni auto (por el parlante: lo escucha quien esté cerca)</label>
+        <label class="flex items-center gap-2"><input id="llmVoz" type="checkbox" class="accent-cyan-400" checked> Atender o rechazar con la voz</label>
+        <div id="llmSinEscucha" class="border border-amber-700/60 rounded p-2" hidden>
+          <p class="text-amber-300">Para atender con la voz hace falta la escucha permanente de «Jarvis» encendida. Sin ella, solo anuncia.</p>
+        </div>
+        <div id="llmPermisos" class="border border-amber-700/60 rounded p-2 space-y-1" hidden>
+          <p id="llmPermisosTxt" class="text-amber-300"></p>
+          <button id="llmPermisoBtn" class="border border-amber-600 rounded px-3 py-1 text-amber-200">Dar los permisos</button>
+        </div>
+        <button id="llmProbar" class="border border-cyan-700 rounded px-3 py-1">▶ Escuchar un anuncio de prueba</button>
+        <p class="text-cyan-500">Estado: <span id="llmEstado">–</span></p>
+      </div>
+    </section>
+
     <!-- Fase 4B-1: prueba de la palabra "Jarvis" con Vosk (solo en la app) -->
     <section id="secPalabra" class="space-y-2" hidden>
       <p class="text-[11px] text-cyan-600 tracking-widest">PRUEBA DE LA PALABRA «JARVIS»</p>

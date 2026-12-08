@@ -175,6 +175,9 @@ async function comoApp(pagina) {
           { nombre: "Ana Ríos", telefonos: ["3541 22-3344", "351 777-8899"] },
           { nombre: "Hola Mundo SRL", telefonos: ["0800 333 4444"] },
         ] });
+        if (me === "llamadasEstado") return Promise.resolve({ activo: false, siempre: false, voz: true, permisoTelefono: false, permisoNumero: false, permisoContactos: false, permisoAtender: false, puedeAtender: true, auriculares: false, escucha: false });
+        if (me === "llamadasConfigurar") return Promise.resolve({ activo: op.activo, siempre: op.siempre, voz: op.voz, permisoTelefono: true, permisoNumero: true, permisoContactos: true, permisoAtender: !!window.__permisoAtender, puedeAtender: true, auriculares: false, escucha: false });
+        if (me === "llamadasProbar") return new Promise((ok) => setTimeout(() => ok({}), 30));
         if (me === "bateria") return Promise.resolve({ nivel: 80, cargando: false });
         if (me === "hablar") return new Promise((ok) => setTimeout(() => ok({ cortada: false }), 50));
         return Promise.resolve({});

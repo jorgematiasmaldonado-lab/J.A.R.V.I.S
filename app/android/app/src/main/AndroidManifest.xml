@@ -33,6 +33,16 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Fase 4C: Android avisa cuando suena, se atiende o termina una llamada.
+             Solo lo manda el sistema (aviso protegido): ninguna otra app puede imitarlo. -->
+        <receiver
+            android:name=".LlamadaReceptor"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -60,6 +70,14 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Fase 4E: leer (nunca escribir) los contactos del teléfono y de la SIM -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Fase 4C: llamadas. Saber que suena (estado del teléfono), ver el número
+         entrante para buscar el nombre (Android lo da con el permiso del registro
+         de llamadas; Jarvis NO lee el historial) y atender o cortar por voz. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <!-- La app sigue instalándose en equipos sin teléfono (tablets) -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- Android 11+: para poder ver el servicio de voz y la síntesis del sistema -->
     <queries>

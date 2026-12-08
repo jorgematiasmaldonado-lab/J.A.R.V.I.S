@@ -16,6 +16,7 @@ import * as cerebro from "./cerebro.js";
 import * as guardian from "./guardian.js";
 import * as palabra from "./palabra.js";
 import * as escucha from "./escucha.js";
+import * as llamadas from "./llamadas.js";
 import * as contactos from "./contactos.js";
 import { golpeOnda, iniciarOndas } from "./ondas.js";
 import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
@@ -436,6 +437,7 @@ $("btnConfig").onclick = () => {
   cargarVoces();
   palabra.preparar();
   escucha.preparar();
+  llamadas.preparar();
   contactos.preparar();
   abrirModal();
   cargarConexiones();

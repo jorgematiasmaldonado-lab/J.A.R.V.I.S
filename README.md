@@ -523,6 +523,15 @@ En la app, **Ajustes → Contactos del celular → Usar los contactos del celula
 - **No se suben:** la lista se lee en el celular y queda solo en memoria. Con cada pregunta viajan solo los contactos que coinciden con lo que usted dijo o con la charla reciente (máximo 10, nombre y teléfonos). El servidor los usa en esa consulta y no los guarda. A Gemini le llegan como `[PERSONA_n]` y `[TEL_n]`.
 - Con el celular bloqueado no viaja ninguno. Telegram y la web de la compu siguen solo con los de Google.
 
+### Llamadas (Fase 4C)
+En la app, **Ajustes → Llamadas → Anunciar quién llama**. Android pide cuatro permisos: estado del teléfono, número entrante (está dentro del permiso del registro de llamadas; Jarvis **no** lee el historial), contactos, y atender y cortar llamadas.
+- Cuando suena: «Señor, lo llama Juan Pérez. ¿Atiendo?». Si el número no está agendado: «llama un número que no está en sus contactos». El número nunca se dice en voz alta.
+- **Cuándo:** por defecto solo con auriculares o con el Bluetooth del auto conectados. La opción «También sin auriculares» anuncia por el parlante.
+- **Atender o rechazar con la voz:** mientras suena, alcanza con decir «atender» (o «atendé», «contestá») o «rechazar» («cortá», «colgá»), sin decir «Jarvis». Necesita la escucha permanente encendida. Si Android no deja cortar, silencia el timbre y lo avisa.
+- Durante una llamada, la escucha de «Jarvis» se pausa sola y vuelve al cortar.
+- **Todo pasa en el celular:** el número y el nombre no van a Supabase ni a Gemini y no se guardan.
+- «▶ Escuchar un anuncio de prueba» usa un nombre inventado y la voz elegida para Jarvis.
+
 ## Solidez (Fase 4S)
 
 ### Pruebas automáticas de la web y la app

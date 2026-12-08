@@ -17,7 +17,7 @@
 | 3 | **Fase 4B · Palabra "Jarvis"** ✅ | Manos libres de verdad en el celular | 2 sesiones |
 | 4 | **Fase 4E · Contactos del celular** ✅ | Ver los contactos del teléfono y la SIM | 1 sesión |
 | 5 | **Fase 6B · Vigía del código** ✅ código listo | Fallas y claves filtradas en sus 17 repositorios | 1 sesión |
-| 6 | **Fase 4C · Llamadas** | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
+| 6 | **Fase 4C · Llamadas** ✅ código listo | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
 | 7 | **Fase 6C · Vigía de las bases** | Intrusiones en Supabase y Firebase de sus apps | 2 sesiones |
 | 8 | **Fase 4D · Sin conexión** | Que Jarvis siga útil sin internet | 1 sesión |
 | 9 | **Fase 7 · Agentes** (visión) | Analista y Respuesta, coordinados por Jarvis | a definir |
@@ -184,6 +184,8 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 - Android pide permisos delicados para esto; Google Play los restringe, pero como la APK se instala por fuera de la tienda no hay problema.
 
 **Listo cuando:** una llamada de prueba se anuncia y se atiende diciendo "atender".
+
+**Decidido (08/12/2026):** anuncia solo con auriculares o auto, con opción de «siempre»; mientras suena alcanza con decir «atender» o «rechazar», sin «Jarvis»; rechazar sin mensaje. Si Android no deja cortar, silencia el timbre.
 
 ---
 

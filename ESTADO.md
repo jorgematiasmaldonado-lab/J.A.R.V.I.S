@@ -10,14 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**100 %** · **Fase 6B — Vigía del código.** Terminada: revisa los 17 repositorios y ya avisó una clave real.
+**95 %** · **Fase 4C — Llamadas.** Código listo: falta aprobar la app y probarla con una llamada real.
 
 ## Último trabajo hecho
-- Mi primer proyecto: se quitaron dos historiales de chats con IA. No tenían datos del personal, pero sí una clave de Firebase.
-- SR Gestoría: las librerías de la Caja y la Mesa ahora se verifican. Se probó con y sin señal.
-- HOT DOG 369: las librerías corregidas están listas en una rama aparte. El local no cambió.
-- Registro de Personal: se anotó cómo proteger mejor los DNI del padrón.
-- La librería tar se deja para después: sus arreglos tienen menos de dos semanas.
+- Fase 4C: cuando suena el teléfono, Jarvis dice quién llama, buscando el nombre en los contactos del celular.
+- Por defecto anuncia solo con auriculares o con el auto. En Ajustes se puede pedir que anuncie siempre.
+- Mientras suena, alcanza con decir «atender» o «rechazar». Si Android no deja cortar, silencia el timbre.
+- Durante una llamada, la escucha de «Jarvis» se pausa y vuelve sola al cortar.
+- Todo pasa en el celular: el número y el nombre no van a internet ni se guardan.
+- Repaso de seguridad de las demás apps: SR Gestoría corregida y HOT DOG 369 lista en una rama aparte.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -106,8 +107,15 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Después del 16 de diciembre: actualizar tar a la 8 y probar el armado de la app.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
+- [x] Fase 4C: anunciar quién llama y atender o rechazar por voz.
+- [ ] Aprobar la app de Android de la Fase 4C e instalarla.
+- [ ] En Ajustes → Llamadas: activar el anuncio y dar los cuatro permisos.
+- [ ] Probar con auriculares: que lo llamen, escuchar el anuncio y decir «atender».
+- [ ] Probar «rechazar» y contarle a Claude Code si cortó o solo silenció.
 
 ## Problemas conocidos
+- Llamadas: si suena muy fuerte el timbre, puede costarle entender «atender». Conviene hablar cerca del celular o del auto.
+- Llamadas: para atender con la voz hace falta la escucha permanente encendida. Sin ella, solo anuncia.
 - GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app.
 - Los arreglos de tar son de fines de noviembre y Capacitor todavía no los usa. Se esperan dos semanas antes de forzarlos.
 - Los avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro parecen falsas alarmas: todo el texto ya se escapa.
@@ -130,5 +138,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Publicar la rama de librerías de HOT DOG 369 fuera del horario del local.
 - Restringir la clave de Firebase de Registro de Personal.
 - Actualizar la librería tar después del 16 de diciembre.
-- Siguiente: la **Fase 4C**, llamadas: anunciar quién llama.
+- Probar la Fase 4C con una llamada real.
+- Siguiente: la **Fase 6C**, vigilar intrusiones en las bases de sus apps.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

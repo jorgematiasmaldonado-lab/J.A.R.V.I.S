@@ -70,7 +70,11 @@ import java.util.concurrent.atomic.AtomicInteger;
     name = "JarvisNativo",
     permissions = {
         @Permission(alias = "microfono", strings = { Manifest.permission.RECORD_AUDIO }),
-        @Permission(alias = "contactos", strings = { Manifest.permission.READ_CONTACTS })
+        @Permission(alias = "contactos", strings = { Manifest.permission.READ_CONTACTS }),
+        // Fase 4C: saber que suena una llamada, ver el número (para buscar el nombre) y atender o cortar
+        @Permission(alias = "telefono", strings = { Manifest.permission.READ_PHONE_STATE }),
+        @Permission(alias = "numero", strings = { Manifest.permission.READ_CALL_LOG }),
+        @Permission(alias = "atender", strings = { Manifest.permission.ANSWER_PHONE_CALLS })
     }
 )
 public class JarvisNativoPlugin extends Plugin {
@@ -232,6 +236,66 @@ public class JarvisNativoPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("sin_ajuste");
         }
+    }
+
+    // =================================================================
+    // Llamadas (Fase 4C): anunciar quién llama y atender por voz.
+    // El número y el nombre no salen del celular.
+    // =================================================================
+    private JSObject estadoLlamadas() {
+        Context c = getContext();
+        JSObject r = new JSObject();
+        r.put("activo", Llamadas.activo(c));
+        r.put("siempre", Llamadas.siempre(c));
+        r.put("voz", Llamadas.porVoz(c));
+        r.put("permisoTelefono", getPermissionState("telefono") == PermissionState.GRANTED);
+        r.put("permisoNumero", getPermissionState("numero") == PermissionState.GRANTED);
+        r.put("permisoContactos", getPermissionState("contactos") == PermissionState.GRANTED);
+        r.put("permisoAtender", Llamadas.puedeAtender(c));
+        r.put("puedeAtender", Build.VERSION.SDK_INT >= 26);
+        r.put("auriculares", Llamadas.hayAuriculares(c));
+        r.put("escucha", EscuchaServicio.activo(c));
+        return r;
+    }
+
+    @PluginMethod
+    public void llamadasEstado(PluginCall call) { call.resolve(estadoLlamadas()); }
+
+    @PluginMethod
+    public void llamadasConfigurar(PluginCall call) {
+        boolean activo = Boolean.TRUE.equals(call.getBoolean("activo", false));
+        boolean siempre = Boolean.TRUE.equals(call.getBoolean("siempre", false));
+        boolean voz = Boolean.TRUE.equals(call.getBoolean("voz", true));
+        Llamadas.guardar(getContext(), activo, siempre, voz,
+            recortar(call.getString("nombreVoz", ""), 200), call.getFloat("velocidad", 0.95f), call.getFloat("tono", 0.85f));
+        if (!activo) { call.resolve(estadoLlamadas()); return; }
+        List<String> faltan = new ArrayList<>();
+        if (getPermissionState("telefono") != PermissionState.GRANTED) faltan.add("telefono");
+        if (getPermissionState("numero") != PermissionState.GRANTED) faltan.add("numero");
+        if (getPermissionState("contactos") != PermissionState.GRANTED) faltan.add("contactos");
+        if (voz && Build.VERSION.SDK_INT >= 26 && getPermissionState("atender") != PermissionState.GRANTED) faltan.add("atender");
+        if (faltan.isEmpty()) { call.resolve(estadoLlamadas()); return; }
+        requestPermissionForAliases(faltan.toArray(new String[0]), call, "permisoLlamadas");
+    }
+
+    @PermissionCallback
+    private void permisoLlamadas(PluginCall call) {
+        // Sin saber que suena el teléfono no hay nada que anunciar
+        if (getPermissionState("telefono") != PermissionState.GRANTED) {
+            Context c = getContext();
+            Llamadas.guardar(c, false, Llamadas.siempre(c), Llamadas.porVoz(c),
+                Llamadas.prefs(c).getString("nombreVoz", ""), Llamadas.prefs(c).getFloat("velocidad", 0.95f), Llamadas.prefs(c).getFloat("tono", 0.85f));
+            call.reject("sin_permiso");
+            return;
+        }
+        // Sin ver el número o sin atender, igual funciona a medias: Ajustes muestra qué falta
+        call.resolve(estadoLlamadas());
+    }
+
+    /** Dice un anuncio de ejemplo con la voz que se usará (nombre inventado). */
+    @PluginMethod
+    public void llamadasProbar(PluginCall call) {
+        Llamadas.decir(getContext(), "Señor, así le anuncio las llamadas. " + Llamadas.frase(true, "Juan Pérez", Llamadas.porVoz(getContext())), call::resolve);
     }
 
     // =================================================================

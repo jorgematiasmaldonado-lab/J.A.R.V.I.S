@@ -12,6 +12,9 @@
 //   - Android no deja arrancar el micrófono en segundo plano: el servicio
 //     arranca solo con la app abierta (también después de reiniciar).
 // La configuración vive en el celular (SharedPreferences): no es secreta.
+// Fase 4C: durante una llamada la escucha de "Jarvis" se pausa. Cuando
+// suena una llamada y corresponde, anuncia quién llama y espera, solo
+// mientras suena, «atender» o «rechazar».
 // =====================================================================
 package ar.jmm.jarvis;
 
@@ -50,6 +53,8 @@ public class EscuchaServicio extends Service {
     /** Después de "Jarvis", cuánto espera que la app tome la pregunta antes de volver a escuchar. */
     private static final long PAUSA_DESPERTAR_MS = 30_000;
     private static final long REINTENTO_MS = 30_000;
+    /** Cuánto espera «atender» o «rechazar» después del anuncio. */
+    private static final long ESPERA_ORDEN_MS = 25_000;
 
     private static EscuchaServicio instancia;
 
@@ -59,6 +64,11 @@ public class EscuchaServicio extends Service {
     private boolean escuchando = false;
     private long pausaHasta = 0;
     private String textoActual = "";
+    /** Hay una llamada en curso (atendida o hecha por usted). */
+    private boolean enLlamada = false;
+    /** Suena una llamada y se espera «atender» o «rechazar». */
+    private boolean esperandoOrden = false;
+    private final Runnable vencerOrden = this::terminarOrden;
 
     // -----------------------------------------------------------------
     // Configuración (la cambia la app desde Ajustes)
@@ -105,6 +115,18 @@ public class EscuchaServicio extends Service {
             s.pausaHasta = System.currentTimeMillis() + ms;
             s.programar(ms);
         });
+    }
+
+    /** Fase 4C: suena una llamada y corresponde anunciarla con espera de orden por voz. */
+    static void llamadaEntrante(String frase) {
+        EscuchaServicio s = instancia;
+        if (s != null) s.principal.post(() -> s.anunciarLlamada(frase));
+    }
+
+    /** Fase 4C: empezó (true) o terminó (false) una llamada. */
+    static void enLlamada(boolean activa) {
+        EscuchaServicio s = instancia;
+        if (s != null) s.principal.post(() -> s.cambiarLlamada(activa));
     }
 
     // -----------------------------------------------------------------
@@ -157,11 +179,12 @@ public class EscuchaServicio extends Service {
         principal.removeCallbacks(revisar);
         long ahora = System.currentTimeMillis();
         boolean horario = enHorario();
-        boolean debe = horario && ahora >= pausaHasta;
+        boolean debe = horario && !enLlamada && !esperandoOrden && ahora >= pausaHasta;
         if (debe && !escuchando) empezar();
         else if (!debe && escuchando) { palabra.parar(); escuchando = false; }
 
-        if (!horario) avisar("En pausa hasta las " + hhmm(desde(this)) + " · fuera de horario");
+        if (enLlamada || esperandoOrden) avisar("En pausa durante la llamada");
+        else if (!horario) avisar("En pausa hasta las " + hhmm(desde(this)) + " · fuera de horario");
         else if (ahora < pausaHasta) avisar("En pausa un momento");
         else if (escuchando) avisar("Escuchando «Jarvis» · el audio no sale del celular");
         programar(ahora < pausaHasta ? Math.min(pausaHasta - ahora, 60_000) : 60_000);
@@ -187,6 +210,66 @@ public class EscuchaServicio extends Service {
     private void pausarInterno(long ms) {
         pausaHasta = Math.max(pausaHasta, System.currentTimeMillis() + ms);
         if (escuchando) { palabra.parar(); escuchando = false; }
+        revisar();
+    }
+
+    // -----------------------------------------------------------------
+    // Llamadas (Fase 4C)
+    // -----------------------------------------------------------------
+    private void anunciarLlamada(String frase) {
+        // Suelta la palabra "Jarvis": mientras habla no escucha, así no se oye a sí mismo
+        if (escuchando) { palabra.parar(); escuchando = false; }
+        esperandoOrden = true;
+        principal.removeCallbacks(vencerOrden);
+        principal.postDelayed(vencerOrden, ESPERA_ORDEN_MS);
+        revisar();
+        Llamadas.decir(this, frase, () -> {
+            if (esperandoOrden && LlamadaReceptor.sonando()) escucharOrden();
+        });
+    }
+
+    /** Escucha libre (dentro del celular) y busca «atender» o «rechazar» en lo que entendió. */
+    private void escucharOrden() {
+        palabra.iniciar(this, "libre", (tipo, texto) -> principal.post(() -> {
+            if (!esperandoOrden) return;
+            if ("error".equals(tipo)) { terminarOrden(); return; }
+            if (!"final".equals(tipo) || texto == null) return;
+            boolean atender = Llamadas.ATENDER.matcher(texto).find();
+            boolean rechazar = Llamadas.RECHAZAR.matcher(texto).find();
+            if (atender == rechazar) return; // ninguna o las dos: sigue esperando
+            terminarOrden();
+            if (!LlamadaReceptor.sonando()) return;
+            vibrar();
+            if (atender) {
+                if (!Llamadas.atender(this)) Llamadas.decir(this, "No pude atender, señor. Hágalo a mano.", null);
+            } else {
+                String r = Llamadas.rechazar(this);
+                if ("silenciada".equals(r)) Llamadas.decir(this, "Android no me deja cortar, señor. La silencié.", null);
+                else if (!"cortada".equals(r)) Llamadas.decir(this, "No pude rechazarla, señor.", null);
+            }
+        }));
+    }
+
+    private void terminarOrden() {
+        principal.removeCallbacks(vencerOrden);
+        if (!esperandoOrden) return;
+        esperandoOrden = false;
+        palabra.parar();
+        // Un respiro antes de volver a esperar "Jarvis" (la llamada puede estar empezando)
+        pausaHasta = Math.max(pausaHasta, System.currentTimeMillis() + 3_000);
+        revisar();
+    }
+
+    private void cambiarLlamada(boolean activa) {
+        principal.removeCallbacks(vencerOrden);
+        if (esperandoOrden) { esperandoOrden = false; palabra.parar(); }
+        enLlamada = activa;
+        if (activa) {
+            // Durante la llamada el micrófono es de la llamada
+            if (escuchando) { palabra.parar(); escuchando = false; }
+        } else {
+            pausaHasta = Math.max(pausaHasta, System.currentTimeMillis() + 2_000);
+        }
         revisar();
     }
 

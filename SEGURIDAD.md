@@ -218,6 +218,14 @@
 - GitHub no abre propuestas de arreglo solo (Dependabot security updates apagado, por decisión).
 - El repositorio privado corre su propio buscador de claves, sin secretos y con permiso de solo lectura del contenido.
 
+## Revisión Fase 4C (llamadas)
+- Todo en el celular: el número entrante se usa solo para buscar el nombre en los contactos y se descarta. No se guarda, no se registra y no viaja a Supabase, a Telegram ni a Gemini.
+- Permisos: estado del teléfono, registro de llamadas (Android solo entrega el número entrante con ese permiso; Jarvis no consulta el historial), contactos (solo lectura) y atender o cortar. Se piden en Ajustes y se quitan desde Ajustes de Android.
+- El receptor del estado del teléfono escucha un aviso protegido del sistema: otra app no puede imitarlo para hacerle atender una llamada.
+- Atender o rechazar solo mientras suena y solo con la voz del dueño cerca del celular; la orden se busca en lo que entendió Vosk, dentro del teléfono. Después de 25 segundos deja de escuchar.
+- Por defecto el anuncio solo sale por auriculares o el auto, para que nadie cerca escuche quién llama.
+- Durante una llamada la escucha de «Jarvis» suelta el micrófono.
+
 ## Riesgos que quedan (y cuándo se atienden)
 
 | Riesgo | Impacto | Mitigación actual | Plan |

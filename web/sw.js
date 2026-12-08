@@ -14,6 +14,7 @@ const ARCHIVOS = [
   "js/guardian.js",
   "js/palabra.js",
   "js/escucha.js",
+  "js/llamadas.js",
   "js/contactos.js",
   "js/adjuntos.js",
   "js/documentos.js",
