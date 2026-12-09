@@ -13,6 +13,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **96 %** · **Fase 6C — Vigía de las bases.** Parte 1 lista: falta aprobar el despliegue y hacer la prueba de fuego.
 
 ## Último trabajo hecho
+- CodeQL: Registro tenía un aviso real con textos de Excel en los mensajes de error, ya corregido. Gestión ETAC y Registro, con arreglos menores.
 - Fase 6C, parte 1: cada hora Jarvis prueba la base de cada app como un desconocido, sin iniciar sesión.
 - Usa la clave pública que la página ya muestra. Sirve para Supabase y para Firebase.
 - Solo cuenta filas: nunca lee el contenido y nunca escribe.
@@ -102,7 +103,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] HOT DOG 369: revisar la vista previa de la rama actualizar-librerias y unirla con el local cerrado.
 - [ ] Mi primer proyecto: borrar o limitar su clave de Firebase en Google Cloud.
 - [ ] SR Gestoría: aprobar en Guardián la versión nueva.
-- [ ] Pasarle a Claude Code la lista de avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro.
+- [x] Pasarle a Claude Code la lista de avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro.
+- [ ] Cerrar en GitHub los avisos de CodeQL que quedaron como falsa alarma: 5 de Stock Cositas y 1 de Gestión ETAC.
 - [ ] Después del 16 de diciembre: actualizar tar a la 8 y probar el armado de la app.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
@@ -127,7 +129,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Llamadas: para atender con la voz hace falta la escucha permanente encendida. Sin ella, solo anuncia.
 - GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app.
 - Los arreglos de tar son de fines de noviembre y Capacitor todavía no los usa. Se esperan dos semanas antes de forzarlos.
-- Los avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro parecen falsas alarmas: todo el texto ya se escapa.
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
