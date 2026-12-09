@@ -44,6 +44,12 @@ public class LlamadaReceptor extends BroadcastReceiver {
     @Override
     @SuppressWarnings("deprecation")
     public void onReceive(Context c, Intent i) {
+        // Un error en las llamadas nunca debe cerrar la app ni molestar al teléfono
+        try { recibir(c, i); } catch (Throwable ignorada) { }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void recibir(Context c, Intent i) {
         if (i == null || !TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(i.getAction())) return;
         String estado = i.getStringExtra(TelephonyManager.EXTRA_STATE);
         if (estado == null) return;

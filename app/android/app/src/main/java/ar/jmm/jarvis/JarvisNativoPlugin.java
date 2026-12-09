@@ -259,10 +259,16 @@ public class JarvisNativoPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void llamadasEstado(PluginCall call) { call.resolve(estadoLlamadas()); }
+    public void llamadasEstado(PluginCall call) {
+        try { call.resolve(estadoLlamadas()); } catch (Throwable e) { call.reject("llamadas_no_disponible"); }
+    }
 
     @PluginMethod
     public void llamadasConfigurar(PluginCall call) {
+        try { configurarLlamadas(call); } catch (Throwable e) { call.reject("llamadas_no_disponible"); }
+    }
+
+    private void configurarLlamadas(PluginCall call) {
         boolean activo = Boolean.TRUE.equals(call.getBoolean("activo", false));
         boolean siempre = Boolean.TRUE.equals(call.getBoolean("siempre", false));
         boolean voz = Boolean.TRUE.equals(call.getBoolean("voz", true));
@@ -295,7 +301,9 @@ public class JarvisNativoPlugin extends Plugin {
     /** Dice un anuncio de ejemplo con la voz que se usará (nombre inventado). */
     @PluginMethod
     public void llamadasProbar(PluginCall call) {
-        Llamadas.decir(getContext(), "Señor, así le anuncio las llamadas. " + Llamadas.frase(true, "Juan Pérez", Llamadas.porVoz(getContext())), call::resolve);
+        try {
+            Llamadas.decir(getContext(), "Señor, así le anuncio las llamadas. " + Llamadas.frase(true, "Juan Pérez", Llamadas.porVoz(getContext())), call::resolve);
+        } catch (Throwable e) { call.reject("llamadas_no_disponible"); }
     }
 
     // =================================================================

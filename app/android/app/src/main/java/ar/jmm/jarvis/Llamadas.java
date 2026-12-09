@@ -43,9 +43,12 @@ final class Llamadas {
     private Llamadas() { }
 
     private static final String PREFS = "llamadas";
-    /** Palabras que valen como "atender" o "rechazar" (se buscan en lo que entendió Vosk). */
-    static final Pattern ATENDER = Pattern.compile("\\b(atend\\w*|atiend\\w*|contest\\w*)\\b", Pattern.UNICODE_CHARACTER_CLASS);
-    static final Pattern RECHAZAR = Pattern.compile("\\b(rechaz\\w*|rechac\\w*|cort\\w*|colg\\w*|cuelg\\w*)\\b", Pattern.UNICODE_CHARACTER_CLASS);
+    // Palabras que valen como "atender" o "rechazar" (se buscan en lo que entendió Vosk).
+    // Sin flags: Android no admite UNICODE_CHARACTER_CLASS (cierra la app). Los bordes
+    // de palabra se arman con \p{L}, que incluye las letras con tilde en Android y en Java.
+    private static final String NO_LETRA_ANTES = "(?<!\\p{L})", NO_LETRA_DESPUES = "(?!\\p{L})";
+    static final Pattern ATENDER = Pattern.compile(NO_LETRA_ANTES + "(atend|atiend|contest)\\p{L}*" + NO_LETRA_DESPUES);
+    static final Pattern RECHAZAR = Pattern.compile(NO_LETRA_ANTES + "(rechaz|rechac|cort|colg|cuelg)\\p{L}*" + NO_LETRA_DESPUES);
 
     // -----------------------------------------------------------------
     // Configuración (la cambia la app desde Ajustes)

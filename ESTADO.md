@@ -4,7 +4,7 @@
 > Lo actualiza Claude Code al final de cada sesión de trabajo (ver `CLAUDE.md`).
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 08/12/2026
+**Última actualización:** 09/12/2026
 
 ## Descripción
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
@@ -13,6 +13,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **95 %** · **Fase 4C — Llamadas.** Código listo: falta aprobar la app y probarla con una llamada real.
 
 ## Último trabajo hecho
+- Arreglo: la app de la 4C se cerraba en el celular. Usaba una opción de Java que Android no admite. Ya está corregido.
 - Fase 4C: cuando suena el teléfono, Jarvis dice quién llama, buscando el nombre en los contactos del celular.
 - Por defecto anuncia solo con auriculares o con el auto. En Ajustes se puede pedir que anuncie siempre.
 - Mientras suena, alcanza con decir «atender» o «rechazar». Si Android no deja cortar, silencia el timbre.
@@ -108,7 +109,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 - [x] Fase 4C: anunciar quién llama y atender o rechazar por voz.
-- [ ] Aprobar la app de Android de la Fase 4C e instalarla.
+- [x] Aprobar la app de Android de la Fase 4C e instalarla. Se cerraba al abrir.
+- [ ] Aprobar la app con el arreglo del cierre e instalarla.
 - [ ] En Ajustes → Llamadas: activar el anuncio y dar los cuatro permisos.
 - [ ] Probar con auriculares: que lo llamen, escuchar el anuncio y decir «atender».
 - [ ] Probar «rechazar» y contarle a Claude Code si cortó o solo silenció.
