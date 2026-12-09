@@ -10,16 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**95 %** · **Fase 4C — Llamadas.** Código listo: falta aprobar la app y probarla con una llamada real.
+**96 %** · **Fase 6C — Vigía de las bases.** Parte 1 lista: falta aprobar el despliegue y hacer la prueba de fuego.
 
 ## Último trabajo hecho
-- Arreglo: la app de la 4C se cerraba en el celular. Usaba una opción de Java que Android no admite. Ya está corregido.
-- Fase 4C: cuando suena el teléfono, Jarvis dice quién llama, buscando el nombre en los contactos del celular.
-- Por defecto anuncia solo con auriculares o con el auto. En Ajustes se puede pedir que anuncie siempre.
-- Mientras suena, alcanza con decir «atender» o «rechazar». Si Android no deja cortar, silencia el timbre.
-- Durante una llamada, la escucha de «Jarvis» se pausa y vuelve sola al cortar.
-- Todo pasa en el celular: el número y el nombre no van a internet ni se guardan.
-- Repaso de seguridad de las demás apps: SR Gestoría corregida y HOT DOG 369 lista en una rama aparte.
+- Fase 6C, parte 1: cada hora Jarvis prueba la base de cada app como un desconocido, sin iniciar sesión.
+- Usa la clave pública que la página ya muestra. Sirve para Supabase y para Firebase.
+- Solo cuenta filas: nunca lee el contenido y nunca escribe.
+- Si una tabla con datos queda abierta, o la página publica una clave de servicio, avisa por Telegram en el momento.
+- En Guardián hay un chip BASES y una lista nueva. Por voz: «¿mis bases están protegidas?».
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -114,8 +112,17 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] En Ajustes → Llamadas: activar el anuncio y dar los cuatro permisos.
 - [ ] Probar con auriculares: que lo llamen, escuchar el anuncio y decir «atender».
 - [ ] Probar «rechazar» y contarle a Claude Code si cortó o solo silenció.
+- [x] Fase 6C, parte 1: prueba de las bases desde afuera, cada hora, con avisos por Telegram.
+- [ ] Aprobar el despliegue del backend de la Fase 6C, que incluye la tabla nueva.
+- [ ] Aprobar la web de la Fase 6C y mirar la lista Bases de datos en Guardián.
+- [ ] Prueba de fuego de la 6C: una tabla de prueba sin protección debe generar el aviso.
+- [ ] Revisar cada app que salga en rojo en Bases de datos y arreglarla con Claude Code.
+- [ ] Fase 6C, parte 2: el sensor dentro de cada app, con usted en la PC.
 
 ## Problemas conocidos
+- Vigía de las bases: solo prueba las tablas que nombra el código de la página o la lista pública de Supabase. Una tabla que no aparece en ninguna de las dos no se prueba.
+- Vigía de las bases: una tabla vacía o filtrada por RLS da lo mismo, cero filas. Por eso solo avisa cuando se ven filas.
+- Vigía de las bases: si la clave de Firebase está limitada por dominio, la prueba puede quedar «sin poder probar».
 - Llamadas: si suena muy fuerte el timbre, puede costarle entender «atender». Conviene hablar cerca del celular o del auto.
 - Llamadas: para atender con la voz hace falta la escucha permanente encendida. Sin ella, solo anuncia.
 - GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app.
@@ -135,6 +142,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
+- Aprobar el despliegue de la 6C y esperar la primera revisión de las bases.
+- Si alguna app sale en rojo, arreglar sus permisos con Claude Code en ese repositorio.
 - El plan completo de lo que falta está en docs/PLAN-FASES.md.
 - Medir la batería de la escucha permanente en un día normal.
 - Publicar la rama de librerías de HOT DOG 369 fuera del horario del local.

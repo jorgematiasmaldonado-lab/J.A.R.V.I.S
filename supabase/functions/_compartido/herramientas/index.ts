@@ -29,6 +29,7 @@ import { consultarPersonalEtac } from "./etac.ts";
 import { prepararWhatsapp } from "./whatsapp.ts";
 import { estadoGuardian } from "./guardian.ts";
 import { estadoCodigo } from "./codigo.ts";
+import { estadoBases } from "./bases.ts";
 import { ErrorEtac } from "../etac.ts";
 import { ErrorDocumentos } from "../documentos.ts";
 import { ErrorGitHub } from "../github.ts";
@@ -48,7 +49,7 @@ const REGISTRO: Herramienta[] = [
   buscarDrive, leerDrive, buscarContacto,
   consultarPersonalEtac,
   prepararWhatsapp,
-  estadoGuardian, estadoCodigo,
+  estadoGuardian, estadoCodigo, estadoBases,
 ];
 
 /** Herramientas cuyos parámetros son datos personales: en la auditoría va solo el tamaño. */

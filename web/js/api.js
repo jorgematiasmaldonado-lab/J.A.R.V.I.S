@@ -250,6 +250,14 @@ export async function listarCodigoVigilado() {
   errorDb(error, "leer el vigía del código");
   return data ?? [];
 }
+/** Vigía de las bases (Fase 6C): resultado de la prueba desde afuera. La clave pública NO se lee (la base no la deja). */
+export async function listarBasesVigiladas() {
+  const { data, error } = await sb.from("vigia_bases")
+    .select("sitio_id, motor, estado, detalle, expuestas, protegidas, vacias, errores, clave_servicio, revisado")
+    .order("sitio_id").limit(100);
+  errorDb(error, "leer el vigía de las bases");
+  return data ?? [];
+}
 export const guardarSitioVigilado = (d) => llamarAcciones({ accion: "guardian_guardar", ...d });
 export const borrarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_borrar", id });
 export const aprobarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_aprobar", id });

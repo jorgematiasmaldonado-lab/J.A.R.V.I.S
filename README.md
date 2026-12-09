@@ -611,6 +611,21 @@ Cada **hora** Jarvis lee los avisos de seguridad que GitHub ya calcula en sus re
 
 **Prueba de fuego:** en un repositorio público de prueba, subir un archivo con una clave **falsa** con forma de clave de GitHub (por ejemplo, `ghp_` seguido de 36 letras y números inventados). GitHub la detecta en minutos, y en la próxima revisión llega el aviso a Telegram. Después: cerrar el aviso en GitHub como *Used in tests* y borrar el archivo.
 
+## Vigía de las bases (Fase 6C · prueba desde afuera)
+Cada **hora** Jarvis entra a la base de datos de cada app vigilada **como lo haría un desconocido**: con la clave pública que la propia página ya publica y **sin iniciar sesión**. Si algo se puede ver así, cualquiera en internet también lo ve.
+- **Sirve para Supabase y Firebase.** La primera vez (y después una vez por día) lee la página de la app y sus scripts del mismo sitio, y anota qué base usa, su clave pública y qué tablas o colecciones nombra el código. En Supabase suma también la lista pública de tablas, si el proyecto la deja ver.
+- **Solo cuenta, nunca lee:** por cada tabla pide la **cantidad** de filas visibles (Supabase: pedido `HEAD` con `count=exact`; Firestore: un conteo). Nunca pide el contenido y nunca escribe.
+- **Telegram en el momento**, a cualquier hora, una sola vez por problema, si:
+  - una tabla o colección **con filas** se puede leer sin sesión;
+  - la página publica una **clave de servicio** (`service_role` o `sb_secret_`). Esa clave nunca se guarda: solo se marca.
+- Una tabla con nombre de pública a propósito (`publico`, `catalogo`, `config`…) queda como **aviso**, no como alerta: conviene confirmarlo.
+- En **Guardián**: el chip **BASES**, una línea *base:* en cada app y la lista *Bases de datos* dentro de **＋ APPS VIGILADAS**. Lo grave sale en el resumen de las 8.
+- **Por voz:** "Jarvis, ¿mis bases están protegidas?" (herramienta `estado_bases`). Gemini ve solo categorías y cantidades: nunca el nombre de la app, del proyecto ni de las tablas.
+- **No necesita nada suyo:** ni claves nuevas ni permisos. Usa lo que la página ya muestra a cualquiera.
+- **Qué no ve:** intentos de entrar, usuarios nuevos raros o picos de uso. Eso es la opción A (un sensor dentro de cada app) y queda para más adelante.
+
+**Prueba de fuego:** en una app de prueba con Supabase, crear una tabla `prueba_vigia` con una fila y **sin** RLS, y nombrarla en el código de la página (`.from('prueba_vigia')`). En la próxima hora llega el aviso. Después: activar RLS o borrar la tabla.
+
 ## Costos (Fases 0 a 4S)
 
 | Servicio | Plan | Costo |
@@ -634,6 +649,7 @@ Cada **hora** Jarvis lee los avisos de seguridad que GitHub ya calcula en sus re
 | Pruebas web (Playwright en GitHub Actions) | Gratis | USD 0 · unos minutos de Actions por publicación (repo público: gratis) |
 | Copia de seguridad semanal (artefactos de Actions, 13 semanas) | Gratis | USD 0 · el archivo cifrado pesa pocos MB |
 | Vigilancia diaria | Incluida | USD 0 · no gasta cupo de Gemini |
+| Vigía de las bases | Incluido | USD 0 · unos pocos pedidos por hora a cada app; no gasta cupo de Gemini |
 | **Total** | | **USD 0 / mes** |
 
 Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GEMINI_CAPA=paga` en los secrets. Nada más cambia.

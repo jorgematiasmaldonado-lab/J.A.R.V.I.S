@@ -218,6 +218,15 @@
 - GitHub no abre propuestas de arreglo solo (Dependabot security updates apagado, por decisión).
 - El repositorio privado corre su propio buscador de claves, sin secretos y con permiso de solo lectura del contenido.
 
+## Revisión Fase 6C (vigía de las bases)
+- Prueba desde afuera, como un desconocido: usa solo la clave pública que cada página ya publica. Jarvis no tiene llaves de administración de ninguna app.
+- Solo cuenta filas: `HEAD` con `count=exact` en Supabase y un conteo en Firestore. Nunca pide el contenido ni escribe.
+- Si una página publica una clave de servicio, se marca y se avisa: su valor nunca se guarda, ni se muestra, ni se manda.
+- La clave pública queda en la tabla `vigia_bases`, pero la web no puede leer esa columna (permiso por columna): solo la usa el servidor.
+- Tabla `vigia_bases` con RLS (dueño), sin permisos para `anon`, solo lectura para la web y verificada en `verificar-publicado.sh`.
+- La lectura de la página usa las mismas defensas que el Guardián: solo https, sin redes internas, sin seguir redirecciones a otro dominio, 10 segundos y 3 MB por archivo, hasta 20 archivos.
+- A Gemini y a la auditoría llegan solo categorías y cantidades. El nombre de la app y de las tablas va solo por Telegram al dueño y a la web con sesión.
+
 ## Revisión Fase 4C (llamadas)
 - Todo en el celular: el número entrante se usa solo para buscar el nombre en los contactos y se descarta. No se guarda, no se registra y no viaja a Supabase, a Telegram ni a Gemini.
 - Permisos: estado del teléfono, registro de llamadas (Android solo entrega el número entrante con ese permiso; Jarvis no consulta el historial), contactos (solo lectura) y atender o cortar. Se piden en Ajustes y se quitan desde Ajustes de Android.

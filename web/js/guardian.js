@@ -44,7 +44,7 @@ const colorDe = (s) => !s.activo ? GRIS : s.estado === "alerta" ? ROJO : s.estad
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
-let sitios = [], codigo = [], repos = [];
+let sitios = [], codigo = [], repos = [], bases = [];
 const reloj = () => performance.now() / 1000;
 
 // ---------------- Rayos ----------------
@@ -168,7 +168,12 @@ async function cargar() {
   }
   // El vigía del código es un extra: si falla, el Guardián se ve igual
   try { codigo = await api.listarCodigoVigilado(); } catch { codigo = []; }
-  for (const s of nuevos) s._codigo = s.repo ? repoDeApp(s.repo) : null;
+  // El vigía de las bases también es un extra
+  try { bases = await api.listarBasesVigiladas(); } catch { bases = []; }
+  for (const s of nuevos) {
+    s._codigo = s.repo ? repoDeApp(s.repo) : null;
+    s._base = bases.find((b) => b.sitio_id === s.id) ?? null;
+  }
   // Repositorios revisados que no son de ninguna app cargada: también van al radar, en su propia órbita
   const deApps = new Set(nuevos.map((s) => s._codigo).filter(Boolean));
   repos = codigo.filter((c) => !deApps.has(c))
@@ -178,6 +183,7 @@ async function cargar() {
   tablero();
   lista();
   listaCodigo();
+  listaBases();
 }
 
 /** Ubica cada app en una órbita, repartidas para que no se encimen. */
@@ -205,6 +211,9 @@ function tablero() {
   const codAlertas = codigo.filter((c) => c.estado === "alerta").length, codAvisos = codigo.filter((c) => c.estado === "aviso").length;
   if (codAlertas) chips.push(chip("CÓDIGO", codAlertas, "rojo"));
   else if (codAvisos) chips.push(chip("CÓDIGO", codAvisos, "ambar"));
+  const basAlertas = bases.filter((b) => b.estado === "alerta").length, basAvisos = bases.filter((b) => b.estado === "aviso").length;
+  if (basAlertas) chips.push(chip("BASES", basAlertas, "rojo"));
+  else if (basAvisos) chips.push(chip("BASES", basAvisos, "ambar"));
   $("gdChips").replaceChildren(...chips);
 
   const lineas = [];
@@ -224,6 +233,7 @@ function tablero() {
       lineas.push([s.estado === "alerta" ? "r" : "a", `${s.estado === "alerta" ? "⚠" : "△"} ${s.nombre}: ${s.detalle ?? "revisar"}`]);
     }
     for (const c of codigo.filter((x) => x.estado === "alerta").slice(0, 2)) lineas.push(["r", `⚠ código · ${c.repo}: ${c.detalle ?? "revisar"}`]);
+    for (const s of sitios.filter((x) => x._base?.estado === "alerta").slice(0, 2)) lineas.push(["r", `⚠ base · ${s.nombre}: ${s._base.detalle ?? "revisar"}`]);
     if (activos.length && !esperando && !alertas && !avisos) lineas.push(["v", `✓ ${activos.length === 1 ? "en línea" : `los ${activos.length} en línea`} · sin cambios inesperados`]);
   }
   consola(lineas);
@@ -497,6 +507,7 @@ function lista() {
       el("div", "truncate " + claseEstado, estado),
     );
     if (s._codigo) texto.append(el("div", "truncate " + claseCodigo(s._codigo), "código: " + textoCodigo(s._codigo)));
+    if (s._base) texto.append(el("div", "truncate " + claseCodigo(s._base), "base: " + textoBase(s._base)));
     if (s.activo && ["cambio", "scripts"].includes(s.problema)) texto.append(botonAprobar(s, "mt-1 border border-amber-700 rounded px-2 py-0.5 text-amber-200"));
     const editar = el("button", "border border-cyan-800 rounded px-2 py-1 text-cyan-300", "✎");
     editar.setAttribute("aria-label", `Editar ${s.nombre}`);
@@ -550,6 +561,43 @@ function listaCodigo() {
         el("span", "truncate max-w-[60%] text-right " + claseCodigo(c), textoCodigo(c)),
       );
       return fila;
+    }),
+  );
+}
+
+// ---------------- Vigía de las bases (Fase 6C) ----------------
+const MOTOR = { supabase: "Supabase", firebase: "Firebase", ninguna: "sin base" };
+const textoBase = (b) => b.estado === "ok" && b.motor !== "ninguna"
+  ? `${MOTOR[b.motor]} · cerrada${b.detalle ? " · " + b.detalle : ""}`
+  : b.detalle ?? (b.estado === "sin_datos" ? "sin probar todavía" : b.estado);
+
+function listaBases() {
+  const cont = $("gdBases");
+  if (!cont) return;
+  if (!bases.length) {
+    cont.replaceChildren(el("p", "text-xs text-cyan-700", "Todavía no hay una prueba de las bases (se hace cada hora)."));
+    return;
+  }
+  const nombreDe = new Map(sitios.map((s) => [s.id, s.nombre]));
+  const orden = { alerta: 0, aviso: 1, sin_datos: 2, ok: 3 };
+  const filas = [...bases].sort((a, b) => (orden[a.estado] ?? 9) - (orden[b.estado] ?? 9) || a.sitio_id - b.sitio_id);
+  const ultima = bases.map((b) => b.revisado).filter(Boolean).sort().at(-1);
+  const min = ultima ? Math.max(0, Math.round((Date.now() - new Date(ultima).getTime()) / 60e3)) : null;
+  cont.replaceChildren(
+    el("p", "text-[11px] text-cyan-700", `${bases.length} apps · probado ${min == null ? "—" : min ? `hace ${min} min` : "recién"}`),
+    ...filas.map((b) => {
+      const caja = el("div", "border border-cyan-900 rounded px-2 py-1 text-xs");
+      const fila = el("div", "flex items-center gap-2");
+      fila.append(
+        el("span", "flex-1 min-w-0 truncate text-cyan-100", `${nombreDe.get(b.sitio_id) ?? "app"} · ${MOTOR[b.motor] ?? b.motor}`),
+        el("span", "truncate max-w-[60%] text-right " + claseCodigo(b), b.estado === "ok" ? "cerrada" : b.detalle ?? b.estado),
+      );
+      caja.append(fila);
+      if (b.clave_servicio) caja.append(el("div", "text-red-300", "⚠ La página publica una clave de servicio: rotarla ya."));
+      for (const x of (b.expuestas ?? []).slice(0, 8)) {
+        caja.append(el("div", "truncate " + (b.estado === "alerta" ? "text-red-300" : "text-amber-200"), `· ${x.nombre}: ${x.filas} filas visibles sin sesión`));
+      }
+      return caja;
     }),
   );
 }

@@ -195,7 +195,7 @@ function textoAviso(nombre: string, p: Problema, r: Resultado, nuevos: string[])
 // ---------------------------------------------------------------------
 
 /** Si el entorno permite consultar el DNS, rechaza dominios que apunten a la red interna. */
-async function revisarDns(host: string): Promise<void> {
+export async function revisarDns(host: string): Promise<void> {
   const resolver = (Deno as unknown as { resolveDns?: (h: string, t: string) => Promise<string[]> }).resolveDns;
   if (!resolver) return;
   for (const tipo of ["A", "AAAA"]) {
@@ -205,7 +205,7 @@ async function revisarDns(host: string): Promise<void> {
   }
 }
 
-async function leerLimitado(r: Response): Promise<string> {
+export async function leerLimitado(r: Response, max = MAX_BYTES_PAGINA): Promise<string> {
   const lector = r.body?.getReader();
   if (!lector) return "";
   const partes: Uint8Array[] = [];
@@ -214,7 +214,7 @@ async function leerLimitado(r: Response): Promise<string> {
     const { done, value } = await lector.read();
     if (done) break;
     total += value.length;
-    if (total > MAX_BYTES_PAGINA) { await lector.cancel(); throw new Error("la página pesa más de 2 MB"); }
+    if (total > max) { await lector.cancel(); throw new Error(`la página pesa más de ${Math.round(max / 1048576)} MB`); }
     partes.push(value);
   }
   const todo = new Uint8Array(total);

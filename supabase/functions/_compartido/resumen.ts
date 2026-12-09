@@ -22,6 +22,7 @@ import { cronogramaVigente, novedadesDelDia } from "./licencias.ts";
 import { etacConfigurado, leerEtac, protegerNombres } from "./etac.ts";
 import { enviar } from "./telegram.ts";
 import { fraseResumen } from "./vigia-codigo.ts";
+import { fraseResumen as fraseBases } from "./vigia-bases.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "./tiempo.ts";
 
 export interface DatosDelDia {
@@ -96,6 +97,15 @@ export async function juntarDatosDelDia(userId: string, ajustes: Ajustes, ahora 
     if (frase) avisos_sistema.push(frase);
   } catch (e) {
     console.error("Resumen sin vigía del código:", (e as Error).message);
+  }
+
+  // Vigía de las bases (Fase 6C): solo cantidades, sin nombres de apps ni tablas
+  try {
+    const { data: bases } = await admin().from("vigia_bases").select("estado, expuestas, clave_servicio").eq("user_id", userId).limit(100);
+    const frase = fraseBases(bases ?? []);
+    if (frase) avisos_sistema.push(frase);
+  } catch (e) {
+    console.error("Resumen sin vigía de las bases:", (e as Error).message);
   }
 
   // Licencias del personal (solo si hay un cronograma cargado)

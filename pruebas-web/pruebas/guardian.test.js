@@ -236,3 +236,40 @@ test("guardián: una app con su repositorio no queda repetida como rombo, aunque
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
+
+test("guardián: vigía de las bases (Fase 6C) muestra tablas abiertas y nunca interpreta HTML", async () => {
+  const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
+  const lista = [
+    { id: 1, nombre: "Tesorería", categoria: "tesoreria", url: "https://demo-tesoreria.github.io/", repo: null, activo: true, estado: "ok", problema: null, ms: 200, ultima_revision: hace(3), detalle: null, huella: "a" },
+    { id: 2, nombre: "Registro", categoria: "personal", url: "https://demo-registro.github.io/", repo: null, activo: true, estado: "ok", problema: null, ms: 210, ultima_revision: hace(3), detalle: null, huella: "b" },
+  ];
+  const bases = [
+    { sitio_id: 1, motor: "supabase", estado: "alerta", detalle: "1 tabla abierta a cualquiera", expuestas: [{ nombre: "<img src=x onerror=alert(1)>", filas: 12 }], protegidas: 3, vacias: 1, errores: 0, clave_servicio: true, revisado: hace(7) },
+    { sitio_id: 2, motor: "firebase", estado: "ok", detalle: "5 tablas cerradas para un desconocido.", expuestas: [], protegidas: 5, vacias: 0, errores: 0, clave_servicio: false, revisado: hace(7) },
+  ];
+  const pedidas = [];
+  const j = await abrir({ rest: {
+    "/rest/v1/vigia_sitios": () => lista,
+    "/rest/v1/vigia_codigo": () => [],
+    "/rest/v1/vigia_bases": (q) => { pedidas.push(q.url()); return bases; },
+  } });
+  const p = j.pagina;
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForFunction(() => document.querySelector("#gdChips").textContent.includes("BASES 1"));
+    assert.match(await p.textContent("#consolaGuardian"), /base · Tesorería: 1 tabla abierta a cualquiera/);
+    await p.click("#btnGuardianApps");
+    assert.match(await p.textContent("#gdLista"), /base: Firebase · cerrada/);
+    const txt = await p.textContent("#gdBases");
+    assert.match(txt, /2 apps · probado hace 7 min/);
+    assert.match(txt, /clave de servicio/);
+    assert.match(txt, /12 filas visibles sin sesión/);
+    assert.match(await p.locator("#gdBases > div").first().textContent(), /Tesorería · Supabase/);
+    assert.equal(await p.locator("#panelGuardian img").count(), 0, "los nombres de tablas nunca se interpretan como HTML");
+    assert.ok(pedidas.length && pedidas.every((u) => !u.includes("clave_publica")), "la web nunca pide la clave pública");
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
