@@ -10,14 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase 4D — Sin conexión.** Código listo: falta aprobar la web y la app y probarlo en modo avión. Queda la Fase 7, Agentes.
+**98 %** · **Fase 8 — Internet y automatización.** Código listo: falta aprobar el backend y la web. Queda la Fase 7, Agentes.
 
 ## Último trabajo hecho
-- Fase 4D terminada y aprobada: Jarvis funciona sin internet, con la cola que pregunta antes.
-- Fase 6C, parte 2 aprobada. Sensores instalados en Jarvis y en Gestión de Personal.
-- Las bases de Supabase daban error 500 en todas las tablas. Se cambió la forma de preguntar y ahora se anota el código del error.
-- El sensor recarga la lista de la base al instalarse, para que responda enseguida.
-- Tesorería, SR Gestoría y HOT DOG 369 quedan sin sensor, por decisión del dueño.
+- Jarvis ahora consulta Wikipedia, el dólar y lee las páginas que usted le pase. Todo gratis y sin claves.
+- Ninguna búsqueda sale con datos personales, y lo que vuelve de internet se trata como información, no como órdenes.
+- La búsqueda de Google dentro de Gemini no es gratis: por eso no se usa.
+- Revisión semanal de los 17 repositorios con Claude Code, los domingos a las 21:40, con aviso al celular.
+- Tarea programada para actualizar tar el 16 de diciembre. Los arreglos quedan en ramas aparte, nunca en main.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -129,6 +129,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Fase 4D: sin conexión, con Hoy guardada, respuestas sin internet y cola que pregunta antes.
 - [x] Aprobar la web y la app de Android de la Fase 4D.
 - [ ] Probar en modo avión: abrir la app, preguntar la hora, escribir un mensaje y enviarlo al volver la señal.
+- [x] Fase 8: Wikipedia, dólar, leer páginas y revisión semanal de repositorios.
+- [ ] Aprobar el backend y la web de la Fase 8.
+- [ ] Probar: preguntarle a Jarvis el dólar blue, algo de Wikipedia y pasarle una página para resumir.
+- [ ] Leer el informe de la primera revisión semanal y aprobar las ramas que convengan.
 
 ## Problemas conocidos
 - Sin conexión no hay conversación libre ni acciones: solo la hora, la fecha y lo guardado.
@@ -155,10 +159,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- Aprobar el despliegue del backend con el arreglo del error 500.
-- En una hora, mirar Guardián: las bases deberían dejar el gris y los sensores decir «sensor:».
-- Si sigue en gris, pasarle a Claude Code el código que aparece después de «HTTP 500 ·».
-- Probar la Fase 4D en modo avión.
-- Actualizar la librería tar después del 16 de diciembre.
+- Aprobar el backend y la web de la Fase 8 y probar las tres funciones nuevas.
+- Leer el informe de la revisión semanal en el celular.
+- El 16 de diciembre llega solo el arreglo de tar en una rama aparte.
+- Mirar Guardián para confirmar que se arregló el error 500 de las bases.
 - Siguiente: planear la **Fase 7**, los agentes Analista y Respuesta.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

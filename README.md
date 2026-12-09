@@ -645,6 +645,20 @@ Una función chiquita que se instala **dentro** de la base de Supabase de cada a
 Para quitarlo: en el SQL Editor de esa app, `drop function public.sensor_jarvis(text); drop table public.jarvis_sensor_llave;`.
 Si toca **Sensor: SQL nuevo**, la contraseña cambia y hay que volver a pegar el SQL.
 
+## Internet y automatización (Fase 8)
+
+**Jarvis con más internet, gratis y sin claves:**
+- **Wikipedia** (`buscar_wikipedia`): conocimiento general, en español, con el enlace en pantalla.
+- **Dólar** (`cotizacion_dolar`): oficial, blue, MEP y más, desde DolarApi (fuente abierta argentina).
+- **Leer una página** (`leer_pagina`): usted le pasa una dirección https y Jarvis la resume. Solo https y sin redes internas. Revisa cada redirección. Lee hasta 1 MB y usa los primeros 6000 caracteres de texto.
+- Si la búsqueda o la dirección tiene un dato personal protegido, no sale a internet. Lo que vuelve pasa por el seudonimizador y va marcado como información, nunca como órdenes.
+- La búsqueda libre en toda la web con Google (dentro de Gemini) no está en la capa gratuita: por eso no se usa.
+
+**Tareas programadas de Claude Code** (usan el plan de Claude del dueño, sin costo extra; se ven en claude.ai → Code → tareas programadas):
+- **Revisión semanal**, domingos 21:40: revisa los 17 repositorios (avisos de seguridad, pruebas, librerías, ESTADO.md, secretos). Los arreglos chicos van a una rama `claude/revision-AAAAMMDD`. **Nunca toca main.** Avisa al celular.
+- **Actualizar tar**, el 16 de diciembre de 2026, una sola vez: deja el arreglo en la rama `claude/actualizar-tar`.
+- Para aplicar un arreglo: pedirle a Claude Code que una la rama a main y aprobar el despliegue como siempre.
+
 ## Sin conexión (Fase 4D)
 
 Jarvis sigue útil sin internet, con límites claros:

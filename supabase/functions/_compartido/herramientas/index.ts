@@ -22,6 +22,8 @@ import {
 } from "./organizacion.ts";
 import { anotarParaClaude, estadoProyecto, listarProyectos } from "./proyectos.ts";
 import { noticias } from "./noticias.ts";
+import { buscarWikipediaHerramienta, cotizacionDolar, leerPaginaHerramienta } from "./internet.ts";
+import { ErrorInternet } from "../internet.ts";
 import { consultarLicencias } from "./licencias.ts";
 import { buscarDocumentos } from "./documentos.ts";
 import { buscarContacto, buscarDrive, leerDrive } from "./google-datos.ts";
@@ -45,6 +47,7 @@ const REGISTRO: Herramienta[] = [
   crearRecordatorio, listarRecordatorios, cancelarRecordatorio,
   listarEventos, crearEvento,
   estadoProyecto, anotarParaClaude, noticias,
+  buscarWikipediaHerramienta, cotizacionDolar, leerPaginaHerramienta,
   consultarLicencias, buscarDocumentos,
   buscarDrive, leerDrive, buscarContacto,
   consultarPersonalEtac,
@@ -55,7 +58,7 @@ const REGISTRO: Herramienta[] = [
 /** Herramientas cuyos parámetros son datos personales: en la auditoría va solo el tamaño. */
 const PARAMETROS_PRIVADOS = new Set([
   "guardar_memoria", "buscar_memorias", "crear_tarea", "completar_tarea", "crear_proyecto", "crear_recordatorio", "crear_evento",
-  "anotar_para_claude", "consultar_licencias", "buscar_en_documentos", "buscar_en_drive", "buscar_contacto", "consultar_personal_etac",
+  "anotar_para_claude", "leer_pagina", "consultar_licencias", "buscar_en_documentos", "buscar_en_drive", "buscar_contacto", "consultar_personal_etac",
 ]);
 const POR_NOMBRE = new Map(REGISTRO.map((h) => [h.nombre, h]));
 
@@ -77,7 +80,7 @@ export function estadoDe(nombre: string): string {
 
 /** Mensaje de error apto para mostrar (los errores internos no se detallan). */
 function mensajeDeError(e: unknown): string {
-  if (e instanceof ErrorMemoria || e instanceof ErrorLLM || e instanceof ErrorValidacion || e instanceof ErrorGoogle || e instanceof ErrorGitHub || e instanceof ErrorDocumentos || e instanceof ErrorEtac) return e.message;
+  if (e instanceof ErrorMemoria || e instanceof ErrorLLM || e instanceof ErrorValidacion || e instanceof ErrorGoogle || e instanceof ErrorGitHub || e instanceof ErrorDocumentos || e instanceof ErrorEtac || e instanceof ErrorInternet) return e.message;
   const msg = (e as Error)?.message ?? "";
   // Los errores de herramientas propias (p. ej. clima) ya vienen redactados para el usuario
   if (/^(no |el servicio|la ciudad|no tengo|fecha|esa |alcanzamos|se agotó)/i.test(msg)) return msg;

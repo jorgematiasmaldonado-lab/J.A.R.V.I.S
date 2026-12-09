@@ -46,15 +46,17 @@ const HERRAMIENTA_DE = {
   noticias: "NOTICIAS", consultar_licencias: "DOCS", buscar_en_documentos: "DOCS",
   buscar_en_drive: "DOCS", leer_archivo_drive: "DOCS", buscar_contacto: "CONTACTOS", consultar_personal_etac: "DOCS",
   estado_guardian: "PROYECTOS",
+  buscar_wikipedia: "NOTICIAS", cotizacion_dolar: "NOTICIAS", leer_pagina: "NOTICIAS",
 };
 // Servicio externo que consulta cada función (las demás trabajan solo con la base)
 const SERVICIO_DE = {
   obtener_clima: "OPEN-METEO", listar_eventos: "GOOGLE", crear_evento: "GOOGLE",
   buscar_en_drive: "GOOGLE", leer_archivo_drive: "GOOGLE", buscar_contacto: "GOOGLE",
   estado_proyecto: "GITHUB", listar_proyectos: "GITHUB", noticias: "RSS",
+  buscar_wikipedia: "RSS", cotizacion_dolar: "RSS", leer_pagina: "RSS",
 };
 const CANALES = [["WEB", "PWA"], ["TELEGRAM", "BOT"], ["ANDROID", "APP"]];
-const SERVICIOS = [["GEMINI", "MODELO"], ["GOOGLE", "CALENDAR · DRIVE"], ["OPEN-METEO", "CLIMA"], ["GITHUB", "SOLO LECTURA"], ["RSS", "NOTICIAS"]];
+const SERVICIOS = [["GEMINI", "MODELO"], ["GOOGLE", "CALENDAR · DRIVE"], ["OPEN-METEO", "CLIMA"], ["GITHUB", "SOLO LECTURA"], ["RSS", "NOTICIAS · WEB"]];
 /** Nombre corto en el celular (cinco servicios en una fila). */
 const CORTO = { "OPEN-METEO": "METEO" };
 

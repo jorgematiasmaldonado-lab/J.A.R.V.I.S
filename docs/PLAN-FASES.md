@@ -20,6 +20,7 @@
 | 6 | **Fase 4C · Llamadas** ✅ | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
 | 7 | **Fase 6C · Vigía de las bases** ✅ código listo (prueba desde afuera + sensor) | Tablas abiertas en Supabase y Firebase de sus apps | 2 sesiones |
 | 8 | **Fase 4D · Sin conexión** ✅ código listo | Que Jarvis siga útil sin internet | 1 sesión |
+| 8b | **Fase 8 · Internet y automatización** ✅ código listo | Wikipedia, dólar, leer páginas y revisión semanal de repositorios | 1 sesión |
 | 9 | **Fase 7 · Agentes** (visión) | Analista y Respuesta, coordinados por Jarvis | a definir |
 
 El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo demás.

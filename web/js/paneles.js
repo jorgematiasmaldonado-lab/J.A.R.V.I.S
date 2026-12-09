@@ -204,6 +204,7 @@ const NOMBRES_HERRAMIENTA = {
   obtener_clima: "clima", guardar_memoria: "guardar recuerdo", buscar_memorias: "buscar recuerdos",
   olvidar_memoria: "olvidar", olvidar_memorias: "olvidar recuerdos", memoria_crear: "recuerdo agregado a mano",
   memoria_editar: "recuerdo editado", perfil_guardar: "perfil guardado",
+  buscar_wikipedia: "Wikipedia", cotizacion_dolar: "dólar", leer_pagina: "leer página",
 };
 
 function resumenActividad(a) {
