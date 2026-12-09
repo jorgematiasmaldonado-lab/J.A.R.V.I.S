@@ -132,7 +132,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Fase 8: Wikipedia, dólar, leer páginas y revisión semanal de repositorios.
 - [ ] Aprobar el backend y la web de la Fase 8.
 - [ ] Probar: preguntarle a Jarvis el dólar blue, algo de Wikipedia y pasarle una página para resumir.
-- [ ] Leer el informe de la primera revisión semanal y aprobar las ramas que convengan.
+- [x] Primera revisión semanal de prueba: revisó 16 repositorios, pero sin permisos de GitHub.
+- [ ] En claude.ai, agregar los repositorios a las dos tareas programadas, para que puedan ver las alertas y dejar arreglos.
+- [ ] Decidir los arreglos de librerías que marcó la revisión: jsPDF, xlsx y supabase-js sin SRI en varias apps.
 
 ## Problemas conocidos
 - Sin conexión no hay conversación libre ni acciones: solo la hora, la fecha y lo guardado.
@@ -160,7 +162,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 
 ## Próximos pasos
 - Aprobar el backend y la web de la Fase 8 y probar las tres funciones nuevas.
-- Leer el informe de la revisión semanal en el celular.
+- En claude.ai, agregar los repositorios a las tareas programadas.
+- Decidir los arreglos de librerías que marcó la revisión.
 - El 16 de diciembre llega solo el arreglo de tar en una rama aparte.
 - Mirar Guardián para confirmar que se arregló el error 500 de las bases.
 - Siguiente: planear la **Fase 7**, los agentes Analista y Respuesta.
