@@ -5,7 +5,7 @@
 
 import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.13";
 import {
-  descubrir, descubrirApp, enlacesScripts, evaluar, fraseResumen, leerFirestore, leerSupabase, motivoRed, probarFirestore,
+  descubrir, descubrirApp, enlacesScripts, evaluar, fraseResumen, leerFirestore, leerSupabase, codigoError, motivoRed, probarFirestore,
   probarSupabase, type Resultado, tablasOpenApi, textoAviso,
 } from "../_compartido/vigia-bases.ts";
 import { type FilaBase, informeBases } from "../_compartido/herramientas/bases.ts";
@@ -64,6 +64,9 @@ Deno.test("vigía de las bases: lectura de las respuestas (solo cantidades)", ()
   assertEquals(leerSupabase(401, null), { tipo: "protegida" });
   assertEquals(leerSupabase(404, null), { tipo: "no_existe" });
   assertEquals(leerSupabase(500, null).tipo, "error");
+  assertEquals(leerSupabase(500, null, "42P17"), { tipo: "error", motivo: "HTTP 500 · 42P17" });
+  assertEquals(codigoError({ code: "PGRST301", message: "algo con datos" }), "PGRST301");
+  assertEquals(codigoError({ code: "<b>x</b>" }), "");
   assertEquals(leerFirestore(200, [{ result: { aggregateFields: { n: { integerValue: "7" } } } }]), { tipo: "expuesta", filas: 7 });
   assertEquals(leerFirestore(200, [{ result: { aggregateFields: { n: { integerValue: "0" } } } }]), { tipo: "vacia" });
   assertEquals(leerFirestore(403, [{ error: { status: "PERMISSION_DENIED", message: "Missing or insufficient permissions." } }]), { tipo: "protegida" });
@@ -103,7 +106,7 @@ Deno.test("vigía de las bases: aviso de Telegram y resumen sin nombres", () => 
   assertEquals(fraseResumen([{ estado: "ok", expuestas: [], clave_servicio: false }]), null);
 });
 
-Deno.test("vigía de las bases: las pruebas piden HEAD/conteo, nunca filas", async () => {
+Deno.test("vigía de las bases: las pruebas piden solo el conteo (limit=0), nunca filas", async () => {
   const pedidos: { url: string; metodo: string; cuerpo: string | null; h: Headers }[] = [];
   const pedir = ((u: string, i: RequestInit) => {
     pedidos.push({ url: u, metodo: i.method ?? "GET", cuerpo: (i.body as string) ?? null, h: new Headers(i.headers) });
@@ -112,11 +115,15 @@ Deno.test("vigía de las bases: las pruebas piden HEAD/conteo, nunca filas", asy
   }) as typeof fetch;
   const anon = jwt({ role: "anon", ref: REF });
   assertEquals(await probarSupabase(REF, anon, "ventas", pedir), { tipo: "expuesta", filas: 4 });
-  assertEquals(pedidos[0].metodo, "HEAD");
+  assertEquals(pedidos[0].metodo, "GET");
+  assert(pedidos[0].url.endsWith("?select=*&limit=0"));
   assertEquals(pedidos[0].h.get("prefer"), "count=exact");
   assertEquals(pedidos[0].h.get("authorization"), `Bearer ${anon}`);
   await probarSupabase(REF, "sb_publishable_abcdefghij123", "ventas", pedir);
   assertEquals(pedidos[1].h.get("authorization"), null); // la clave nueva no va como Bearer
+  // Un error trae solo el código, nunca el mensaje
+  const conError = ((_u: string) => Promise.resolve(new Response(JSON.stringify({ code: "XX000", message: "detalle interno" }), { status: 500 }))) as typeof fetch;
+  assertEquals(await probarSupabase(REF, anon, "ventas", conError), { tipo: "error", motivo: "HTTP 500 · XX000" });
   assertEquals(await probarFirestore("proy-1", "AIzaX", "moviles", "https://miapp.com/", pedir), { tipo: "expuesta", filas: 2 });
   assert(pedidos[2].url.includes(":runAggregationQuery") && pedidos[2].cuerpo!.includes('"count"'));
 });

@@ -137,7 +137,7 @@ export function tablasOpenApi(doc: unknown): string[] {
 export type Resultado = { tipo: "expuesta"; filas: number } | { tipo: "vacia" } | { tipo: "protegida" } | { tipo: "no_existe" } | { tipo: "error"; motivo: string };
 
 /** Interpreta la respuesta de Supabase a un pedido HEAD con "count=exact". */
-export function leerSupabase(status: number, contentRange: string | null): Resultado {
+export function leerSupabase(status: number, contentRange: string | null, codigo = ""): Resultado {
   if (status === 401 || status === 403) return { tipo: "protegida" };
   if (status === 404) return { tipo: "no_existe" };
   if (status === 200 || status === 206) {
@@ -145,7 +145,13 @@ export function leerSupabase(status: number, contentRange: string | null): Resul
     if (!Number.isFinite(n)) return { tipo: "error", motivo: "sin cantidad" };
     return n > 0 ? { tipo: "expuesta", filas: n } : { tipo: "vacia" };
   }
-  return { tipo: "error", motivo: `HTTP ${status}` };
+  return { tipo: "error", motivo: `HTTP ${status}${codigo ? ` · ${codigo}` : ""}` };
+}
+
+/** Solo el código de error de PostgREST/Postgres (p. ej. "PGRST301", "42P17"): nunca el mensaje. */
+export function codigoError(cuerpo: unknown): string {
+  const c = (cuerpo as { code?: unknown })?.code;
+  return typeof c === "string" && /^[A-Z0-9_]{2,12}$/i.test(c) ? c : "";
 }
 
 /** Interpreta la respuesta de Firestore a un conteo. */
@@ -370,11 +376,15 @@ export async function listarTablasSupabase(proyecto: string, clave: string, pedi
 
 export async function probarSupabase(proyecto: string, clave: string, tabla: string, pedir: typeof fetch = fetch): Promise<Resultado> {
   try {
-    const r = await pedir(`https://${proyecto}.supabase.co/rest/v1/${encodeURIComponent(tabla)}?select=*&limit=1`, {
-      method: "HEAD", headers: { ...encabezadosSupabase(clave), Prefer: "count=exact" }, signal: AbortSignal.timeout(TIEMPO_MS),
+    // GET con limit=0: nunca trae filas (solo la cantidad en content-range) y, si falla,
+    // deja leer el código del error. Con HEAD algunos proyectos devolvían 500 sin explicación.
+    const r = await pedir(`https://${proyecto}.supabase.co/rest/v1/${encodeURIComponent(tabla)}?select=*&limit=0`, {
+      method: "GET", headers: { ...encabezadosSupabase(clave), Prefer: "count=exact", Accept: "application/json" }, signal: AbortSignal.timeout(TIEMPO_MS),
     });
-    await r.body?.cancel();
-    return leerSupabase(r.status, r.headers.get("content-range"));
+    let codigo = "";
+    if (r.ok) await r.body?.cancel();
+    else { try { codigo = codigoError(JSON.parse(await leerLimitado(r, 16 * 1024))); } catch { /* sin cuerpo legible */ } }
+    return leerSupabase(r.status, r.headers.get("content-range"), codigo);
   } catch (e) {
     return { tipo: "error", motivo: motivoRed(e) };
   }

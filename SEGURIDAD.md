@@ -220,7 +220,7 @@
 
 ## Revisión Fase 6C (vigía de las bases)
 - Prueba desde afuera, como un desconocido: usa solo la clave pública que cada página ya publica. Jarvis no tiene llaves de administración de ninguna app.
-- Solo cuenta filas: `HEAD` con `count=exact` en Supabase y un conteo en Firestore. Nunca pide el contenido ni escribe.
+- Solo cuenta filas: pedido con `limit=0` y `count=exact` en Supabase (nunca trae filas; de un error se guarda solo el código, no el mensaje) y un conteo en Firestore. Nunca pide el contenido ni escribe.
 - Si una página publica una clave de servicio, se marca y se avisa: su valor nunca se guarda, ni se muestra, ni se manda.
 - La clave pública queda en la tabla `vigia_bases`, pero la web no puede leer esa columna (permiso por columna): solo la usa el servidor.
 - Tabla `vigia_bases` con RLS (dueño), sin permisos para `anon`, solo lectura para la web y verificada en `verificar-publicado.sh`.

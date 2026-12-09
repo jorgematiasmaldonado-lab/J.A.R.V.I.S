@@ -614,7 +614,7 @@ Cada **hora** Jarvis lee los avisos de seguridad que GitHub ya calcula en sus re
 ## Vigía de las bases (Fase 6C · prueba desde afuera)
 Cada **hora** Jarvis entra a la base de datos de cada app vigilada **como lo haría un desconocido**: con la clave pública que la propia página ya publica y **sin iniciar sesión**. Si algo se puede ver así, cualquiera en internet también lo ve.
 - **Sirve para Supabase y Firebase.** La primera vez (y después una vez por día) lee la página de la app y sus scripts del mismo sitio, y anota qué base usa, su clave pública y qué tablas o colecciones nombra el código. En Supabase suma también la lista pública de tablas, si el proyecto la deja ver.
-- **Solo cuenta, nunca lee:** por cada tabla pide la **cantidad** de filas visibles (Supabase: pedido `HEAD` con `count=exact`; Firestore: un conteo). Nunca pide el contenido y nunca escribe.
+- **Solo cuenta, nunca lee:** por cada tabla pide la **cantidad** de filas visibles (Supabase: pedido con `limit=0` y `count=exact`, que nunca trae filas; si falla, solo se anota el código del error; Firestore: un conteo). Nunca pide el contenido y nunca escribe.
 - **Telegram en el momento**, a cualquier hora, una sola vez por problema, si:
   - una tabla o colección **con filas** se puede leer sin sesión;
   - la página publica una **clave de servicio** (`service_role` o `sb_secret_`). Esa clave nunca se guarda: solo se marca.

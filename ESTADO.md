@@ -13,12 +13,11 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **98 %** · **Fase 4D — Sin conexión.** Código listo: falta aprobar la web y la app y probarlo en modo avión. Queda la Fase 7, Agentes.
 
 ## Último trabajo hecho
-- Fase 4D: Jarvis funciona sin internet. La app abre igual y el reactor dice SIN CONEXIÓN.
-- Sin señal responde la hora, la fecha y los recordatorios, la agenda y las tareas guardados.
-- La pantalla Hoy se guarda en el equipo y vence a las 48 horas.
-- Lo demás queda anotado. Al volver la señal pregunta si lo envía, con Enviar o Descartar.
-- Al cerrar sesión o con el pánico se borra todo lo guardado.
-- Las librerías ahora viven dentro de la web, sin depender de otro sitio.
+- Fase 4D terminada y aprobada: Jarvis funciona sin internet, con la cola que pregunta antes.
+- Fase 6C, parte 2 aprobada. Sensores instalados en Jarvis y en Gestión de Personal.
+- Las bases de Supabase daban error 500 en todas las tablas. Se cambió la forma de preguntar y ahora se anota el código del error.
+- El sensor recarga la lista de la base al instalarse, para que responda enseguida.
+- Tesorería, SR Gestoría y HOT DOG 369 quedan sin sensor, por decisión del dueño.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -118,16 +117,17 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar el despliegue del backend de la Fase 6C, que incluye la tabla nueva.
 - [x] Aprobar la web de la Fase 6C y mirar la lista Bases de datos en Guardián.
 - [x] Aprobar el backend que anota el motivo del error de las bases en gris.
-- [ ] Pasarle a Claude Code el motivo que aparece entre paréntesis en las bases en gris.
+- [x] Pasarle a Claude Code el motivo que aparece entre paréntesis en las bases en gris: era HTTP 500.
+- [ ] Aprobar el backend con el arreglo del error 500 y, después de una hora, mirar Bases de datos en Guardián.
 - [ ] Automotores Punilla: cuando tenga su base de Firebase, cargar en Guardián la dirección de la página publicada.
 - [ ] Prueba de fuego de la 6C: una tabla de prueba sin protección debe generar el aviso.
 - [ ] Revisar cada app que salga en rojo en Bases de datos y arreglarla con Claude Code.
 - [x] Fase 6C, parte 2: el sensor dentro de cada app.
-- [ ] Aprobar el despliegue del backend y la web de la Fase 6C, parte 2.
-- [ ] Instalar el sensor en las 7 apps con Supabase, desde Guardián (README, Sensor de las bases).
+- [x] Aprobar el despliegue del backend y la web de la Fase 6C, parte 2.
+- [x] Instalar el sensor en Jarvis y en Gestión de Personal. Tesorería, SR Gestoría y HOT DOG 369 quedan sin sensor.
 - [ ] Marcar «Registro abierto» en las apps donde cualquiera puede crearse un usuario.
 - [x] Fase 4D: sin conexión, con Hoy guardada, respuestas sin internet y cola que pregunta antes.
-- [ ] Aprobar la web y la app de Android de la Fase 4D.
+- [x] Aprobar la web y la app de Android de la Fase 4D.
 - [ ] Probar en modo avión: abrir la app, preguntar la hora, escribir un mensaje y enviarlo al volver la señal.
 
 ## Problemas conocidos
@@ -137,7 +137,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Vigía de las bases: una tabla vacía o filtrada por RLS da lo mismo, cero filas. Por eso solo avisa cuando se ven filas.
 - Vigía de las bases: si la clave de Firebase está limitada por dominio, la prueba puede quedar «sin poder probar».
 - Llamadas: si suena muy fuerte el timbre, puede costarle entender «atender». Conviene hablar cerca del celular o del auto.
-- Vigía de las bases: en tres apps con Supabase no pudo probar ninguna tabla. Se está buscando la causa.
+- Vigía de las bases: las apps con Supabase daban error 500 en todas las tablas. Ya se cambió la prueba; falta confirmar que se arregló.
 - Llamadas: para atender con la voz hace falta la escucha permanente encendida. Sin ella, solo anuncia.
 - GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app.
 - Los arreglos de tar son de fines de noviembre y Capacitor todavía no los usa. Se esperan dos semanas antes de forzarlos.
@@ -155,10 +155,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- Aprobar la web y la app de la Fase 4D y probarla en modo avión.
-- Aprobar el despliegue de la 6C, parte 2, e instalar el sensor en las 7 apps con Supabase.
-- Pasarle a Claude Code el motivo de las bases en gris.
-- Si alguna app sale en rojo, arreglar sus permisos con Claude Code en ese repositorio.
+- Aprobar el despliegue del backend con el arreglo del error 500.
+- En una hora, mirar Guardián: las bases deberían dejar el gris y los sensores decir «sensor:».
+- Si sigue en gris, pasarle a Claude Code el código que aparece después de «HTTP 500 ·».
+- Probar la Fase 4D en modo avión.
 - Actualizar la librería tar después del 16 de diciembre.
 - Siguiente: planear la **Fase 7**, los agentes Analista y Respuesta.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

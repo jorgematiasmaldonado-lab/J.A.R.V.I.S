@@ -115,6 +115,8 @@ $sensor$;
 
 revoke all on function public.sensor_jarvis(text) from public;
 grant execute on function public.sensor_jarvis(text) to anon, authenticated;
+-- Que la API vea la función nueva enseguida
+notify pgrst, 'reload schema';
 `;
 }
 
@@ -142,7 +144,10 @@ export function leerRespuesta(status: number, cuerpo: unknown): Respuesta {
   const codigo = (cuerpo as { code?: string })?.code ?? "";
   if (status === 404 || codigo === "PGRST202") return { tipo: "sin_instalar" };
   if (status === 401 || status === 403 || codigo === "42501") return { tipo: "no_autorizado" };
-  if (status !== 200 || !cuerpo || typeof cuerpo !== "object") return { tipo: "error", motivo: `HTTP ${status}` };
+  if (status !== 200 || !cuerpo || typeof cuerpo !== "object") {
+    const c = typeof codigo === "string" && /^[A-Z0-9_]{2,12}$/i.test(codigo) ? ` · ${codigo}` : "";
+    return { tipo: "error", motivo: `HTTP ${status}${c}` };
+  }
   const c = cuerpo as Record<string, unknown>;
   return {
     tipo: "ok",
@@ -228,7 +233,7 @@ export async function generarSensor(userId: string, sitioId: number): Promise<{ 
   const token_cifrado = await cifrar(await claves(), token);
   const { error } = await db.from("vigia_sensores").upsert({
     user_id: userId, sitio_id: sitioId, token_cifrado, instalado: false, estado: "sin_instalar",
-    detalle: "Sensor generado: falta pegar el SQL en esa app.", avisados: [], revisado: null,
+    detalle: "Sensor generado. Si ya pegó el SQL en esa app, se confirma en la próxima revisión (cada hora).", avisados: [], revisado: null,
   }, { onConflict: "user_id,sitio_id" });
   if (error) throw new Error("guardar sensor: " + error.message);
   return { sql: sqlSensor(await huellaToken(token)), proyecto: base.proyecto };
