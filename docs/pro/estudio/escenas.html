@@ -1,0 +1,185 @@
+<!doctype html>
+<!--
+  JARVIS PRO · Escenas para imágenes y video promocional
+  Autor: Maldonado Jorge Matias · JMM Gestiones & Tecnología
+  Uso: escenas.html?formato=video|post&escena=1..6&t=0..1  (lo maneja generar.js)
+  Todo es demostración: los clientes y datos de pantalla son de ejemplo.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>JARVIS PRO · Escenas</title>
+<style>
+  :root { --fondo:#030b17; --panel:#071a2e; --borde:#0e7490; --cian:#22d3ee; --cian2:#67e8f9; --texto:#cffafe; --tenue:#5b8aa0;
+          --verde:#34d399; --ambar:#fbbf24; --rojo:#f87171; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:var(--w); height:var(--h); overflow:hidden; background:var(--fondo); }
+  body { font-family:Inter, sans-serif; color:var(--texto); }
+  .lienzo { position:relative; width:var(--w); height:var(--h); overflow:hidden;
+            background: radial-gradient(ellipse at 50% 30%, #0b2a45 0%, var(--fondo) 62%); }
+  .grilla { position:absolute; inset:0; opacity:.18;
+            background-image: linear-gradient(#0e7490 1px, transparent 1px), linear-gradient(90deg, #0e7490 1px, transparent 1px);
+            background-size: 54px 54px; mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 75%); }
+  .escena { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; padding:110px 80px 90px; }
+  .escena.activa { display:flex; }
+  .mono { font-family:"JetBrains Mono", monospace; }
+  .eti { font-family:"JetBrains Mono", monospace; letter-spacing:.32em; font-size:26px; color:var(--cian); }
+  h1 { font-size:132px; font-weight:800; letter-spacing:.04em; line-height:1; }
+  h1 .pro { color:var(--cian); text-shadow:0 0 40px #22d3ee88; }
+  h2 { font-size:68px; font-weight:800; line-height:1.08; text-align:center; }
+  h2 b { color:var(--cian); }
+  .sub { font-size:36px; color:#a5d8e6; text-align:center; line-height:1.35; font-weight:500; }
+  .tarjeta { background:linear-gradient(180deg, #0a2238ee, #061527ee); border:2px solid #0e749088; border-radius:28px; padding:34px 38px;
+             box-shadow: 0 0 0 1px #22d3ee22, 0 20px 60px #0008, inset 0 0 40px #22d3ee0d; width:100%; }
+  .fila { display:flex; align-items:center; gap:22px; }
+  .punto { width:24px; height:24px; border-radius:50%; flex:none; }
+  .v { background:var(--verde); box-shadow:0 0 18px var(--verde); } .a { background:var(--ambar); box-shadow:0 0 18px var(--ambar); } .r { background:var(--rojo); box-shadow:0 0 18px var(--rojo); }
+  .chip { font-family:"JetBrains Mono", monospace; font-size:22px; padding:8px 16px; border-radius:999px; border:2px solid #0e7490; color:var(--cian2); white-space:nowrap; }
+  .demo { position:absolute; top:34px; right:40px; font-family:"JetBrains Mono", monospace; font-size:20px; color:#5b8aa0; letter-spacing:.2em; }
+  .pie { position:absolute; left:0; right:0; bottom:46px; display:flex; justify-content:center; align-items:center; gap:22px; opacity:.95; }
+  .pie img { height:70px; }
+  .pie span { font-size:26px; color:#8fc6d6; letter-spacing:.06em; }
+  /* Reactor */
+  .reactor { position:relative; width:420px; height:420px; }
+  .reactor div { position:absolute; inset:0; border-radius:50%; border:3px solid var(--cian); }
+  .reactor .r1 { inset:0; border-style:dashed; opacity:.55; }
+  .reactor .r2 { inset:44px; border-width:10px; border-color:#22d3ee55; border-top-color:var(--cian); }
+  .reactor .r3 { inset:110px; background:radial-gradient(circle, #e0fbff 0%, #22d3ee 35%, #0e7490 70%, transparent 72%); border:none; box-shadow:0 0 120px #22d3ee; }
+  .medidor { width:300px; height:300px; border-radius:50%; display:grid; place-items:center;
+             background: conic-gradient(var(--c) calc(var(--p)*1%), #0e2a40 0); }
+  .medidor > div { width:236px; height:236px; border-radius:50%; background:var(--panel); display:grid; place-items:center; text-align:center; }
+  .codigo { font-family:"JetBrains Mono", monospace; font-size:25px; line-height:1.55; background:#020812; border:2px solid #0e749066; border-radius:20px; padding:26px 30px; width:100%; white-space:pre; }
+  .mas { color:var(--verde); } .menos { color:var(--rojo); } .gris { color:#5b8aa0; }
+  .plan { flex:1; text-align:center; padding:34px 22px; }
+  .plan h3 { font-size:40px; margin-bottom:14px; }
+  .plan p { font-size:24px; color:#a5d8e6; line-height:1.4; }
+  .destacado { border-color:var(--cian); box-shadow:0 0 50px #22d3ee44, inset 0 0 40px #22d3ee14; }
+  /* Formato post (1080x1350): todo un poco más compacto */
+  .post .escena { padding:90px 70px 140px; }
+  .post h1 { font-size:116px; }
+  .post .reactor { width:330px; height:330px; }
+  .post .reactor .r2 { inset:34px; } .post .reactor .r3 { inset:86px; }
+</style>
+</head>
+<body>
+<div class="lienzo" id="lienzo">
+  <div class="grilla"></div>
+  <div class="demo">DEMOSTRACIÓN</div>
+
+  <!-- 1 · Portada -->
+  <section class="escena" data-escena="1" style="justify-content:center; gap:56px">
+    <div class="eti" data-d="0">JMM GESTIONES &amp; TECNOLOGÍA PRESENTA</div>
+    <div class="reactor" data-d=".1" data-gira><div class="r1"></div><div class="r2"></div><div class="r3"></div></div>
+    <h1 data-d=".3">JARVIS <span class="pro">PRO</span></h1>
+    <p class="sub" data-d=".45">Vigilancia, análisis y desarrollo<br>asistido por IA para sistemas<br><b style="color:#fff">que no pueden fallar.</b></p>
+  </section>
+
+  <!-- 2 · Panel multi-cliente -->
+  <section class="escena" data-escena="2" style="gap:40px">
+    <div class="eti" data-d="0">PANEL MULTICLIENTE · AISLADO</div>
+    <h2 data-d=".08">Todos sus sistemas,<br><b>un solo guardián.</b></h2>
+    <div class="tarjeta" data-d=".2" style="display:flex; flex-direction:column; gap:30px">
+      <div class="fila" style="justify-content:space-between"><div class="fila"><div class="punto v"></div><div><div style="font-size:34px;font-weight:700">Empresa de ejemplo</div><div class="mono" style="font-size:22px;color:var(--tenue)">web · base · código</div></div></div><span class="chip">EN LÍNEA · 142 ms</span></div>
+      <div class="fila" style="justify-content:space-between" data-d=".3"><div class="fila"><div class="punto a"></div><div><div style="font-size:34px;font-weight:700">Municipio de ejemplo</div><div class="mono" style="font-size:22px;color:var(--tenue)">certificado vence en 12 días</div></div></div><span class="chip" style="color:var(--ambar);border-color:#b45309">AVISO</span></div>
+      <div class="fila" style="justify-content:space-between" data-d=".4"><div class="fila"><div class="punto r"></div><div><div style="font-size:34px;font-weight:700">Cuartel de ejemplo</div><div class="mono" style="font-size:22px;color:var(--tenue)">tabla sin protección detectada</div></div></div><span class="chip" style="color:var(--rojo);border-color:#b91c1c">ALERTA</span></div>
+      <div class="fila" style="justify-content:space-between" data-d=".5"><div class="fila"><div class="punto v"></div><div><div style="font-size:34px;font-weight:700">Comercio de ejemplo</div><div class="mono" style="font-size:22px;color:var(--tenue)">sensor de la base: sin novedades</div></div></div><span class="chip">EN LÍNEA · 98 ms</span></div>
+    </div>
+    <div class="fila" data-d=".65" style="gap:16px; flex-wrap:wrap; justify-content:center">
+      <span class="chip">DISPONIBILIDAD</span><span class="chip">CÓDIGO</span><span class="chip">BASES</span><span class="chip">CERTIFICADOS</span><span class="chip">TRAMPAS</span>
+    </div>
+  </section>
+
+  <!-- 3 · Analista -->
+  <section class="escena" data-escena="3" style="gap:44px">
+    <div class="eti" data-d="0">AGENTE ANALISTA</div>
+    <h2 data-d=".08">No le llegan alarmas:<br><b>le llegan explicaciones.</b></h2>
+    <div class="medidor" data-d=".2" data-medidor="86" style="--c:var(--rojo)"><div><div style="font-size:84px;font-weight:800" data-numero="86">86</div><div class="mono" style="font-size:22px;color:var(--tenue)">GRAVEDAD</div></div></div>
+    <div class="tarjeta" data-d=".35">
+      <div class="mono" style="font-size:22px;color:var(--cian)">INCIDENTE · CUARTEL DE EJEMPLO</div>
+      <p style="font-size:32px;line-height:1.45;margin-top:14px">Una tabla con datos quedó <b style="color:var(--rojo)">abierta a cualquiera</b> después de la última publicación. No hay señales de que alguien la haya leído.</p>
+      <p style="font-size:28px;line-height:1.45;margin-top:18px;color:#a5d8e6">Propuesta: activar la protección por usuario. <b style="color:#fff">Arreglo listo para aprobar.</b></p>
+    </div>
+  </section>
+
+  <!-- 4 · Generador de código -->
+  <section class="escena" data-escena="4" style="gap:40px">
+    <div class="eti" data-d="0">GENERADOR DE CÓDIGO</div>
+    <h2 data-d=".08">Encuentra la falla,<br><b>prepara el arreglo.</b><br>Usted aprueba.</h2>
+    <div class="codigo" data-d=".2"><span class="gris">-- jarvis/ejemplo/proteger-tabla</span>
+<span class="menos">- -- tabla sin RLS</span>
+<span class="mas">+ alter table registros enable row level security;</span>
+<span class="mas">+ create policy "solo el dueño" on registros</span>
+<span class="mas">+   using (user_id = auth.uid());</span></div>
+    <div class="tarjeta" data-d=".4" style="display:flex;flex-direction:column;gap:20px">
+      <div class="fila"><span style="color:var(--verde);font-size:36px">✓</span><span style="font-size:30px">Pruebas: 48 de 48 en verde</span></div>
+      <div class="fila" data-d=".5"><span style="color:var(--verde);font-size:36px">✓</span><span style="font-size:30px">Revisión de seguridad sin observaciones</span></div>
+      <div class="fila" data-d=".6"><span style="color:var(--ambar);font-size:36px">●</span><span style="font-size:30px">Esperando su aprobación</span></div>
+    </div>
+  </section>
+
+  <!-- 5 · Motores e IA segura -->
+  <section class="escena" data-escena="5" style="gap:44px">
+    <div class="eti" data-d="0">MOTORES DE IA · DATOS PROTEGIDOS</div>
+    <h2 data-d=".08">El motor justo<br><b>para cada tarea.</b></h2>
+    <div class="tarjeta" data-d=".2" style="display:flex;flex-direction:column;gap:26px">
+      <div class="fila" style="justify-content:space-between"><span style="font-size:32px">Clasificar avisos</span><span class="chip">RÁPIDO · ECONÓMICO</span></div>
+      <div class="fila" style="justify-content:space-between" data-d=".3"><span style="font-size:32px">Analizar incidentes</span><span class="chip">RAZONAMIENTO</span></div>
+      <div class="fila" style="justify-content:space-between" data-d=".4"><span style="font-size:32px">Revisar y escribir código</span><span class="chip">EL MÁS CAPAZ</span></div>
+    </div>
+    <div class="fila" data-d=".55" style="gap:16px;flex-wrap:wrap;justify-content:center">
+      <span class="chip">DATOS SEUDONIMIZADOS</span><span class="chip">CLIENTES AISLADOS</span><span class="chip">VERIFICACIÓN EN DOS PASOS</span><span class="chip">CIFRADO POR CLIENTE</span><span class="chip">CONTRATO Y ALCANCE</span>
+    </div>
+  </section>
+
+  <!-- 6 · Planes y cierre -->
+  <section class="escena" data-escena="6" style="gap:46px; justify-content:center">
+    <div class="eti" data-d="0">PLANES</div>
+    <div class="fila" data-d=".1" style="gap:22px; width:100%; align-items:stretch">
+      <div class="tarjeta plan"><h3>Básico</h3><p>Disponibilidad, certificados, avisos e informe mensual</p></div>
+      <div class="tarjeta plan destacado"><h3 style="color:var(--cian)">Profesional</h3><p>+ código, bases, agentes y portal</p></div>
+      <div class="tarjeta plan"><h3>Crítico</h3><p>+ guardia, proyecto dedicado y arreglos incluidos</p></div>
+    </div>
+    <img src="../../../web/img/jmm.png" alt="JMM Gestiones &amp; Tecnología" data-d=".3" style="width:440px">
+    <h2 data-d=".4" style="font-size:60px">JARVIS <b>PRO</b></h2>
+    <p class="sub" data-d=".5">Su sistema vigilado. Usted, tranquilo.</p>
+  </section>
+
+  <div class="pie" id="pie"><img src="../../../web/img/jmm.png" alt=""><span>JMM GESTIONES &amp; TECNOLOGÍA</span></div>
+</div>
+<script>
+  // Dibuja una escena en un instante t (0 a 1). Determinista: sirve para capturas cuadro por cuadro.
+  const q = new URLSearchParams(location.search);
+  const formato = q.get("formato") === "post" ? "post" : "video";
+  const [W, H] = formato === "post" ? [1080, 1350] : [1080, 1920];
+  document.documentElement.style.setProperty("--w", W + "px");
+  document.documentElement.style.setProperty("--h", H + "px");
+  document.body.classList.toggle("post", formato === "post");
+  const suave = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+
+  window.dibujar = (n, t) => {
+    document.querySelectorAll(".escena").forEach((s) => s.classList.toggle("activa", s.dataset.escena === String(n)));
+    const s = document.querySelector(`.escena[data-escena="${n}"]`);
+    document.getElementById("pie").style.display = n === 6 ? "none" : "flex";
+    // Entrada escalonada y salida al final
+    const salida = t > 0.9 ? suave((t - 0.9) / 0.1) : 0;
+    s.style.opacity = String(1 - salida);
+    s.querySelectorAll("[data-d]").forEach((el) => {
+      const p = suave((t - Number(el.dataset.d)) / 0.18);
+      el.style.opacity = String(p);
+      el.style.transform = `translateY(${(1 - p) * 40}px)`;
+    });
+    s.querySelectorAll("[data-gira]").forEach((el) => {
+      el.querySelector(".r1").style.transform = `rotate(${t * 120}deg)`;
+      el.querySelector(".r2").style.transform = `rotate(${-t * 300}deg)`;
+    });
+    s.querySelectorAll("[data-medidor]").forEach((el) => {
+      const p = suave((t - 0.25) / 0.4) * Number(el.dataset.medidor);
+      el.style.setProperty("--p", p.toFixed(1));
+      el.querySelector("[data-numero]").textContent = String(Math.round(p));
+    });
+    document.querySelector(".grilla").style.backgroundPosition = `0 ${t * 54}px`;
+  };
+  window.dibujar(Number(q.get("escena") ?? 1), Number(q.get("t") ?? 1));
+</script>
+</body>
+</html>
