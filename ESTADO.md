@@ -15,6 +15,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 ## Último trabajo hecho
 - La llamada real funcionó: anuncio y orden por voz. Fase 4C terminada.
 - Vigía de las bases: ahora anota por qué no pudo probar una tabla, para encontrar la causa de las apps en gris.
+- Registro de Personal, con Firebase: 9 colecciones cerradas para un desconocido.
 - CodeQL: Registro tenía un aviso real con textos de Excel en los mensajes de error, ya corregido. Gestión ETAC y Registro, con arreglos menores.
 - Fase 6C, parte 1: cada hora Jarvis prueba la base de cada app como un desconocido, sin iniciar sesión.
 - Usa la clave pública que la página ya muestra. Sirve para Supabase y para Firebase.
@@ -119,8 +120,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Fase 6C, parte 1: prueba de las bases desde afuera, cada hora, con avisos por Telegram.
 - [x] Aprobar el despliegue del backend de la Fase 6C, que incluye la tabla nueva.
 - [x] Aprobar la web de la Fase 6C y mirar la lista Bases de datos en Guardián.
-- [ ] Bases en gris: aprobar el backend con el motivo del error y pasarle a Claude Code lo que diga.
-- [ ] Automotores Punilla en Guardián: cambiar la dirección por la de la página publicada, no la del repositorio.
+- [x] Aprobar el backend que anota el motivo del error de las bases en gris.
+- [ ] Pasarle a Claude Code el motivo que aparece entre paréntesis en las bases en gris.
+- [ ] Automotores Punilla: cuando tenga su base de Firebase, cargar en Guardián la dirección de la página publicada.
 - [ ] Prueba de fuego de la 6C: una tabla de prueba sin protección debe generar el aviso.
 - [ ] Revisar cada app que salga en rojo en Bases de datos y arreglarla con Claude Code.
 - [ ] Fase 6C, parte 2: el sensor dentro de cada app, con usted en la PC.
