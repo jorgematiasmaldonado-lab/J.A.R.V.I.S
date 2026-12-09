@@ -44,7 +44,7 @@ const colorDe = (s) => !s.activo ? GRIS : s.estado === "alerta" ? ROJO : s.estad
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
-let sitios = [], codigo = [], repos = [], bases = [];
+let sitios = [], codigo = [], repos = [], bases = [], sensores = [];
 const reloj = () => performance.now() / 1000;
 
 // ---------------- Rayos ----------------
@@ -170,9 +170,11 @@ async function cargar() {
   try { codigo = await api.listarCodigoVigilado(); } catch { codigo = []; }
   // El vigía de las bases también es un extra
   try { bases = await api.listarBasesVigiladas(); } catch { bases = []; }
+  try { sensores = await api.listarSensores(); } catch { sensores = []; }
   for (const s of nuevos) {
     s._codigo = s.repo ? repoDeApp(s.repo) : null;
     s._base = bases.find((b) => b.sitio_id === s.id) ?? null;
+    s._sensor = sensores.find((x) => x.sitio_id === s.id) ?? null;
   }
   // Repositorios revisados que no son de ninguna app cargada: también van al radar, en su propia órbita
   const deApps = new Set(nuevos.map((s) => s._codigo).filter(Boolean));
@@ -211,7 +213,8 @@ function tablero() {
   const codAlertas = codigo.filter((c) => c.estado === "alerta").length, codAvisos = codigo.filter((c) => c.estado === "aviso").length;
   if (codAlertas) chips.push(chip("CÓDIGO", codAlertas, "rojo"));
   else if (codAvisos) chips.push(chip("CÓDIGO", codAvisos, "ambar"));
-  const basAlertas = bases.filter((b) => b.estado === "alerta").length, basAvisos = bases.filter((b) => b.estado === "aviso").length;
+  const basAlertas = bases.filter((b) => b.estado === "alerta").length + sensores.filter((x) => x.estado === "alerta").length;
+  const basAvisos = bases.filter((b) => b.estado === "aviso").length + sensores.filter((x) => x.estado === "aviso").length;
   if (basAlertas) chips.push(chip("BASES", basAlertas, "rojo"));
   else if (basAvisos) chips.push(chip("BASES", basAvisos, "ambar"));
   $("gdChips").replaceChildren(...chips);
@@ -234,6 +237,7 @@ function tablero() {
     }
     for (const c of codigo.filter((x) => x.estado === "alerta").slice(0, 2)) lineas.push(["r", `⚠ código · ${c.repo}: ${c.detalle ?? "revisar"}`]);
     for (const s of sitios.filter((x) => x._base?.estado === "alerta").slice(0, 2)) lineas.push(["r", `⚠ base · ${s.nombre}: ${s._base.detalle ?? "revisar"}`]);
+    for (const s of sitios.filter((x) => x._sensor?.estado === "alerta").slice(0, 2)) lineas.push(["r", `⚠ sensor · ${s.nombre}: ${s._sensor.detalle ?? "revisar"}`]);
     if (activos.length && !esperando && !alertas && !avisos) lineas.push(["v", `✓ ${activos.length === 1 ? "en línea" : `los ${activos.length} en línea`} · sin cambios inesperados`]);
   }
   consola(lineas);
@@ -508,6 +512,9 @@ function lista() {
     );
     if (s._codigo) texto.append(el("div", "truncate " + claseCodigo(s._codigo), "código: " + textoCodigo(s._codigo)));
     if (s._base) texto.append(el("div", "truncate " + claseCodigo(s._base), "base: " + textoBase(s._base)));
+    if (s._sensor) texto.append(el("div", "truncate " + claseSensor(s._sensor), "sensor: " + (s._sensor.detalle ?? s._sensor.estado)));
+    if (s._base?.motor === "supabase") texto.append(botonSensor(s));
+    if (s.registro_abierto) texto.append(el("div", "text-cyan-700", "registro abierto"));
     if (s.activo && ["cambio", "scripts"].includes(s.problema)) texto.append(botonAprobar(s, "mt-1 border border-amber-700 rounded px-2 py-0.5 text-amber-200"));
     const editar = el("button", "border border-cyan-800 rounded px-2 py-1 text-cyan-300", "✎");
     editar.setAttribute("aria-label", `Editar ${s.nombre}`);
@@ -571,6 +578,50 @@ const textoBase = (b) => b.estado === "ok" && b.motor !== "ninguna"
   ? `${MOTOR[b.motor]} · cerrada${b.detalle ? " · " + b.detalle : ""}`
   : b.detalle ?? (b.estado === "sin_datos" ? "sin probar todavía" : b.estado);
 
+const claseSensor = (x) => x.estado === "alerta" || x.estado === "error" ? "text-red-300" : x.estado === "aviso" ? "text-amber-200" : x.estado === "ok" ? "text-green-300" : "text-slate-500";
+
+/** Botón «Sensor»: genera la contraseña y muestra el SQL para pegar en esa app. */
+function botonSensor(s) {
+  const b = el("button", "mt-1 border border-cyan-800 rounded px-2 py-0.5 text-cyan-300", s._sensor ? "Sensor: SQL nuevo" : "Instalar sensor");
+  b.type = "button";
+  b.onclick = async () => {
+    if (s._sensor?.instalado && !confirm("Se genera una contraseña nueva. El sensor actual deja de responder hasta que pegue el SQL nuevo. ¿Seguir?")) return;
+    b.disabled = true;
+    try {
+      const r = await api.generarSensor(s.id);
+      // Va fuera de la lista: así no se borra cuando la lista se vuelve a dibujar
+      const lugar = $("gdSensorSql");
+      lugar.replaceChildren(cajaSql(s, r.sql, r.proyecto));
+      await cargar();
+      lugar.scrollIntoView({ block: "nearest" });
+    } catch (e) { mensaje(e.message, true); b.disabled = false; }
+  };
+  return b;
+}
+
+function cajaSql(s, sql, proyecto) {
+  const caja = el("div", "gd-sql border border-cyan-700 rounded p-2 space-y-2 text-xs");
+  caja.append(
+    el("p", "text-cyan-100", `Sensor de ${s.nombre}`),
+    el("p", "text-cyan-400", `1. Abra Supabase → proyecto ${proyecto} → SQL Editor → New query.  2. Pegue todo esto y toque Run.  3. Listo: en la próxima hora aparece el estado.`),
+  );
+  const t = el("textarea", "w-full h-40 bg-slate-950 border border-cyan-900 rounded p-1 font-mono text-[10px] text-cyan-200");
+  t.readOnly = true;
+  t.value = sql;
+  const copiar = el("button", "bg-cyan-600 text-slate-950 font-bold rounded px-3 py-1", "Copiar SQL");
+  copiar.type = "button";
+  copiar.onclick = async () => {
+    try { await navigator.clipboard.writeText(sql); copiar.textContent = "✓ Copiado"; } catch { t.select(); copiar.textContent = "Seleccionado: copie con Ctrl+C"; }
+  };
+  const cerrar = el("button", "text-cyan-500 ml-2", "Cerrar");
+  cerrar.type = "button";
+  cerrar.onclick = () => caja.remove();
+  const pie = el("div");
+  pie.append(copiar, cerrar);
+  caja.append(t, el("p", "text-cyan-700", "El SQL no lleva claves: solo la huella de la contraseña del sensor. Nunca lo pegue en otra app."), pie);
+  return caja;
+}
+
 function listaBases() {
   const cont = $("gdBases");
   if (!cont) return;
@@ -594,6 +645,13 @@ function listaBases() {
       );
       caja.append(fila);
       if (b.clave_servicio) caja.append(el("div", "text-red-300", "⚠ La página publica una clave de servicio: rotarla ya."));
+      const sn = sensores.find((x) => x.sitio_id === b.sitio_id);
+      if (sn) {
+        caja.append(el("div", "truncate " + claseSensor(sn), "sensor: " + (sn.detalle ?? sn.estado)));
+        for (const t of (sn.sin_rls ?? []).slice(0, 8)) caja.append(el("div", "truncate text-red-300", `· ${t}: sin RLS`));
+        for (const t of (sn.politicas_abiertas ?? []).slice(0, 5)) caja.append(el("div", "truncate text-amber-200", `· ${t}: política abierta a cualquiera`));
+        for (const f of (sn.funciones_anon ?? []).slice(0, 5)) caja.append(el("div", "truncate text-amber-200", `· función ${f}: la puede usar un desconocido`));
+      }
       for (const x of (b.expuestas ?? []).slice(0, 8)) {
         caja.append(el("div", "truncate " + (b.estado === "alerta" ? "text-red-300" : "text-amber-200"), `· ${x.nombre}: ${x.filas} filas visibles sin sesión`));
       }
@@ -615,6 +673,7 @@ function llenarFormulario(s = null) {
   $("gdUrl").value = s?.url ?? "";
   $("gdActivo").checked = s?.activo ?? true;
   $("gdRepo").value = s?.repo ?? "";
+  $("gdRegistro").checked = s?.registro_abierto ?? false;
   $("gdGuardar").textContent = s ? "Guardar cambios" : "Vigilar";
   $("gdCancelarEdicion").hidden = !s;
   mensaje("");
@@ -630,7 +689,7 @@ $("formGuardian").onsubmit = async (ev) => {
     await api.guardarSitioVigilado({
       ...(id ? { id } : {}),
       nombre: $("gdNombre").value.trim(), categoria: $("gdCategoria").value,
-      url: $("gdUrl").value.trim(), activo: $("gdActivo").checked, repo: $("gdRepo").value.trim(),
+      url: $("gdUrl").value.trim(), activo: $("gdActivo").checked, repo: $("gdRepo").value.trim(), registro_abierto: $("gdRegistro").checked,
     });
     llenarFormulario();
     mensaje(id ? "✓ Cambios guardados." : "✓ App agregada a la vigilancia.");

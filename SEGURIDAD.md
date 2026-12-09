@@ -227,6 +227,14 @@
 - La lectura de la página usa las mismas defensas que el Guardián: solo https, sin redes internas, sin seguir redirecciones a otro dominio, 10 segundos y 3 MB por archivo, hasta 20 archivos.
 - A Gemini y a la auditoría llegan solo categorías y cantidades. El nombre de la app y de las tablas va solo por Telegram al dueño y a la web con sesión.
 
+## Revisión Fase 6C, parte 2 (sensor de las bases)
+- El sensor es una función `security definer` con `search_path` vacío. Solo lee el catálogo de Postgres y cuenta usuarios: no devuelve filas, correos ni nombres.
+- Responde solo con la contraseña de Jarvis. En la app queda la huella SHA-256, en una tabla con RLS y sin permisos para `anon` ni `authenticated`. Con una contraseña equivocada espera un segundo y rechaza.
+- En Jarvis, la contraseña se guarda cifrada (AES-256-GCM, con la clave de Vault) en `vigia_sensores`, y la web no puede leer esa columna. La auditoría no la registra.
+- Probado sobre un Postgres 16 real: detecta tablas sin RLS, políticas abiertas y funciones abiertas, rechaza la contraseña equivocada, no deja leer su tabla y se puede reinstalar.
+- Tabla `vigia_sensores` con RLS (dueño), sin `anon`, verificada en `verificar-publicado.sh`.
+- A Gemini le llegan solo cantidades.
+
 ## Revisión Fase 4C (llamadas)
 - Todo en el celular: el número entrante se usa solo para buscar el nombre en los contactos y se descarta. No se guarda, no se registra y no viaja a Supabase, a Telegram ni a Gemini.
 - Permisos: estado del teléfono, registro de llamadas (Android solo entrega el número entrante con ese permiso; Jarvis no consulta el historial), contactos (solo lectura) y atender o cortar. Se piden en Ajustes y se quitan desde Ajustes de Android.

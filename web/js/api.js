@@ -258,6 +258,16 @@ export async function listarBasesVigiladas() {
   errorDb(error, "leer el vigía de las bases");
   return data ?? [];
 }
+/** Sensor de las bases (Fase 6C-2): estado por app. La contraseña del sensor NO se lee (la base no la deja). */
+export async function listarSensores() {
+  const { data, error } = await sb.from("vigia_sensores")
+    .select("sitio_id, instalado, estado, detalle, sin_rls, politicas_abiertas, funciones_anon, usuarios, nuevos_24h, ingresos_1h, revisado")
+    .order("sitio_id").limit(50);
+  errorDb(error, "leer los sensores");
+  return data ?? [];
+}
+/** Genera la contraseña del sensor de una app y devuelve el SQL para pegar en esa app. */
+export const generarSensor = (id) => llamarAcciones({ accion: "guardian_sensor", id });
 export const guardarSitioVigilado = (d) => llamarAcciones({ accion: "guardian_guardar", ...d });
 export const borrarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_borrar", id });
 export const aprobarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_aprobar", id });

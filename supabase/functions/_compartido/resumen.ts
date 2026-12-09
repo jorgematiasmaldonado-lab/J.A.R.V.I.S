@@ -22,7 +22,7 @@ import { cronogramaVigente, novedadesDelDia } from "./licencias.ts";
 import { etacConfigurado, leerEtac, protegerNombres } from "./etac.ts";
 import { enviar } from "./telegram.ts";
 import { fraseResumen } from "./vigia-codigo.ts";
-import { fraseResumen as fraseBases } from "./vigia-bases.ts";
+import { fraseResumen as fraseBases, fraseSensores } from "./vigia-bases.ts";
 import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "./tiempo.ts";
 
 export interface DatosDelDia {
@@ -104,6 +104,9 @@ export async function juntarDatosDelDia(userId: string, ajustes: Ajustes, ahora 
     const { data: bases } = await admin().from("vigia_bases").select("estado, expuestas, clave_servicio").eq("user_id", userId).limit(100);
     const frase = fraseBases(bases ?? []);
     if (frase) avisos_sistema.push(frase);
+    const { data: sensores } = await admin().from("vigia_sensores").select("estado, sin_rls, nuevos_24h").eq("user_id", userId).limit(50);
+    const fraseS = fraseSensores(sensores ?? []);
+    if (fraseS) avisos_sistema.push(fraseS);
   } catch (e) {
     console.error("Resumen sin vigía de las bases:", (e as Error).message);
   }

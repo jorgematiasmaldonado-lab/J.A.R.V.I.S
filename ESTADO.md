@@ -10,18 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**96 %** · **Fase 6C — Vigía de las bases.** Parte 1 andando: falta resolver las apps en gris y la prueba de fuego.
+**97 %** · **Fase 6C — Vigía de las bases.** Parte 2, el sensor, lista: falta aprobar el despliegue e instalarlo en cada app.
 
 ## Último trabajo hecho
-- La llamada real funcionó: anuncio y orden por voz. Fase 4C terminada.
-- Vigía de las bases: ahora anota por qué no pudo probar una tabla, para encontrar la causa de las apps en gris.
-- Registro de Personal, con Firebase: 9 colecciones cerradas para un desconocido.
-- CodeQL: Registro tenía un aviso real con textos de Excel en los mensajes de error, ya corregido. Gestión ETAC y Registro, con arreglos menores.
-- Fase 6C, parte 1: cada hora Jarvis prueba la base de cada app como un desconocido, sin iniciar sesión.
-- Usa la clave pública que la página ya muestra. Sirve para Supabase y para Firebase.
-- Solo cuenta filas: nunca lee el contenido y nunca escribe.
-- Si una tabla con datos queda abierta, o la página publica una clave de servicio, avisa por Telegram en el momento.
-- En Guardián hay un chip BASES y una lista nueva. Por voz: «¿mis bases están protegidas?».
+- Fase 6C, parte 2: sensor dentro de cada base de Supabase, con instalación de un solo paso desde Guardián.
+- Cuenta tablas sin RLS, permisos abiertos y usuarios nuevos. Nunca ve correos ni datos.
+- Alerta por Telegram si una tabla queda sin RLS o aparece un usuario nuevo donde nadie se registra solo.
+- El SQL del sensor se probó en un Postgres real antes de subirlo.
+- La llamada real funcionó: Fase 4C terminada.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -125,9 +121,13 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Automotores Punilla: cuando tenga su base de Firebase, cargar en Guardián la dirección de la página publicada.
 - [ ] Prueba de fuego de la 6C: una tabla de prueba sin protección debe generar el aviso.
 - [ ] Revisar cada app que salga en rojo en Bases de datos y arreglarla con Claude Code.
-- [ ] Fase 6C, parte 2: el sensor dentro de cada app, con usted en la PC.
+- [x] Fase 6C, parte 2: el sensor dentro de cada app.
+- [ ] Aprobar el despliegue del backend y la web de la Fase 6C, parte 2.
+- [ ] Instalar el sensor en las 7 apps con Supabase, desde Guardián (README, Sensor de las bases).
+- [ ] Marcar «Registro abierto» en las apps donde cualquiera puede crearse un usuario.
 
 ## Problemas conocidos
+- Sensor de las bases: no puede contar intentos fallidos de entrar, y Registro de Personal no lleva sensor porque usa Firebase.
 - Vigía de las bases: solo prueba las tablas que nombra el código de la página o la lista pública de Supabase. Una tabla que no aparece en ninguna de las dos no se prueba.
 - Vigía de las bases: una tabla vacía o filtrada por RLS da lo mismo, cero filas. Por eso solo avisa cuando se ven filas.
 - Vigía de las bases: si la clave de Firebase está limitada por dominio, la prueba puede quedar «sin poder probar».

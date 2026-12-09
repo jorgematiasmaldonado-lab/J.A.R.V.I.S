@@ -56,7 +56,7 @@ export function normalizarUrl(texto: string): string {
   return limpia;
 }
 
-export interface DatosSitio { nombre: string; categoria: CategoriaGuardian; url: string; activo?: boolean; repo?: string | null }
+export interface DatosSitio { nombre: string; categoria: CategoriaGuardian; url: string; activo?: boolean; repo?: string | null; registro_abierto?: boolean }
 
 /** Columnas del barrido: se borran cuando cambia la dirección (es otra app). */
 const SIN_BARRIDO = {
@@ -92,7 +92,10 @@ export async function repoCanonico(repo: string | null, leer = datosRepo): Promi
 export async function guardarSitio(userId: string, datos: DatosSitio, id?: number): Promise<number> {
   const url = normalizarUrl(datos.url);
   const repo = await repoCanonico(normalizarRepo(datos.repo));
-  const fila = { nombre: datos.nombre.trim(), categoria: datos.categoria, url, activo: datos.activo ?? true, repo };
+  const fila = {
+    nombre: datos.nombre.trim(), categoria: datos.categoria, url, activo: datos.activo ?? true, repo,
+    ...(datos.registro_abierto === undefined ? {} : { registro_abierto: datos.registro_abierto }),
+  };
   const db = admin();
   if (id) {
     const { data: antes } = await db.from("vigia_sitios").select("url").eq("id", id).eq("user_id", userId).maybeSingle();

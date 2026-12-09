@@ -23,6 +23,7 @@
 //   documentos_listar {} · documento_borrar { id }      reglamentos y manuales (Fase 3B-2)
 //   guardian_guardar { id?, nombre, categoria, url, activo?, repo? } · guardian_borrar { id }   apps vigiladas (Fase 6A)
 //   guardian_aprobar { id }   la versión actual pasa a ser la buena · guardian_revisar {}   barrido ya (Fase 6A-2)
+//   guardian_sensor { id }   genera la contraseña del sensor y devuelve el SQL para pegar en esa app (Fase 6C-2)
 // Misma seguridad que jarvis-chat: CORS, JWT, email, MFA (aal2), dueño,
 // límites y validación estricta. Todo queda en `actividad`.
 // =====================================================================
@@ -59,6 +60,7 @@ import { describirCuando, hoyLocal, localAUtc, sumarDias, utcALocal } from "../_
 import { motivoProhibido } from "../_compartido/memoria.ts";
 import { aprobarSitio, borrarSitio, CATEGORIAS_GUARDIAN, type CategoriaGuardian, ErrorGuardian, guardarSitio } from "../_compartido/guardian.ts";
 import { barrer } from "../_compartido/guardian-barrido.ts";
+import { ErrorSensor, generarSensor } from "../_compartido/vigia-sensor.ts";
 import { ejecutarPanico, esPalabraPanico, PALABRA_PANICO, textoPanico } from "../_compartido/panico.ts";
 import { crearEmbeddings } from "../_compartido/llm/embeddings.ts";
 import { ErrorLLM } from "../_compartido/llm/tipos.ts";
@@ -222,12 +224,14 @@ const ESQUEMAS: Record<string, Esquema> = {
       url: { type: "string", minLength: 12, maxLength: 300 },
       activo: { type: "boolean" },
       repo: { type: "string", maxLength: 200 },
+      registro_abierto: { type: "boolean" },
     },
     required: ["accion", "nombre", "categoria", "url"],
   },
   guardian_aprobar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
   guardian_revisar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   guardian_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
+  guardian_sensor: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
 };
 
 /** Fechas reales y en orden; guardia en mayúsculas; nombre sin datos prohibidos. */
@@ -444,7 +448,7 @@ async function atender(req: Request): Promise<Response> {
         try {
           const id = await guardarSitio(userId, {
             nombre, categoria: p.categoria as CategoriaGuardian, url: p.url as string, activo: p.activo as boolean | undefined,
-            repo: p.repo as string | undefined,
+            repo: p.repo as string | undefined, registro_abierto: p.registro_abierto as boolean | undefined,
           }, p.id as number | undefined);
           // En la auditoría: sin nombre, dirección ni repositorio (quedan solo en la tabla del dueño)
           await registrarActividad(userId, { tipo: "guardian", herramienta: "guardian_guardar", canal: "web", parametros: { id, categoria: p.categoria, edicion: !!p.id, con_repo: !!p.repo } });
@@ -453,6 +457,17 @@ async function atender(req: Request): Promise<Response> {
           if (!(e instanceof ErrorGuardian)) throw e;
           const estado = { url_invalida: 400, duplicado: 409, limite: 422, no_existe: 404 }[e.codigo];
           return respuestaJson(req, estado, { error: e.codigo, mensaje: e.message });
+        }
+      }
+      case "guardian_sensor": {
+        try {
+          const r = await generarSensor(userId, p.id as number);
+          // En la auditoría: sin contraseña, sin huella y sin proyecto
+          await registrarActividad(userId, { tipo: "guardian", herramienta: "guardian_sensor", canal: "web", parametros: { id: p.id } });
+          return respuestaJson(req, 200, r);
+        } catch (e) {
+          if (!(e instanceof ErrorSensor)) throw e;
+          return respuestaJson(req, e.codigo === "no_existe" ? 404 : 409, { error: e.codigo, mensaje: e.message });
         }
       }
       case "guardian_aprobar": {

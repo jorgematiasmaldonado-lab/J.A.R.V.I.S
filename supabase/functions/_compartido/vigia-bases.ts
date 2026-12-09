@@ -20,6 +20,7 @@ import { leerLimitado, mismoSitio, revisarDns } from "./guardian-barrido.ts";
 import { normalizarUrl } from "./guardian.ts";
 import { admin, registrarActividad } from "./seguridad.ts";
 import { enviar } from "./telegram.ts";
+import { consultarSensor, evaluarSensor, textoAvisoSensor } from "./vigia-sensor.ts";
 
 const TIEMPO_MS = 10_000;
 const MAX_ARCHIVOS = 20;
@@ -247,6 +248,23 @@ export function textoAviso(app: string, motor: Motor, graves: Evaluacion["graves
   return `🔴 Vigía de las bases: ${app}\n${lineas.join("\n")}\n\nQué hacer: ${arreglo}${servicio}\nPuede pedírselo a Claude Code en ese repositorio.`;
 }
 
+/** Frase del sensor para el resumen de las 8: SOLO cantidades. */
+export function fraseSensores(filas: { estado: string; sin_rls: unknown; nuevos_24h: number | null }[]): string | null {
+  const mal = filas.filter((f) => f.estado === "alerta");
+  const avisos = filas.filter((f) => f.estado === "aviso").length;
+  const error = filas.filter((f) => f.estado === "error").length;
+  const partes: string[] = [];
+  if (mal.length) {
+    const tablas = mal.reduce((t, f) => t + (Array.isArray(f.sin_rls) ? f.sin_rls.length : 0), 0);
+    const nuevos = mal.reduce((t, f) => t + (f.nuevos_24h ?? 0), 0);
+    const det = [tablas ? plural(tablas, "tabla sin RLS", "tablas sin RLS") : "", nuevos ? plural(nuevos, "usuario nuevo", "usuarios nuevos") : ""].filter(Boolean).join(", ");
+    partes.push(`Sensor de las bases: ${plural(mal.length, "app con alerta", "apps con alerta")}${det ? ` (${det})` : ""}.`);
+  }
+  if (avisos) partes.push(`${plural(avisos, "app tiene", "apps tienen")} permisos abiertos para confirmar.`);
+  if (error) partes.push(`${plural(error, "sensor no responde", "sensores no responden")}.`);
+  return partes.length ? partes.join(" ") + " El detalle está en Guardián." : null;
+}
+
 /** Frase para el resumen de las 8: SOLO cantidades, sin nombres (va a Gemini). */
 export function fraseResumen(filas: { estado: string; expuestas: unknown; clave_servicio: boolean }[]): string | null {
   const alertas = filas.filter((f) => f.estado === "alerta");
@@ -390,9 +408,10 @@ export async function probarFirestore(proyecto: string, clave: string, coleccion
 // La revisión completa
 // ---------------------------------------------------------------------
 
-export interface ResumenBases { apps: number; ok: number; avisos: number; alertas: number; sin_datos: number; enviados: number; errores: number }
+export interface ResumenBases { apps: number; ok: number; avisos: number; alertas: number; sin_datos: number; enviados: number; errores: number; sensores_alerta: number }
 
-interface Sitio { id: number; nombre: string; url: string }
+interface Sitio { id: number; nombre: string; url: string; registro_abierto?: boolean }
+interface Sensor { sitio_id: number; token_cifrado: string; avisados: string[] }
 interface Previa {
   sitio_id: number; motor: Motor; proyecto: string | null; clave_publica: string | null; objetos: string[];
   clave_servicio: boolean; avisados: string[]; descubierto: string | null;
@@ -403,13 +422,16 @@ export async function barrerBases(userId: string, op: { chatId: number | null; a
   const ahora = op.ahora ?? new Date();
   const pedir = op.pedir ?? fetch;
   const [{ data: sitios, error: e1 }, { data: previas, error: e2 }] = await Promise.all([
-    db.from("vigia_sitios").select("id, nombre, url").eq("user_id", userId).eq("activo", true).limit(50),
+    db.from("vigia_sitios").select("id, nombre, url, registro_abierto").eq("user_id", userId).eq("activo", true).limit(50),
     db.from("vigia_bases").select("sitio_id, motor, proyecto, clave_publica, objetos, clave_servicio, avisados, descubierto").eq("user_id", userId),
   ]);
   if (e1 || e2) throw new Error("leer vigía de las bases: " + (e1 ?? e2)!.message);
   const previaDe = new Map(((previas ?? []) as Previa[]).map((p) => [p.sitio_id, p]));
+  // Sensores instalados por el dueño (Fase 6C parte 2). Si la tabla todavía no existe, se sigue sin ellos.
+  const { data: sensores } = await db.from("vigia_sensores").select("sitio_id, token_cifrado, avisados").eq("user_id", userId);
+  const sensorDe = new Map(((sensores ?? []) as Sensor[]).map((x) => [x.sitio_id, x]));
   const lista = (sitios ?? []) as Sitio[];
-  const resumen: ResumenBases = { apps: lista.length, ok: 0, avisos: 0, alertas: 0, sin_datos: 0, enviados: 0, errores: 0 };
+  const resumen: ResumenBases = { apps: lista.length, ok: 0, avisos: 0, alertas: 0, sin_datos: 0, enviados: 0, errores: 0, sensores_alerta: 0 };
 
   const una = async (s: Sitio) => {
     const p = previaDe.get(s.id);
@@ -464,6 +486,31 @@ export async function barrerBases(userId: string, op: { chatId: number | null; a
       revisado: ahora.toISOString(),
     }, { onConflict: "user_id,sitio_id" });
     if (error) throw new Error("guardar vigía de las bases: " + error.message);
+
+    // Sensor de adentro (si el dueño lo instaló en esa app)
+    const sensor = sensorDe.get(s.id);
+    if (sensor && d.motor === "supabase" && d.proyecto && d.clave) {
+      const r = await consultarSensor(d.proyecto, d.clave, sensor.token_cifrado, pedir);
+      const es = evaluarSensor(r, !!s.registro_abierto, ahora.toISOString().slice(0, 10));
+      const prev = sensor.avisados ?? [];
+      const nuevosS = es.graves.filter((g) => !prev.includes(g.clave));
+      let enviadosS = nuevosS;
+      if (nuevosS.length && op.chatId) {
+        try { await enviar(op.chatId, textoAvisoSensor(s.nombre, nuevosS)); resumen.enviados++; } catch (x) {
+          console.error("sensor: aviso no enviado:", (x as Error).message);
+          enviadosS = [];
+        }
+      } else if (!op.chatId) enviadosS = [];
+      const vigS = new Set(es.graves.map((g) => g.clave));
+      const l = r.tipo === "ok" ? r.lectura : null;
+      await db.from("vigia_sensores").update({
+        instalado: r.tipo === "ok" || r.tipo === "no_autorizado", estado: es.estado, detalle: es.detalle,
+        ...(l ? { sin_rls: l.sin_rls, politicas_abiertas: l.politicas_abiertas, funciones_anon: l.funciones_anon, usuarios: l.usuarios, nuevos_24h: l.nuevos_24h, ingresos_1h: l.ingresos_1h } : {}),
+        avisados: [...new Set([...prev.filter((k) => vigS.has(k)), ...enviadosS.map((g) => g.clave)])].slice(0, 100),
+        revisado: ahora.toISOString(),
+      }).eq("user_id", userId).eq("sitio_id", s.id);
+      if (es.estado === "alerta") resumen.sensores_alerta++;
+    }
     if (ev.estado === "ok") resumen.ok++;
     else if (ev.estado === "alerta") resumen.alertas++;
     else if (ev.estado === "aviso") resumen.avisos++;
@@ -474,6 +521,6 @@ export async function barrerBases(userId: string, op: { chatId: number | null; a
   }
 
   // Sin nombres de apps en la auditoría: solo cantidades
-  await registrarActividad(userId, { tipo: "vigia_bases", herramienta: "revision", canal: "reloj", ok: resumen.alertas === 0 && !resumen.errores, resultado: resumen });
+  await registrarActividad(userId, { tipo: "vigia_bases", herramienta: "revision", canal: "reloj", ok: resumen.alertas === 0 && resumen.sensores_alerta === 0 && !resumen.errores, resultado: resumen });
   return resumen;
 }

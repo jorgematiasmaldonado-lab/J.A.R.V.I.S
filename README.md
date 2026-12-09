@@ -622,9 +622,28 @@ Cada **hora** Jarvis entra a la base de datos de cada app vigilada **como lo har
 - En **Guardián**: el chip **BASES**, una línea *base:* en cada app y la lista *Bases de datos* dentro de **＋ APPS VIGILADAS**. Lo grave sale en el resumen de las 8.
 - **Por voz:** "Jarvis, ¿mis bases están protegidas?" (herramienta `estado_bases`). Gemini ve solo categorías y cantidades: nunca el nombre de la app, del proyecto ni de las tablas.
 - **No necesita nada suyo:** ni claves nuevas ni permisos. Usa lo que la página ya muestra a cualquiera.
-- **Qué no ve:** intentos de entrar, usuarios nuevos raros o picos de uso. Eso es la opción A (un sensor dentro de cada app) y queda para más adelante.
+- **Desde afuera no ve** las tablas que la página no nombra ni los usuarios nuevos. Para eso está el sensor (parte 2, abajo).
 
 **Prueba de fuego:** en una app de prueba con Supabase, crear una tabla `prueba_vigia` con una fila y **sin** RLS, y nombrarla en el código de la página (`.from('prueba_vigia')`). En la próxima hora llega el aviso. Después: activar RLS o borrar la tabla.
+
+### Sensor de las bases (Fase 6C · parte 2)
+Una función chiquita que se instala **dentro** de la base de Supabase de cada app. Cada hora Jarvis le pregunta y recibe solo cantidades y nombres de tablas: nunca correos, nombres de personas ni filas.
+- **Tablas sin RLS**, aunque la página no las nombre. Es alerta por Telegram.
+- **Usuarios nuevos** en 24 horas, en una app donde nadie se registra solo. Es alerta, una vez por día. Si la app tiene registro abierto, marque **Registro abierto** al editarla en Guardián.
+- **Políticas abiertas a cualquiera** y **funciones privilegiadas** que un desconocido puede usar: van como aviso, para confirmar que sean a propósito.
+- Cuántos usuarios hay y cuántos entraron en la última hora.
+- **No ve los intentos fallidos de entrar:** Supabase no deja contarlos desde la base.
+- **Firebase no lleva sensor:** haría falta el plan pago Blaze. Queda con la prueba desde afuera.
+- El sensor solo responde a Jarvis: pide una contraseña que Jarvis guarda **cifrada**. En la app queda solo su huella (SHA-256). La web no puede leer esa contraseña.
+
+**Instalar el sensor en una app (2 minutos por app):**
+1. Guardián → **＋ APPS VIGILADAS** → en la app, botón **Instalar sensor**. Aparece solo en las apps con Supabase, después de su primera prueba de bases.
+2. Tocar **Copiar SQL**.
+3. En Supabase, abrir **el proyecto de esa app** (el nombre aparece en la caja) → **SQL Editor** → **New query** → pegar → **Run**.
+4. En la próxima hora aparece la línea *sensor:* en esa app.
+
+Para quitarlo: en el SQL Editor de esa app, `drop function public.sensor_jarvis(text); drop table public.jarvis_sensor_llave;`.
+Si toca **Sensor: SQL nuevo**, la contraseña cambia y hay que volver a pegar el SQL.
 
 ## Costos (Fases 0 a 4S)
 

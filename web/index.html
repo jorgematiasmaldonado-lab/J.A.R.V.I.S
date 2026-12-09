@@ -332,17 +332,20 @@
           <p class="text-[11px] text-cyan-700">Con el repositorio, si usted publica algo, Jarvis acepta el cambio solo. Sin él, le pregunta.</p>
           <div class="flex items-center gap-3">
             <label class="flex items-center gap-1 text-xs text-cyan-400"><input type="checkbox" id="gdActivo" checked> Vigilar</label>
+            <label class="flex items-center gap-1 text-xs text-cyan-400" title="Marcar si cualquiera puede crearse un usuario en esa app. Si no, un usuario nuevo es una alerta."><input type="checkbox" id="gdRegistro"> Registro abierto</label>
             <p id="gdMsg" class="text-xs min-h-4 flex-1"></p>
             <button type="button" id="gdCancelarEdicion" class="text-xs text-cyan-500" hidden>Cancelar</button>
             <button id="gdGuardar" class="bg-cyan-600 text-slate-950 font-bold rounded px-3 py-1 text-xs disabled:opacity-50 shrink-0">Vigilar</button>
           </div>
         </form>
+        <div id="gdSensorSql"></div>
         <div id="gdLista" class="space-y-2"></div>
         <h3 class="text-xs text-cyan-400 tracking-widest pt-2">CÓDIGO EN GITHUB</h3>
         <p class="text-[11px] text-cyan-700">Cada hora Jarvis lee los avisos de seguridad de GitHub: claves expuestas, librerías con fallas y código riesgoso. Una clave expuesta o una falla crítica le llega por Telegram.</p>
         <div id="gdCodigo" class="space-y-1"></div>
         <h3 class="text-xs text-cyan-400 tracking-widest pt-2">BASES DE DATOS</h3>
         <p class="text-[11px] text-cyan-700">Cada hora Jarvis entra a la base de cada app como un desconocido, con la clave pública de la página y sin sesión. Solo cuenta filas, nunca las lee. Si alguna tabla queda abierta, le llega por Telegram.</p>
+        <p class="text-[11px] text-cyan-700">En las apps con Supabase puede instalar un <b>sensor</b> (botón «Sensor» en cada app): desde adentro cuenta tablas sin RLS, permisos abiertos y usuarios nuevos. Nunca ve correos ni datos.</p>
         <div id="gdBases" class="space-y-1"></div>
       </div>
     </div>

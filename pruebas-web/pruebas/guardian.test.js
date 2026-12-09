@@ -58,7 +58,7 @@ test("guardián: pestaña propia, apps en órbita, alta, edición y baja por el 
     await p.click("#gdGuardar");
     await p.waitForFunction(() => document.querySelector("#gdChips").textContent.includes("SISTEMAS 3"));
     const alta = j.registro.acciones.filter((a) => a.accion === "guardian_guardar").at(-1);
-    assert.deepEqual(alta, { accion: "guardian_guardar", nombre: "Stock", categoria: "stock", url: "https://demo-stock.github.io/", activo: true, repo: "" });
+    assert.deepEqual(alta, { accion: "guardian_guardar", nombre: "Stock", categoria: "stock", url: "https://demo-stock.github.io/", activo: true, repo: "", registro_abierto: false });
 
     // Edición: manda el id
     await p.click('#gdLista button[aria-label="Editar Gestión"]');
@@ -270,6 +270,51 @@ test("guardián: vigía de las bases (Fase 6C) muestra tablas abiertas y nunca i
     assert.match(await p.locator("#gdBases > div").first().textContent(), /Tesorería · Supabase/);
     assert.equal(await p.locator("#panelGuardian img").count(), 0, "los nombres de tablas nunca se interpretan como HTML");
     assert.ok(pedidas.length && pedidas.every((u) => !u.includes("clave_publica")), "la web nunca pide la clave pública");
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
+
+test("guardián: sensor de la base (Fase 6C-2) genera el SQL, muestra el estado y guarda el registro abierto", async () => {
+  const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
+  const lista = [
+    { id: 1, nombre: "Tesorería", categoria: "tesoreria", url: "https://demo-tesoreria.github.io/", repo: null, activo: true, estado: "ok", problema: null, ms: 200, ultima_revision: hace(3), detalle: null, huella: "a", registro_abierto: false },
+  ];
+  const bases = [{ sitio_id: 1, motor: "supabase", estado: "ok", detalle: "3 tablas cerradas para un desconocido.", expuestas: [], protegidas: 3, vacias: 0, errores: 0, clave_servicio: false, revisado: hace(7) }];
+  const sensores = [{ sitio_id: 1, instalado: true, estado: "alerta", detalle: "1 tabla sin RLS · 4 usuarios", sin_rls: ["<img src=x onerror=alert(1)>"], politicas_abiertas: [], funciones_anon: ["publica_x"], usuarios: 4, nuevos_24h: 0, ingresos_1h: 1, revisado: hace(5) }];
+  const pedidas = [];
+  const j = await abrir({
+    rest: {
+      "/rest/v1/vigia_sitios": () => lista, "/rest/v1/vigia_codigo": () => [], "/rest/v1/vigia_bases": () => bases,
+      "/rest/v1/vigia_sensores": (q) => { pedidas.push(q.url()); return sensores; },
+    },
+    acciones: (c) => c.accion === "guardian_sensor" ? { sql: "-- Sensor de J.A.R.V.I.S.\ncreate or replace function public.sensor_jarvis(token text)", proyecto: "abcdefghijklmnopqrst" } : c.accion === "guardian_guardar" ? { id: 1 } : {},
+  });
+  const p = j.pagina;
+  p.on("dialog", (d) => d.accept());
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForFunction(() => document.querySelector("#gdChips").textContent.includes("BASES 1"));
+    assert.match(await p.textContent("#consolaGuardian"), /sensor · Tesorería: 1 tabla sin RLS/);
+    await p.click("#btnGuardianApps");
+    assert.match(await p.textContent("#gdLista"), /sensor: 1 tabla sin RLS/);
+    assert.match(await p.textContent("#gdBases"), /<img src=x onerror=alert\(1\)>: sin RLS/);
+    assert.match(await p.textContent("#gdBases"), /función publica_x/);
+    await p.click("text=Sensor: SQL nuevo");
+    await p.waitForSelector("#gdSensorSql textarea");
+    assert.match(await p.inputValue("#gdSensorSql textarea"), /sensor_jarvis/);
+    assert.match(await p.textContent("#gdSensorSql"), /proyecto abcdefghijklmnopqrst/);
+    assert.ok(j.registro.acciones.some((a) => a.accion === "guardian_sensor" && a.id === 1));
+    // Editar y marcar registro abierto
+    await p.click('button[aria-label="Editar Tesorería"]');
+    await p.check("#gdRegistro");
+    await p.click("#gdGuardar");
+    await p.waitForFunction(() => document.querySelector("#gdMsg").textContent.includes("Cambios guardados"));
+    assert.equal(j.registro.acciones.find((a) => a.accion === "guardian_guardar").registro_abierto, true);
+    assert.equal(await p.locator("#panelGuardian img").count(), 0, "los nombres de tablas nunca se interpretan como HTML");
+    assert.ok(pedidas.every((u) => !u.includes("token")), "la web nunca pide la contraseña del sensor");
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });

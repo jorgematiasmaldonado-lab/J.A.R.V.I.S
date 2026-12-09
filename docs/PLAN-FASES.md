@@ -18,7 +18,7 @@
 | 4 | **Fase 4E · Contactos del celular** ✅ | Ver los contactos del teléfono y la SIM | 1 sesión |
 | 5 | **Fase 6B · Vigía del código** ✅ código listo | Fallas y claves filtradas en sus 17 repositorios | 1 sesión |
 | 6 | **Fase 4C · Llamadas** ✅ | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
-| 7 | **Fase 6C · Vigía de las bases** ✅ parte 1 (prueba desde afuera) | Tablas abiertas en Supabase y Firebase de sus apps | 2 sesiones |
+| 7 | **Fase 6C · Vigía de las bases** ✅ código listo (prueba desde afuera + sensor) | Tablas abiertas en Supabase y Firebase de sus apps | 2 sesiones |
 | 8 | **Fase 4D · Sin conexión** | Que Jarvis siga útil sin internet | 1 sesión |
 | 9 | **Fase 7 · Agentes** (visión) | Analista y Respuesta, coordinados por Jarvis | a definir |
 
@@ -194,6 +194,8 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 **Objetivo:** detectar intentos de intrusión dentro de las apps que usan Supabase (9) y Firebase (1).
 
 > **Parte 1 programada (09/12/2026) · opción C, prueba desde afuera.** Cada hora Jarvis entra a cada base como un desconocido, con la clave pública de la página y sin sesión, y solo cuenta filas. Aviso por Telegram si una tabla con filas queda abierta o si la página publica una clave de servicio. Cubre las 10 apps sin pedirle nada. Los intentos fallidos, usuarios nuevos y picos (opción A, el sensor) quedan para la parte 2, con usted en la PC.
+
+> **Parte 2 programada (09/12/2026) · sensor.** Función en cada base de Supabase que devuelve solo cantidades: tablas sin RLS, políticas y funciones abiertas, usuarios nuevos y que entraron. Alerta por tabla sin RLS o por usuario nuevo en apps sin registro abierto. **No cubre:** intentos fallidos (Supabase no deja contarlos desde la base) ni Firebase (requiere el plan pago Blaze).
 
 **Qué vigila:**
 - Tablas que quedaron **sin protección**, es decir, legibles para cualquiera.
