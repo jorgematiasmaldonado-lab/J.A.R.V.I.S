@@ -5,7 +5,7 @@
 
   Seguridad:
   - Ninguna clave de API llega a este archivo ni al dispositivo.
-  - Content Security Policy: solo scripts propios y de jsdelivr con SRI;
+  - Content Security Policy: solo scripts propios (las librerías se alojan en web/vendor, con SRI);
     solo se conecta a su proyecto de Supabase (el marcador lo reemplaza
     el workflow de publicación).
   - 'unsafe-inline' en estilos lo necesita Tailwind por CDN (genera los
@@ -15,7 +15,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' __SUPABASE_URL__; font-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' __SUPABASE_URL__; font-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#020617">
 <meta name="author" content="Maldonado Jorge Matias">
@@ -25,11 +25,12 @@
 <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icono-180.png">
 <link rel="stylesheet" href="css/jarvis.css">
-<!-- Librerías externas: versión fija + integridad (SRI). Si el archivo cambia, el navegador lo bloquea. -->
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.4/dist/index.global.js"
+<!-- Librerías alojadas en web/vendor (Fase 4D: así la app abre sin internet). Versión fija + integridad (SRI):
+     si el archivo cambia, el navegador lo bloquea; scripts/verificar-librerias.sh lo compara con el paquete oficial. -->
+<script src="vendor/tailwind-browser-4.3.4/index.global.js"
         integrity="sha384-LhJn7QKq7hHz9EqN//RkaYS9p1ZU3MqAxjeV0JI95iQ5Gol1uz/cQQ+pesz0xum7"
         crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
+<script src="vendor/supabase-js-2.118.0/supabase.js"
         integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK"
         crossorigin="anonymous"></script>
 <script type="module" src="js/app.js"></script>
@@ -160,6 +161,7 @@
   <!-- ========== Panel: Hoy ========== -->
   <section id="panelHoy" class="flex-1 min-h-0 overflow-y-auto px-4 py-4" role="tabpanel" hidden>
     <div class="max-w-2xl mx-auto space-y-8 pb-8">
+      <p id="hoySinConexion" class="text-xs text-amber-300 border border-amber-800 rounded px-3 py-2" role="status" hidden></p>
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm tracking-[.3em] text-cyan-300">RESUMEN DEL DÍA</h2>

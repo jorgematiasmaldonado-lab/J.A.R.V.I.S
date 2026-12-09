@@ -61,9 +61,7 @@ test("si el pánico se activó desde otro equipo, este también vuelve al inicio
     await p.route("**/functions/v1/jarvis-acciones", (r) => r.request().method() === "OPTIONS" ? r.fallback()
       : r.fulfill({ status: 401, headers: { "access-control-allow-origin": "*", "content-type": "application/json" },
         body: JSON.stringify({ error: "sesion_cerrada", mensaje: "La sesión se cerró con el botón de pánico. Inicie sesión de nuevo" }) }));
-    await p.goto(j.url);
-    await p.waitForSelector("#vistaApp:not([hidden])");
-    await p.click("#btnConfig"); // consulta las conexiones → 401 sesion_cerrada
+    await p.goto(j.url); // al entrar se guarda Hoy (Fase 4D): la agenda responde 401 sesion_cerrada
     await p.waitForSelector("#vistaLogin:not([hidden]) #formEmail:not([hidden])", { timeout: 10000 });
     assert.equal(await p.evaluate(() => localStorage.getItem("jarvis_sesion")), null);
   } finally { await j.cerrar(); }
@@ -138,9 +136,7 @@ test("el servidor avisa que la sesión venció: sale y lo explica", async () => 
   const p = j.pagina;
   try {
     await conSesion(p);
-    await p.goto(j.url);
-    await p.waitForSelector("#vistaApp:not([hidden])");
-    await p.click("#btnConfig");
+    await p.goto(j.url); // al entrar se guarda Hoy (Fase 4D): la primera consulta ya responde 401
     await p.waitForSelector("#vistaLogin:not([hidden])");
     await p.waitForFunction(() => document.querySelector("#loginMsg").textContent.includes("cada 7 días"));
   } finally { await j.cerrar(); }

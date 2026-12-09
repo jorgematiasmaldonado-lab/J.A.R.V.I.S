@@ -11,6 +11,7 @@
 import * as api from "./api.js";
 import { esApp } from "./nativo.js";
 import { $, el } from "./ui.js";
+import { conRespaldo } from "./sinconexion.js";
 
 const PRIORIDAD = { 1: "alta", 2: "normal", 3: "baja" };
 const BOTON = "border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-300 disabled:opacity-50 shrink-0";
@@ -44,12 +45,27 @@ export function conectarVoz(fn) { hablarCb = fn; }
 // PANTALLA HOY
 // =====================================================================
 export async function cargarHoy() {
+  guardadoA = null;
   await Promise.all([cargarResumen(), cargarAgenda(), cargarTareas(), cargarRecordatorios()]);
+  // Fase 4D: si algo vino de lo guardado en el equipo, se avisa arriba
+  const nota = $("hoySinConexion");
+  if (nota) {
+    nota.hidden = !guardadoA;
+    if (guardadoA) nota.textContent = `SIN CONEXIÓN · Datos guardados el ${new Date(guardadoA).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}. Los cambios se hacen al volver la señal.`;
+  }
+}
+
+// Hora de lo guardado, si alguna parte de Hoy se mostró sin conexión
+let guardadoA = null;
+async function traer(parte, pedir) {
+  const r = await conRespaldo(parte, pedir);
+  if (r.desdeEquipo) guardadoA = r.guardado;
+  return r.datos;
 }
 
 async function cargarResumen() {
   try {
-    const r = await api.ultimoResumen();
+    const r = await traer("resumen", api.ultimoResumen);
     $("resumenTexto").textContent = r?.texto ?? "Todavía no hay resumen. Se genera solo cada mañana, o tóquelo en «Generar ahora».";
     $("resumenFecha").textContent = r ? (r.fecha === hoyIso() ? "De hoy" : `Del ${r.fecha.split("-").reverse().join("/")}`) : "";
   } catch (e) { $("resumenTexto").textContent = e.message; }
@@ -72,7 +88,7 @@ async function cargarAgenda() {
   const lista = $("agendaLista");
   lista.replaceChildren(el("p", "text-xs text-cyan-600", "Consultando el calendario…"));
   try {
-    const r = await api.agendaHoy();
+    const r = await traer("agenda", api.agendaHoy);
     lista.replaceChildren();
     if (!r.conectado) {
       lista.append(el("p", "text-xs text-cyan-700", "Google Calendar no está conectado. Se conecta en Ajustes → Conexiones."));
@@ -96,7 +112,7 @@ async function cargarAgenda() {
 async function cargarTareas() {
   const lista = $("tareasLista");
   try {
-    const tareas = await api.tareasPendientes();
+    const tareas = await traer("tareas", api.tareasPendientes);
     $("tareasCuenta").textContent = tareas.length ? `(${tareas.length})` : "";
     lista.replaceChildren();
     if (!tareas.length) { lista.append(el("p", "text-xs text-cyan-700", "Sin tareas pendientes.")); return; }
@@ -148,7 +164,7 @@ $("formTarea").onsubmit = async (e) => {
 async function cargarRecordatorios() {
   const lista = $("recLista");
   try {
-    const recs = await api.proximosRecordatorios();
+    const recs = await traer("recordatorios", api.proximosRecordatorios);
     lista.replaceChildren();
     if (!recs.length) { lista.append(el("p", "text-xs text-cyan-700", "Sin recordatorios próximos.")); return; }
     for (const r of recs) {

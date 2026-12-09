@@ -19,7 +19,7 @@
 | 5 | **Fase 6B · Vigía del código** ✅ código listo | Fallas y claves filtradas en sus 17 repositorios | 1 sesión |
 | 6 | **Fase 4C · Llamadas** ✅ | Anunciar quién llama y atender por voz | 1 a 2 sesiones |
 | 7 | **Fase 6C · Vigía de las bases** ✅ código listo (prueba desde afuera + sensor) | Tablas abiertas en Supabase y Firebase de sus apps | 2 sesiones |
-| 8 | **Fase 4D · Sin conexión** | Que Jarvis siga útil sin internet | 1 sesión |
+| 8 | **Fase 4D · Sin conexión** ✅ código listo | Que Jarvis siga útil sin internet | 1 sesión |
 | 9 | **Fase 7 · Agentes** (visión) | Analista y Respuesta, coordinados por Jarvis | a definir |
 
 El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo demás.
@@ -223,7 +223,8 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 
 **Qué se hace:**
 - La app abre y muestra la última pantalla Hoy guardada.
-- Los mensajes que escriba sin señal quedan en cola y se envían solos al volver la conexión.
+- Los mensajes que escriba sin señal quedan en cola. Al volver la conexión Jarvis pregunta antes de enviarlos (decisión del dueño).
+- Lo guardado vence a las 48 horas y se borra al cerrar sesión o con el pánico.
 - Respuestas locales simples: hora, fecha, próximos recordatorios ya descargados.
 - Aviso claro de "sin conexión" en el reactor.
 

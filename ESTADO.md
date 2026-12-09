@@ -10,14 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**97 %** · **Fase 6C — Vigía de las bases.** Parte 2, el sensor, lista: falta aprobar el despliegue e instalarlo en cada app.
+**98 %** · **Fase 4D — Sin conexión.** Código listo: falta aprobar la web y la app y probarlo en modo avión. Queda la Fase 7, Agentes.
 
 ## Último trabajo hecho
-- Fase 6C, parte 2: sensor dentro de cada base de Supabase, con instalación de un solo paso desde Guardián.
-- Cuenta tablas sin RLS, permisos abiertos y usuarios nuevos. Nunca ve correos ni datos.
-- Alerta por Telegram si una tabla queda sin RLS o aparece un usuario nuevo donde nadie se registra solo.
-- El SQL del sensor se probó en un Postgres real antes de subirlo.
-- La llamada real funcionó: Fase 4C terminada.
+- Fase 4D: Jarvis funciona sin internet. La app abre igual y el reactor dice SIN CONEXIÓN.
+- Sin señal responde la hora, la fecha y los recordatorios, la agenda y las tareas guardados.
+- La pantalla Hoy se guarda en el equipo y vence a las 48 horas.
+- Lo demás queda anotado. Al volver la señal pregunta si lo envía, con Enviar o Descartar.
+- Al cerrar sesión o con el pánico se borra todo lo guardado.
+- Las librerías ahora viven dentro de la web, sin depender de otro sitio.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -125,8 +126,12 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Aprobar el despliegue del backend y la web de la Fase 6C, parte 2.
 - [ ] Instalar el sensor en las 7 apps con Supabase, desde Guardián (README, Sensor de las bases).
 - [ ] Marcar «Registro abierto» en las apps donde cualquiera puede crearse un usuario.
+- [x] Fase 4D: sin conexión, con Hoy guardada, respuestas sin internet y cola que pregunta antes.
+- [ ] Aprobar la web y la app de Android de la Fase 4D.
+- [ ] Probar en modo avión: abrir la app, preguntar la hora, escribir un mensaje y enviarlo al volver la señal.
 
 ## Problemas conocidos
+- Sin conexión no hay conversación libre ni acciones: solo la hora, la fecha y lo guardado.
 - Sensor de las bases: no puede contar intentos fallidos de entrar, y Registro de Personal no lleva sensor porque usa Firebase.
 - Vigía de las bases: solo prueba las tablas que nombra el código de la página o la lista pública de Supabase. Una tabla que no aparece en ninguna de las dos no se prueba.
 - Vigía de las bases: una tabla vacía o filtrada por RLS da lo mismo, cero filas. Por eso solo avisa cuando se ven filas.
@@ -150,13 +155,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 
 ## Próximos pasos
-- Aprobar el despliegue de la 6C y esperar la primera revisión de las bases.
+- Aprobar la web y la app de la Fase 4D y probarla en modo avión.
+- Aprobar el despliegue de la 6C, parte 2, e instalar el sensor en las 7 apps con Supabase.
+- Pasarle a Claude Code el motivo de las bases en gris.
 - Si alguna app sale en rojo, arreglar sus permisos con Claude Code en ese repositorio.
-- El plan completo de lo que falta está en docs/PLAN-FASES.md.
-- Medir la batería de la escucha permanente en un día normal.
-- Publicar la rama de librerías de HOT DOG 369 fuera del horario del local.
-- Restringir la clave de Firebase de Registro de Personal.
 - Actualizar la librería tar después del 16 de diciembre.
-- Probar la Fase 4C con una llamada real.
-- Siguiente: la **Fase 6C**, vigilar intrusiones en las bases de sus apps.
+- Siguiente: planear la **Fase 7**, los agentes Analista y Respuesta.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

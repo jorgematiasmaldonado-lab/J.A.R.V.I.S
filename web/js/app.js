@@ -21,6 +21,7 @@ import * as contactos from "./contactos.js";
 import { golpeOnda, iniciarOndas } from "./ondas.js";
 import { abrirExterno, esApp, verificarIdentidad } from "./nativo.js";
 import { programarAvisos } from "./notificaciones.js";
+import * as offline from "./sinconexion.js";
 import {
   $, abrirModal, agregarMsg, bajarChat, cerrarModal, limpiarChat, llenarVoces, mensajeLogin, mostrarPasoLogin,
   mostrarVista, saludo, setEstado, tarjetaConfirmacion,
@@ -55,7 +56,7 @@ const usarUbicacion = {
   set(v) { try { localStorage.setItem("jarvis_usar_ubicacion", v ? "si" : "no"); } catch { /* */ } },
 };
 
-const ESTADO_REPOSO = () => (voz.manosLibres ? 'ESPERANDO "JARVIS"' : "EN LÍNEA");
+const ESTADO_REPOSO = () => (offline.sinRed() ? "SIN CONEXIÓN" : voz.manosLibres ? 'ESPERANDO "JARVIS"' : "EN LÍNEA");
 
 // =====================================================================
 // INICIO
@@ -76,8 +77,12 @@ async function iniciar() {
 let avisoLogin = "";
 
 async function enrutar() {
+  // Fase 4D: sin red y con una sesión guardada, se entra a lo guardado (la sesión se valida al volver la señal)
+  if (offline.sinRed() && haySesionGuardada()) return entrarSinConexion();
   const estado = await auth.estadoSesion();
   if (estado === "lista") return entrarApp();
+  // Sin sesión válida no queda nada guardado en el equipo
+  if (!offline.sinRed()) offline.borrarTodo();
   if (estado === "sesion_vencida") avisoLogin = `Por seguridad, cada ${auth.SESION_MAX_DIAS} días hay que volver a iniciar sesión.`;
   if (api.motivoSalida()) avisoLogin = api.motivoSalida();
   mostrarVista("vistaLogin");
@@ -85,6 +90,23 @@ async function enrutar() {
   if (estado === "sin_sesion" || estado === "sesion_vencida") mostrarPasoLogin("formEmail");
   else if (estado === "mfa_verificar") mostrarPasoLogin("formMfa");
   else if (estado === "mfa_alta") await prepararAltaMfa();
+}
+
+/** Hay una sesión guardada en este equipo (no se valida: sin red no se puede). */
+function haySesionGuardada() {
+  try { return !!localStorage.getItem("jarvis_sesion"); } catch { return false; }
+}
+
+/** Vista de la app sin internet: lo guardado, la hora y la cola de mensajes. */
+let modoSinConexion = false;
+function entrarSinConexion() {
+  modoSinConexion = true;
+  mostrarVista("vistaApp");
+  setEstado("", "SIN CONEXIÓN");
+  limpiarChat();
+  agregarMsg("jarvis", `Sin conexión, ${ajustes.nombre_trato}. Puedo decirle la hora, la fecha y lo que guardé de su agenda. ` +
+    "Lo demás lo anoto y se lo mando cuando vuelva la señal, preguntándole antes.");
+  mostrarPanel("panelChat");
 }
 
 // =====================================================================
@@ -173,6 +195,7 @@ function bloquearForm(form, si) {
 // APP
 // =====================================================================
 async function entrarApp() {
+  modoSinConexion = false;
   mostrarVista("vistaApp");
   setEstado("", "EN LÍNEA");
   limpiarChat();
@@ -197,6 +220,67 @@ async function entrarApp() {
   actualizarUbicacion();
   // App de Android: alarmas del celular para recordatorios y reuniones
   programarAvisos({ forzar: true });
+  // Fase 4D: guarda Hoy para tenerlo sin señal, y ofrece mandar lo que quedó en cola
+  cargarHoy().catch(() => {});
+  ofrecerCola();
+}
+
+// ---------------- Sin conexión (Fase 4D) ----------------
+window.addEventListener("offline", () => {
+  if ($("vistaApp").hidden) return;
+  if (!ocupado && !voz.hablando) setEstado("", "SIN CONEXIÓN");
+  agregarMsg("sistema", "Sin conexión. Le respondo lo básico y anoto lo demás para cuando vuelva la señal.");
+});
+window.addEventListener("online", async () => {
+  if (modoSinConexion) return enrutar(); // entró sin red: ahora sí se valida la sesión
+  if ($("vistaApp").hidden) return;
+  if (!ocupado && !voz.hablando) setEstado("", ESTADO_REPOSO());
+  ofrecerCola();
+});
+
+let ofreciendo = false;
+/** Al volver la señal: pregunta antes de mandar lo que quedó en cola (decisión del dueño). */
+function ofrecerCola() {
+  const c = offline.cola();
+  if (!c.length || ofreciendo || offline.sinRed()) return;
+  ofreciendo = true;
+  const caja = agregarMsg("sistema", `Volvió la conexión. Tengo ${c.length === 1 ? "1 mensaje pendiente" : `${c.length} mensajes pendientes`}: ` +
+    c.map((x) => `«${x.texto.slice(0, 60)}${x.texto.length > 60 ? "…" : ""}»`).join(", ") + ". ¿Los envío?");
+  const botones = document.createElement("div");
+  botones.className = "flex gap-2 mt-2";
+  const si = document.createElement("button");
+  si.className = "bg-cyan-600 text-slate-950 font-bold rounded px-3 py-1 text-xs";
+  si.textContent = "Enviar";
+  const no = document.createElement("button");
+  no.className = "border border-cyan-800 rounded px-3 py-1 text-xs text-cyan-300";
+  no.textContent = "Descartar";
+  si.onclick = async () => {
+    botones.remove();
+    const lista = offline.cola();
+    offline.vaciarCola();
+    ofreciendo = false;
+    for (const m of lista) await procesar(m.texto);
+  };
+  no.onclick = () => { botones.remove(); offline.vaciarCola(); ofreciendo = false; agregarMsg("sistema", "Listo, descartados."); };
+  botones.append(si, no);
+  caja.append(botones);
+}
+
+/** Sin red: responde lo que puede o lo anota en la cola. */
+function responderSinConexion(texto) {
+  agregarMsg("user", texto);
+  const r = offline.respuestaLocal(texto, offline.leerHoy(), ajustes.nombre_trato);
+  if (r) { agregarMsg("jarvis", r); voz.hablar(r); return; }
+  anotarEnCola(texto);
+}
+
+function anotarEnCola(texto) {
+  const n = offline.encolar(texto);
+  const r = n
+    ? `Sin conexión, ${ajustes.nombre_trato}. Lo anoté y se lo mando cuando vuelva la señal, preguntándole antes.`
+    : `Sin conexión, ${ajustes.nombre_trato}, y ya no puedo anotar más mensajes. Inténtelo cuando vuelva la señal.`;
+  agregarMsg("jarvis", r);
+  voz.hablar(r);
 }
 
 // Revisa los avisos cada minuto mientras la app está a la vista
@@ -270,6 +354,7 @@ setInterval(() => { if (!document.hidden && sb) actualizarUbicacion(); }, 30 * 6
 async function procesar(texto) {
   texto = (texto ?? "").trim();
   if (!texto || ocupado) return;
+  if (offline.sinRed() || modoSinConexion) { responderSinConexion(texto); return; }
   ocupado = true;
   voz.pararEscucha();
   voz.empezarRespuesta();
@@ -315,6 +400,14 @@ async function procesar(texto) {
   } catch (err) {
     codigoError = err.codigo;
     cerebro.fallo();
+    // Se cortó la red en el medio: se anota para mandarlo después
+    if (err.codigo === "red" && !recibido) {
+      burbuja.remove();
+      ocupado = false;
+      anotarEnCola(texto);
+      setEstado("", "SIN CONEXIÓN");
+      return;
+    }
     const msg = `Disculpe, ${ajustes.nombre_trato}, ${err.message}.`;
     voz.empezarRespuesta();
     voz.agregarTexto(msg + " ");
@@ -496,6 +589,7 @@ $("btnBorrar").onclick = async () => {
 };
 
 $("btnSalir").onclick = async () => {
+  offline.borrarTodo();
   voz.activarManosLibres(false);
   voz.callar();
   await auth.cerrarSesion(false);
@@ -505,6 +599,7 @@ $("btnSalir").onclick = async () => {
 
 $("btnSalirTodo").onclick = async () => {
   if (!confirm("¿Cerrar la sesión en TODOS sus dispositivos?")) return;
+  offline.borrarTodo();
   voz.activarManosLibres(false);
   voz.callar();
   await auth.cerrarSesion(true);
@@ -528,6 +623,7 @@ $("btnPanico").onclick = async () => {
       if (!v.ok && !v.sinBloqueo) throw new Error("no se verificó su identidad. No se hizo nada");
     }
     const r = await api.panico($("panicoPalabra").value.trim().toUpperCase());
+    offline.borrarTodo();
     voz.activarManosLibres(false);
     voz.callar();
     avisoLogin = r.mensaje ?? "Listo: se cerraron todas las sesiones.";

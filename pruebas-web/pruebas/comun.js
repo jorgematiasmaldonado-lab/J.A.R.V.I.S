@@ -7,9 +7,7 @@
 // ninguna clave ni dato real: todo lo que "responde el servidor" está
 // escrito acá.
 //
-// Variable opcional JARVIS_PAQUETES: carpeta con los paquetes de npm de
-// Tailwind y supabase-js ya descomprimidos (tw/ y sb/), para correr sin
-// internet. Sin ella, se bajan del CDN real y el navegador verifica el SRI.
+// Las librerías (Tailwind y supabase-js) están en web/vendor: no hace falta internet.
 // =====================================================================
 const { chromium } = require("playwright");
 const fs = require("node:fs");
@@ -82,16 +80,6 @@ async function abrir(opciones = {}) {
   pagina.on("console", (m) => m.type() === "error" && errores.push(m.text()));
   const registro = { pedidos: [], acciones: [], chats: [] };
 
-  const paquetes = process.env.JARVIS_PAQUETES;
-  if (paquetes) {
-    await ctx.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({
-      status: 200,
-      headers: { "content-type": "application/javascript", "access-control-allow-origin": "*" },
-      body: fs.readFileSync(r.request().url().includes("tailwindcss")
-        ? `${paquetes}/tw/package/dist/index.global.js`
-        : `${paquetes}/sb/package/dist/umd/supabase.js`),
-    }));
-  }
   await ctx.route("https://wa.me/**", (r) => r.fulfill({ status: 200, body: "WhatsApp (simulado)", headers: { "content-type": "text/plain" } }));
 
   await ctx.route(`${URL_SUPABASE}/**`, async (r) => {

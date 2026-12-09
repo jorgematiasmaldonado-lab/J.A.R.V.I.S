@@ -3,8 +3,9 @@
 // Autor: Maldonado Jorge Matias
 //
 // Estrategia: primero la red, y si no hay conexión, la copia guardada.
-// Solo guarda archivos propios de la app; nunca respuestas de Supabase
-// ni datos personales. (El modo sin conexión completo es de la Fase 4.)
+// Solo guarda archivos propios de la app (incluidas las librerías de
+// web/vendor); nunca respuestas de Supabase ni datos personales. Así la
+// app abre sin internet (Fase 4D).
 // =====================================================================
 
 const CACHE = "jarvis-__VERSION__";
@@ -23,6 +24,8 @@ const ARCHIVOS = [
   "js/nativo.js",
   "js/notificaciones.js",
   "js/ondas.js",
+  "js/sinconexion.js",
+  "vendor/tailwind-browser-4.3.4/index.global.js", "vendor/supabase-js-2.118.0/supabase.js",
   "icons/icono.svg", "icons/icono-192.png", "icons/icono-512.png", "img/jmm.png",
 ];
 

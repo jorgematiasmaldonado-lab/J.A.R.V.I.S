@@ -645,6 +645,19 @@ Una función chiquita que se instala **dentro** de la base de Supabase de cada a
 Para quitarlo: en el SQL Editor de esa app, `drop function public.sensor_jarvis(text); drop table public.jarvis_sensor_llave;`.
 Si toca **Sensor: SQL nuevo**, la contraseña cambia y hay que volver a pegar el SQL.
 
+## Sin conexión (Fase 4D)
+
+Jarvis sigue útil sin internet, con límites claros:
+
+- **La app abre igual.** Si hay una sesión guardada en el equipo, entra directo a lo guardado y el reactor dice SIN CONEXIÓN. La sesión se valida al volver la señal.
+- **Hoy guardada.** Cada vez que se carga la pantalla Hoy con red, se guarda en el equipo (`jarvis_hoy_offline`). Sin red se muestra con el aviso "Datos guardados el…". **Vence a las 48 horas.**
+- **Respuestas sin internet:** la hora, la fecha, y los recordatorios, la agenda y las tareas guardados.
+- **Cola con pregunta.** Lo demás se anota (máximo 20 mensajes). Al volver la señal Jarvis pregunta "Tengo N mensajes pendientes, ¿los envío?" con **Enviar** y **Descartar**. Nunca manda nada solo.
+- **No queda nada** al cerrar sesión, al vencer la sesión ni con el botón de pánico: se borran lo guardado y la cola.
+- Las librerías se alojan en `web/vendor/` para que la página cargue sin internet.
+
+Sin internet no hay Gemini: no hay conversación libre ni acciones (las acciones sensibles siguen necesitando Confirmar con red).
+
 ## Costos (Fases 0 a 4S)
 
 | Servicio | Plan | Costo |
@@ -677,8 +690,8 @@ Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GE
 
 | Librería | Versión | Dónde | Control |
 |---|---|---|---|
-| Tailwind CSS (browser) | fija | CDN jsdelivr | SRI en `web/index.html` |
-| supabase-js | fija | CDN jsdelivr | SRI en `web/index.html` |
+| Tailwind CSS (browser) | 4.3.4 | **Alojada** en `web/vendor/tailwind-browser-4.3.4/` (Fase 4D) | SRI en `web/index.html` + `scripts/verificar-librerias.sh` |
+| supabase-js | 2.118.0 | **Alojada** en `web/vendor/supabase-js-2.118.0/` (Fase 4D) | SRI en `web/index.html` + `scripts/verificar-librerias.sh` |
 | pdf.js (Mozilla, Apache-2.0) | 6.5.438 | **Alojada** en `web/vendor/pdfjs-6.5.438/` | `scripts/verificar-librerias.sh` la compara byte por byte con el paquete oficial de npm en cada publicación |
 
 App de Android (Fase 4A), con versión fija en `app/package.json` y `package-lock.json` (con hash de integridad de npm):
@@ -702,17 +715,15 @@ pdf.js se aloja en la web porque su *worker* no admite SRI desde un CDN. Se abre
 
 Para actualizarla: cambiar la versión en `scripts/verificar-librerias.sh` y en `web/js/lector-cronograma.js`, copiar los archivos de `build/` y `LICENSE` del paquete nuevo a `web/vendor/pdfjs-<versión>/`, y correr el script.
 
-## Actualizar una librería del CDN
+## Actualizar una librería alojada
 
-Las librerías tienen versión fija y hash SRI. Para actualizar, por ejemplo, supabase-js:
+Desde la Fase 4D todas las librerías de la web viven en `web/vendor/` (así la app abre sin internet y la CSP solo acepta scripts propios). Tienen versión fija y hash SRI. Para actualizar, por ejemplo, supabase-js:
 
-```bash
-V=2.120.0   # versión nueva, con al menos 2 semanas de publicada
-curl -sL "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@$V/dist/umd/supabase.js" \
-  | openssl dgst -sha384 -binary | openssl base64 -A
-```
-
-Reemplazar la versión y el `integrity` en `web/index.html`, y la versión en `supabase/functions/_compartido/seguridad.ts`.
+1. Elegir una versión con al menos 2 semanas de publicada.
+2. Copiar `dist/umd/supabase.js` y `LICENSE` del paquete oficial de npm a `web/vendor/supabase-js-<versión>/`.
+3. Calcular el SRI: `openssl dgst -sha384 -binary web/vendor/supabase-js-<versión>/supabase.js | openssl base64 -A`.
+4. Cambiar la ruta y el `integrity` en `web/index.html`, la ruta en `web/sw.js` (y subir su versión), la versión en `scripts/verificar-librerias.sh` y en `supabase/functions/_compartido/seguridad.ts`.
+5. Correr `bash scripts/verificar-librerias.sh`: compara byte por byte con npm.
 
 ## Desarrollo local (opcional)
 
