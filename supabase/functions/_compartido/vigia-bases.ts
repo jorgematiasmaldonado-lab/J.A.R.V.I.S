@@ -188,11 +188,12 @@ function plural(n: number, uno: string, varios: string): string {
 export function evaluar(d: Descubrimiento, resultados: Map<string, Resultado>): Evaluacion {
   const expuestas: Evaluacion["expuestas"] = [];
   let protegidas = 0, vacias = 0, errores = 0;
+  const motivos = new Map<string, number>();
   for (const [nombre, r] of resultados) {
     if (r.tipo === "expuesta") expuestas.push({ nombre, filas: r.filas });
     else if (r.tipo === "protegida") protegidas++;
     else if (r.tipo === "vacia") vacias++;
-    else if (r.tipo === "error") errores++;
+    else if (r.tipo === "error") { errores++; motivos.set(r.motivo, (motivos.get(r.motivo) ?? 0) + 1); }
   }
   expuestas.sort((a, b) => b.filas - a.filas || a.nombre.localeCompare(b.nombre));
   const graves: Evaluacion["graves"] = [];
@@ -202,6 +203,8 @@ export function evaluar(d: Descubrimiento, resultados: Map<string, Resultado>): 
   }
   const publicas = expuestas.filter((x) => publicaAProposito(x.nombre));
 
+  // El motivo más común de los errores (sin direcciones ni claves), para saber qué arreglar
+  const porQue = [...motivos.entries()].sort((x, y) => y[1] - x[1]).map(([m]) => m).slice(0, 2).join(", ");
   let estado: Evaluacion["estado"], detalle: string;
   if (graves.length) {
     estado = "alerta";
@@ -221,7 +224,7 @@ export function evaluar(d: Descubrimiento, resultados: Map<string, Resultado>): 
     detalle = "No encontré tablas para probar.";
   } else if (errores === resultados.size) {
     estado = "sin_datos";
-    detalle = "No pude probar ninguna tabla.";
+    detalle = `No pude probar ninguna tabla (${porQue}).`;
   } else if (publicas.length) {
     estado = "aviso";
     detalle = `${plural(publicas.length, "tabla pública", "tablas públicas")} a propósito (por el nombre); conviene confirmarlo.`;
@@ -229,7 +232,7 @@ export function evaluar(d: Descubrimiento, resultados: Map<string, Resultado>): 
     estado = "ok";
     detalle = `${plural(protegidas + vacias, "tabla cerrada", "tablas cerradas")} para un desconocido.`;
   }
-  if (errores && estado !== "sin_datos") detalle += ` ${plural(errores, "no se pudo probar", "no se pudieron probar")}.`;
+  if (errores && estado !== "sin_datos") detalle += ` ${plural(errores, "no se pudo probar", "no se pudieron probar")} (${porQue}).`;
   return { expuestas: expuestas.slice(0, MAX_OBJETOS), protegidas, vacias, errores, estado, detalle: detalle.slice(0, 300), graves };
 }
 
@@ -317,6 +320,17 @@ export async function descubrirApp(url: string, pedir: typeof fetch = fetch): Pr
 // Pruebas desde afuera (solo cantidades, nunca contenido)
 // ---------------------------------------------------------------------
 
+/** Motivo de un error de red, sin el mensaje (podría traer la dirección con la clave). */
+export function motivoRed(e: unknown): string {
+  const n = (e as Error)?.name ?? "";
+  if (n === "TimeoutError" || n === "AbortError") return "no respondió en 10 s";
+  const m = String((e as Error)?.message ?? "");
+  if (/dns|lookup|resolve/i.test(m)) return "no se encontró el servidor";
+  if (/certificate|tls|ssl/i.test(m)) return "falla del certificado";
+  if (/refused|reset|closed/i.test(m)) return "conexión rechazada";
+  return "sin conexión" + (n && n !== "Error" ? ` (${n})` : "");
+}
+
 function encabezadosSupabase(clave: string): Record<string, string> {
   const h: Record<string, string> = { apikey: clave, "User-Agent": AGENTE };
   if (clave.startsWith("eyJ")) h.Authorization = `Bearer ${clave}`;
@@ -344,7 +358,7 @@ export async function probarSupabase(proyecto: string, clave: string, tabla: str
     await r.body?.cancel();
     return leerSupabase(r.status, r.headers.get("content-range"));
   } catch (e) {
-    return { tipo: "error", motivo: (e as Error).name === "TimeoutError" ? "no respondió" : "sin conexión" };
+    return { tipo: "error", motivo: motivoRed(e) };
   }
 }
 
@@ -368,7 +382,7 @@ export async function probarFirestore(proyecto: string, clave: string, coleccion
     try { cuerpo = JSON.parse(await leerLimitado(r, 64 * 1024)); } catch { /* sin cuerpo legible */ }
     return leerFirestore(r.status, cuerpo);
   } catch (e) {
-    return { tipo: "error", motivo: (e as Error).name === "TimeoutError" ? "no respondió" : "sin conexión" };
+    return { tipo: "error", motivo: motivoRed(e) };
   }
 }
 

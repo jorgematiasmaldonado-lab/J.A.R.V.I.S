@@ -10,9 +10,11 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**96 %** · **Fase 6C — Vigía de las bases.** Parte 1 lista: falta aprobar el despliegue y hacer la prueba de fuego.
+**96 %** · **Fase 6C — Vigía de las bases.** Parte 1 andando: falta resolver las apps en gris y la prueba de fuego.
 
 ## Último trabajo hecho
+- La llamada real funcionó: anuncio y orden por voz. Fase 4C terminada.
+- Vigía de las bases: ahora anota por qué no pudo probar una tabla, para encontrar la causa de las apps en gris.
 - CodeQL: Registro tenía un aviso real con textos de Excel en los mensajes de error, ya corregido. Gestión ETAC y Registro, con arreglos menores.
 - Fase 6C, parte 1: cada hora Jarvis prueba la base de cada app como un desconocido, sin iniciar sesión.
 - Usa la clave pública que la página ya muestra. Sirve para Supabase y para Firebase.
@@ -96,12 +98,12 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Activar secret scanning, push protection y CodeQL en los 16 públicos.
 - [ ] Correr una vez a mano el revisor de claves del repositorio privado.
 - [x] Prueba de fuego: llegó a Telegram el aviso de una clave real.
-- [ ] Registro de Personal: restringir la clave de Firebase por dominio y por API, y cerrar el aviso en GitHub.
+- [x] Registro de Personal: restringir la clave de Firebase por dominio y por API, y cerrar el aviso en GitHub.
 - [x] Registro de Personal: revisar el SALT del DNI. Esconderlo no alcanza: hay que cambiar el método.
-- [ ] Registro de Personal: decidir si se cambia el método de los DNI y se reconvierte el padrón.
+- [x] Registro de Personal: decidir si se cambia el método de los DNI. Decidido: se mantiene como está.
 - [x] Revisar las librerías con fallas de HOT DOG 369.
 - [ ] HOT DOG 369: revisar la vista previa de la rama actualizar-librerias y unirla con el local cerrado.
-- [ ] Mi primer proyecto: borrar o limitar su clave de Firebase en Google Cloud.
+- [x] Mi primer proyecto: borrar o limitar su clave de Firebase en Google Cloud.
 - [ ] SR Gestoría: aprobar en Guardián la versión nueva.
 - [x] Pasarle a Claude Code la lista de avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro.
 - [x] Cerrar en GitHub los avisos de CodeQL que quedaron como falsa alarma: 5 de Stock Cositas y 1 de Gestión ETAC.
@@ -110,13 +112,15 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 - [x] Fase 4C: anunciar quién llama y atender o rechazar por voz.
 - [x] Aprobar la app de Android de la Fase 4C e instalarla. Se cerraba al abrir.
-- [ ] Aprobar la app con el arreglo del cierre e instalarla.
-- [ ] En Ajustes → Llamadas: activar el anuncio y dar los cuatro permisos.
-- [ ] Probar con auriculares: que lo llamen, escuchar el anuncio y decir «atender».
-- [ ] Probar «rechazar» y contarle a Claude Code si cortó o solo silenció.
+- [x] Aprobar la app con el arreglo del cierre e instalarla.
+- [x] En Ajustes → Llamadas: activar el anuncio y dar los cuatro permisos.
+- [x] Probar con auriculares: que lo llamen, escuchar el anuncio y decir «atender».
+- [x] Probar «rechazar» y contarle a Claude Code si cortó o solo silenció.
 - [x] Fase 6C, parte 1: prueba de las bases desde afuera, cada hora, con avisos por Telegram.
-- [ ] Aprobar el despliegue del backend de la Fase 6C, que incluye la tabla nueva.
-- [ ] Aprobar la web de la Fase 6C y mirar la lista Bases de datos en Guardián.
+- [x] Aprobar el despliegue del backend de la Fase 6C, que incluye la tabla nueva.
+- [x] Aprobar la web de la Fase 6C y mirar la lista Bases de datos en Guardián.
+- [ ] Bases en gris: aprobar el backend con el motivo del error y pasarle a Claude Code lo que diga.
+- [ ] Automotores Punilla en Guardián: cambiar la dirección por la de la página publicada, no la del repositorio.
 - [ ] Prueba de fuego de la 6C: una tabla de prueba sin protección debe generar el aviso.
 - [ ] Revisar cada app que salga en rojo en Bases de datos y arreglarla con Claude Code.
 - [ ] Fase 6C, parte 2: el sensor dentro de cada app, con usted en la PC.
@@ -126,6 +130,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Vigía de las bases: una tabla vacía o filtrada por RLS da lo mismo, cero filas. Por eso solo avisa cuando se ven filas.
 - Vigía de las bases: si la clave de Firebase está limitada por dominio, la prueba puede quedar «sin poder probar».
 - Llamadas: si suena muy fuerte el timbre, puede costarle entender «atender». Conviene hablar cerca del celular o del auto.
+- Vigía de las bases: en tres apps con Supabase no pudo probar ninguna tabla. Se está buscando la causa.
 - Llamadas: para atender con la voz hace falta la escucha permanente encendida. Sin ella, solo anuncia.
 - GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app.
 - Los arreglos de tar son de fines de noviembre y Capacitor todavía no los usa. Se esperan dos semanas antes de forzarlos.

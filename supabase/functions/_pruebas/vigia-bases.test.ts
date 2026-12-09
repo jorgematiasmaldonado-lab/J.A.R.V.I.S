@@ -5,7 +5,7 @@
 
 import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.13";
 import {
-  descubrir, descubrirApp, enlacesScripts, evaluar, fraseResumen, leerFirestore, leerSupabase, probarFirestore,
+  descubrir, descubrirApp, enlacesScripts, evaluar, fraseResumen, leerFirestore, leerSupabase, motivoRed, probarFirestore,
   probarSupabase, type Resultado, tablasOpenApi, textoAviso,
 } from "../_compartido/vigia-bases.ts";
 import { type FilaBase, informeBases } from "../_compartido/herramientas/bases.ts";
@@ -85,7 +85,8 @@ Deno.test("vigía de las bases: evaluar decide el estado", () => {
   const serv = evaluar({ ...d, servicio: true }, m([["a", { tipo: "protegida" }]]));
   assertEquals([serv.estado, serv.graves[0].clave], ["alerta", "servicio"]);
   assertEquals(evaluar({ ...d, clave: null }, m([])).estado, "sin_datos");
-  assertEquals(evaluar(d, m([["a", { tipo: "error", motivo: "x" }]])).estado, "sin_datos");
+  const err = evaluar(d, m([["a", { tipo: "error", motivo: "HTTP 400" }], ["b", { tipo: "error", motivo: "HTTP 400" }]]));
+  assertEquals([err.estado, err.detalle], ["sin_datos", "No pude probar ninguna tabla (HTTP 400)."]);
   assertEquals(evaluar({ motor: "ninguna", proyecto: null, clave: null, objetos: [], servicio: false }, m([])).estado, "ok");
 });
 
@@ -135,6 +136,13 @@ Deno.test("vigía de las bases: descubrirApp recorre los módulos del sitio", as
   }) as typeof fetch;
   const d = await descubrirApp("https://miapp.com/", pedir);
   assertEquals([d.motor, d.proyecto, d.clave, d.objetos], ["supabase", REF, anon, ["pedidos"]]);
+});
+
+Deno.test("vigía de las bases: el motivo de un error de red nunca trae la dirección", () => {
+  const e = new TypeError("error sending request for url (https://x.googleapis.com/v1?key=AIzaSECRETO)");
+  assertEquals(motivoRed(e), "sin conexión (TypeError)");
+  assertEquals(motivoRed(new DOMException("t", "TimeoutError")), "no respondió en 10 s");
+  assertEquals(motivoRed(new Error("dns error: failed to lookup")), "no se encontró el servidor");
 });
 
 Deno.test("estado_bases: al modelo no le llegan nombres de apps ni de tablas", () => {
