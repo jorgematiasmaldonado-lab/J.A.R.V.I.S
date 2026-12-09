@@ -104,7 +104,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Mi primer proyecto: borrar o limitar su clave de Firebase en Google Cloud.
 - [ ] SR Gestoría: aprobar en Guardián la versión nueva.
 - [x] Pasarle a Claude Code la lista de avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro.
-- [ ] Cerrar en GitHub los avisos de CodeQL que quedaron como falsa alarma: 5 de Stock Cositas y 1 de Gestión ETAC.
+- [x] Cerrar en GitHub los avisos de CodeQL que quedaron como falsa alarma: 5 de Stock Cositas y 1 de Gestión ETAC.
 - [ ] Después del 16 de diciembre: actualizar tar a la 8 y probar el armado de la app.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
