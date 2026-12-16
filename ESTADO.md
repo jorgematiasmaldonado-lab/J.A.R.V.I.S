@@ -61,13 +61,13 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Fase 5 · Blindaje: fijar las acciones de GitHub por versión exacta y hacer que las sesiones venzan solas.
 - [x] Fase 6 · Guardián: plan para que Jarvis vigile las demás apps de JMM y avise ante amenazas.
 - [x] Fase 6A-1: pestaña Guardián y carga de apps.
-- [ ] Aprobar los despliegues de la Fase 6A-1: backend, web y app.
+- [x] Aprobar los despliegues de la Fase 6A-1: backend, web y app.
 - [ ] Cargar sus apps en Guardián, con su dirección https.
 - [x] Fase 6A-2: barrido cada 15 minutos, avisos por Telegram y botón Aprobar esta versión.
 - [x] Aprobar los despliegues de la Fase 6A-2: backend, web y app.
 - [ ] Cargar el repositorio de GitHub de cada app, para que sus publicaciones se acepten solas.
 - [x] Prueba de fuego: cargar una dirección que no existe y ver que llegue el aviso a Telegram.
-- [ ] Aprobar los despliegues de la confirmación rápida: backend, web y app.
+- [x] Aprobar los despliegues de la confirmación rápida: backend, web y app.
 - [x] Fase 4B-1: pantalla de prueba de la palabra Jarvis con Vosk.
 - [x] Aprobar la app de Android, instalarla y hacer la prueba en casa y en el auto.
 - [x] Terminar la prueba de falsas alarmas con la tele y anotar la batería.
@@ -89,7 +89,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Fase 6B: vigía del código, cada hora, con avisos por Telegram.
 - [x] Aprobar el despliegue del backend de la Fase 6B.
 - [x] Aprobar la app de Android de la Fase 6B.
-- [ ] Aprobar los despliegues de los retoques del radar: backend, web y app.
+- [x] Aprobar los despliegues de los retoques del radar: backend, web y app.
 - [ ] Cargar el repositorio de GitHub de HOT DOG 369 en Guardián, y aprobar su versión actual.
 - [x] Sumar al token de Jarvis los permisos de avisos y de Actions, en solo lectura.
 - [x] Activar Dependabot alerts en todos.
@@ -105,7 +105,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] SR Gestoría: aprobar en Guardián la versión nueva.
 - [x] Pasarle a Claude Code la lista de avisos de CodeQL de Stock Cositas, Gestión ETAC y Registro.
 - [x] Cerrar en GitHub los avisos de CodeQL que quedaron como falsa alarma: 5 de Stock Cositas y 1 de Gestión ETAC.
-- [ ] Después del 16 de diciembre: actualizar tar a la 8 y probar el armado de la app.
+- [x] Actualizar tar a la 8: Capacitor 8.7.1 ya la trae. Falta ver el armado de la app en GitHub.
 - [x] Aprobar el despliegue del backend con el arreglo de las respuestas cortadas.
 - [ ] Pasarle a Claude Code el resumen: aciertos de 10, falsas alarmas y batería.
 - [x] Fase 4C: anunciar quién llama y atender o rechazar por voz.
@@ -119,7 +119,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar la web de la Fase 6C y mirar la lista Bases de datos en Guardián.
 - [x] Aprobar el backend que anota el motivo del error de las bases en gris.
 - [x] Pasarle a Claude Code el motivo que aparece entre paréntesis en las bases en gris: era HTTP 500.
-- [ ] Aprobar el backend con el arreglo del error 500 y, después de una hora, mirar Bases de datos en Guardián.
+- [x] Aprobar el backend con el arreglo del error 500.
+- [ ] Mirar Bases de datos en Guardián para confirmar que se fue el error 500.
 - [ ] Automotores Punilla: cuando tenga su base de Firebase, cargar en Guardián la dirección de la página publicada.
 - [ ] Prueba de fuego de la 6C: una tabla de prueba sin protección debe generar el aviso.
 - [ ] Revisar cada app que salga en rojo en Bases de datos y arreglarla con Claude Code.
@@ -131,15 +132,21 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar la web y la app de Android de la Fase 4D.
 - [ ] Probar en modo avión: abrir la app, preguntar la hora, escribir un mensaje y enviarlo al volver la señal.
 - [x] Fase 8: Wikipedia, dólar, leer páginas y revisión semanal de repositorios.
-- [ ] Aprobar el backend y la web de la Fase 8.
+- [x] Publicar la web de la Fase 8.
+- [ ] Aprobar el backend y la app de Android de la Fase 8.
 - [ ] Probar: preguntarle a Jarvis el dólar blue, algo de Wikipedia y pasarle una página para resumir.
 - [x] Primera revisión semanal de prueba: revisó 16 repositorios, pero sin permisos de GitHub.
 - [ ] En claude.ai, agregar los repositorios a las dos tareas programadas, para que puedan ver las alertas y dejar arreglos.
 - [ ] Decidir los arreglos de librerías que marcó la revisión: jsPDF, xlsx y supabase-js sin SRI en varias apps.
-- [ ] Revisar y aprobar el plan de defensa ante intrusos (docs/PLAN-DEFENSA.md): registro encadenado y prueba de ataque automática.
-- [ ] Revisar y aprobar el plan de la opción B (docs/PLAN-OPCION-B.md): Jarvis le encarga consultas y arreglos a Claude Code.
-- [ ] Planeta holográfico: mirar los videos de docs/planeta y elegir la opción del Guardián, núcleo o fondo.
-- [ ] Planeta holográfico: aprobar el plan (docs/PLAN-PLANETA.md) para programarlo con three.js.
+- [x] Aprobar el plan de defensa ante intrusos (docs/PLAN-DEFENSA.md).
+- [ ] Defensa D1: registro a prueba de alteraciones.
+- [ ] Defensa D2: prueba de ataque automática.
+- [x] Decidir la opción B: queda como mejora futura, fuera del 100 %.
+- [x] Planeta holográfico: elegida la opción núcleo para el Guardián.
+- [x] Planeta holográfico: aprobar el plan (docs/PLAN-PLANETA.md) para programarlo con three.js.
+- [ ] Programar el planeta holográfico en el Chat y en el Guardián.
+- [ ] Plan detallado de la Fase 7, agentes Analista y Respuesta.
+- [x] Revisar los 3 pedidos de Dependabot de las acciones de GitHub: aplicados.
 
 ## Problemas conocidos
 - Sin conexión no hay conversación libre ni acciones: solo la hora, la fecha y lo guardado.
@@ -150,8 +157,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Llamadas: si suena muy fuerte el timbre, puede costarle entender «atender». Conviene hablar cerca del celular o del auto.
 - Vigía de las bases: las apps con Supabase daban error 500 en todas las tablas. Ya se cambió la prueba; falta confirmar que se arregló.
 - Llamadas: para atender con la voz hace falta la escucha permanente encendida. Sin ella, solo anuncia.
-- GitHub marca 16 fallas en la librería tar, que usa la herramienta que arma la app de Android. No viaja dentro de la app.
-- Los arreglos de tar son de fines de noviembre y Capacitor todavía no los usa. Se esperan dos semanas antes de forzarlos.
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
