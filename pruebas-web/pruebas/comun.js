@@ -72,7 +72,8 @@ const sesion = (aal = "aal2", dias = 0) => ({ access_token: jwt(aal, dias), refr
 async function abrir(opciones = {}) {
   const sitio = prepararSitio();
   const servidor = await servir(sitio);
-  const navegador = await chromium.launch();
+  // opciones.args: banderas extra de Chromium (p. ej. WebGL por software para el planeta, Fase 9A)
+  const navegador = await chromium.launch(opciones.args ? { args: opciones.args } : {});
   const ctx = await navegador.newContext({ viewport: opciones.viewport ?? { width: 390, height: 844 }, deviceScaleFactor: opciones.escala ?? 1 });
   const pagina = await ctx.newPage();
   const errores = [];

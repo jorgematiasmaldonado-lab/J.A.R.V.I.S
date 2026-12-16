@@ -57,7 +57,10 @@ web/                         lo que se publica en GitHub Pages
   js/lector-documentos.js    PDF → texto por página → fragmentos (en el navegador)
   js/nativo.js               puente con la app de Android (huella, voz, WhatsApp)
   js/notificaciones.js       alarmas del celular para recordatorios y reuniones (solo en la app)
+  js/planeta.js              planeta holográfico de fondo en el Chat y en el núcleo del Guardián (Fase 9A)
   vendor/pdfjs-6.5.438/      pdf.js alojado (verificado contra el paquete oficial)
+  vendor/three-0.187.0/      three.js alojado para el planeta (verificado contra el paquete oficial)
+  img/planeta-mapa.png       mapa chico del planeta (lo arma scripts/generar-mapa-planeta.py)
   manifest.webmanifest · sw.js · icons/ · img/
 supabase/
   migrations/                esquema, RLS y funciones SQL
@@ -707,12 +710,13 @@ Pasar a la capa paga de Gemini: activar facturación en Google Cloud y poner `GE
 | Tailwind CSS (browser) | 4.3.4 | **Alojada** en `web/vendor/tailwind-browser-4.3.4/` (Fase 4D) | SRI en `web/index.html` + `scripts/verificar-librerias.sh` |
 | supabase-js | 2.118.0 | **Alojada** en `web/vendor/supabase-js-2.118.0/` (Fase 4D) | SRI en `web/index.html` + `scripts/verificar-librerias.sh` |
 | pdf.js (Mozilla, Apache-2.0) | 6.5.438 | **Alojada** en `web/vendor/pdfjs-6.5.438/` | `scripts/verificar-librerias.sh` la compara byte por byte con el paquete oficial de npm en cada publicación |
+| three.js (MIT) | 0.187.0 | **Alojada** en `web/vendor/three-0.187.0/` (Fase 9A, planeta) | `scripts/verificar-librerias.sh` la compara byte por byte con el paquete oficial de npm en cada publicación |
 
 App de Android (Fase 4A), con versión fija en `app/package.json` y `package-lock.json` (con hash de integridad de npm):
 
 | Librería | Versión | Para qué |
 |---|---|---|
-| Capacitor (core, android, cli) | 8.6.2 | Envuelve la web en la app. No se carga en la web: el puente lo inyecta Android |
+| Capacitor (core, android, cli) | 8.7.1 | Envuelve la web en la app. No se carga en la web: el puente lo inyecta Android |
 | @capacitor/local-notifications | 8.3.1 | Alarmas y notificaciones del celular |
 | AndroidX Biometric (Google) | 1.1.0 | Huella / PIN |
 | Vosk (Alpha Cephei, Apache-2.0) | 0.3.75 | Palabra "Jarvis" dentro del celular (Fase 4B) |
@@ -728,6 +732,12 @@ Pruebas (solo en GitHub, nunca van en la web ni en la app), con versión fija en
 pdf.js se aloja en la web porque su *worker* no admite SRI desde un CDN. Se abre con `isEvalSupported: false` y solo se descarga al cargar un documento.
 
 Para actualizarla: cambiar la versión en `scripts/verificar-librerias.sh` y en `web/js/lector-cronograma.js`, copiar los archivos de `build/` y `LICENSE` del paquete nuevo a `web/vendor/pdfjs-<versión>/`, y correr el script.
+
+three.js (Fase 9A) sigue el mismo camino que pdf.js: se carga con `import()` solo después de entrar, y lo controla el script. Para actualizarla, hay que hacer cuatro cosas:
+1. Cambiar la versión en `scripts/verificar-librerias.sh` y en `RUTA_THREE` de `web/js/planeta.js`.
+2. Copiar `build/three.module.js`, `build/three.core.js` y `LICENSE` del paquete nuevo a `web/vendor/three-<versión>/`.
+3. Correr el script.
+4. Probar el planeta con `npm test` en `pruebas-web`.
 
 ## Actualizar una librería alojada
 

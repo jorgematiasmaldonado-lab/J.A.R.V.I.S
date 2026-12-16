@@ -10,15 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase 8 — Internet y automatización.** Código listo: falta aprobar el backend y la web. Queda la Fase 7, Agentes.
+**98 %** · **Fase 9A — Planeta holográfico.** Código listo: falta aprobar la web y la app de Android. Quedan la defensa D1 y D2 y la Fase 7, Agentes.
 
 ## Último trabajo hecho
-- Maquetas de un planeta Tierra holográfico sobre la interfaz real de Jarvis.
-- En el Chat va de fondo, girando. Con una alerta del Guardián se pone rojo en toda la app.
-- En el Guardián hay dos opciones: el planeta en el centro del radar, o de fondo detrás del radar.
-- Tres videos de prueba, como grabados desde el celular. Están en docs/planeta.
-- Se descartó el rostro, tanto humano como robótico. Se usará three.js para el planeta.
-- No se cambió nada de la app: todo quedó como plan pendiente.
+- Se programó el planeta holográfico con three.js, alojado en la app y verificado contra el paquete oficial.
+- En el Chat, el planeta gira de fondo y muestra cuántos sistemas están en línea.
+- En el Guardián, el planeta ocupa el centro del radar.
+- Con una alerta del Guardián se pone rojo y muestra el nombre de la app con problemas.
+- Cuida la batería: se pausa fuera del Chat o del Guardián y en el celular usa menos puntos. Sin 3D, la app queda igual.
+- Tres pruebas nuevas; las 33 pruebas de la web pasan.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -133,7 +133,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Probar en modo avión: abrir la app, preguntar la hora, escribir un mensaje y enviarlo al volver la señal.
 - [x] Fase 8: Wikipedia, dólar, leer páginas y revisión semanal de repositorios.
 - [x] Publicar la web de la Fase 8.
-- [ ] Aprobar el backend y la app de Android de la Fase 8.
+- [x] Aprobar el backend y la app de Android de la Fase 8.
 - [ ] Probar: preguntarle a Jarvis el dólar blue, algo de Wikipedia y pasarle una página para resumir.
 - [x] Primera revisión semanal de prueba: revisó 16 repositorios, pero sin permisos de GitHub.
 - [ ] En claude.ai, agregar los repositorios a las dos tareas programadas, para que puedan ver las alertas y dejar arreglos.
@@ -144,7 +144,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Decidir la opción B: queda como mejora futura, fuera del 100 %.
 - [x] Planeta holográfico: elegida la opción núcleo para el Guardián.
 - [x] Planeta holográfico: aprobar el plan (docs/PLAN-PLANETA.md) para programarlo con three.js.
-- [ ] Programar el planeta holográfico en el Chat y en el Guardián.
+- [x] Programar el planeta holográfico en el Chat y en el Guardián.
+- [ ] Aprobar la web y la app de Android de la Fase 9A, y mirar el planeta en el celular.
 - [ ] Plan detallado de la Fase 7, agentes Analista y Respuesta.
 - [x] Revisar los 3 pedidos de Dependabot de las acciones de GitHub: aplicados.
 
@@ -169,14 +170,13 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Un PDF escaneado, sin texto, todavía no se puede leer: hay que exportarlo desde el archivo original.
 - Los audios de Telegram todavía no se procesan, por privacidad.
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
+- El planeta necesita 3D en el equipo. En equipos muy viejos no aparece, y la app sigue igual.
 
 ## Próximos pasos
-- Aprobar el backend y la web de la Fase 8 y probar las tres funciones nuevas.
-- En claude.ai, agregar los repositorios a las tareas programadas.
-- Decidir los arreglos de librerías que marcó la revisión.
-- El 16 de diciembre llega solo el arreglo de tar en una rama aparte.
+- Aprobar la web y la app de Android de la Fase 9A y mirar el planeta en el celular.
+- Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.
 - Mirar Guardián para confirmar que se arregló el error 500 de las bases.
-- Decidir el plan de defensa ante intrusos y el de la opción B.
-- Elegir la opción del planeta en el Guardián y aprobar su plan.
-- Siguiente: planear la **Fase 7**, los agentes Analista y Respuesta.
+- En claude.ai, agregar los repositorios a las tareas programadas.
+- Siguiente en el código: defensa D1, el registro que no se puede alterar.
+- Después: defensa D2, pruebas de ataque automáticas, y el plan de la Fase 7, Agentes.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

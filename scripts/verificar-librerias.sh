@@ -14,6 +14,7 @@ LIBRERIAS=(
   "pdfjs-dist@6.5.438 pdfjs-6.5.438 build/pdf.min.mjs build/pdf.worker.min.mjs LICENSE"
   "@supabase/supabase-js@2.118.0 supabase-js-2.118.0 dist/umd/supabase.js LICENSE"
   "@tailwindcss/browser@4.3.4 tailwind-browser-4.3.4 dist/index.global.js LICENSE"
+  "three@0.187.0 three-0.187.0 build/three.module.js build/three.core.js LICENSE"
 )
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT

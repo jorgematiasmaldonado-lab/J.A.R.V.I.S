@@ -20,6 +20,7 @@
 
 import * as api from "./api.js";
 import { $, el } from "./ui.js";
+import * as planeta from "./planeta.js";
 
 // ---------------- Colores y utilidades ----------------
 const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", ROJO = "248,113,113", ORO = "251,191,36";
@@ -45,6 +46,7 @@ const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
 let sitios = [], codigo = [], repos = [], bases = [], sensores = [];
+let resumen = { sistemas: 0, enLinea: 0, alerta: false, app: null };
 const reloj = () => performance.now() / 1000;
 
 // ---------------- Rayos ----------------
@@ -158,6 +160,34 @@ function particulas(t) {
 }
 
 // ---------------- Datos ----------------
+/**
+ * Resumen para el planeta (Fase 9A): la misma cuenta que los chips.
+ * alerta = algún chip en rojo (ALERTAS, CÓDIGO o BASES).
+ * app = el nombre de lo primero que está en rojo (se muestra con textContent).
+ */
+export function resumir(sitiosV, codigoV, basesV, sensoresV) {
+  const activos = sitiosV.filter((s) => s.activo);
+  const nombreDe = (id) => sitiosV.find((s) => s.id === id)?.nombre ?? null;
+  const app = activos.find((s) => s.estado === "alerta")?.nombre
+    ?? codigoV.find((c) => c.estado === "alerta")?.repo?.split("/").pop()
+    ?? [...basesV, ...sensoresV].filter((b) => b.estado === "alerta").map((b) => nombreDe(b.sitio_id)).find(Boolean)
+    ?? null;
+  const alerta = activos.some((s) => s.estado === "alerta") || codigoV.some((c) => c.estado === "alerta")
+    || basesV.some((b) => b.estado === "alerta") || sensoresV.some((x) => x.estado === "alerta");
+  return { sistemas: activos.length, enLinea: activos.filter((s) => s.estado === "ok").length, alerta, app: alerta ? app : null };
+}
+
+/** Lee el estado del Guardián sin abrir la pestaña (para el planeta del Chat). */
+export async function resumenVigia() {
+  const [s, c, b, x] = await Promise.all([
+    api.listarSitiosVigilados(),
+    api.listarCodigoVigilado().catch(() => []),
+    api.listarBasesVigiladas().catch(() => []),
+    api.listarSensores().catch(() => []),
+  ]);
+  return resumir(s, c, b, x);
+}
+
 async function cargar() {
   let nuevos;
   try {
@@ -182,6 +212,8 @@ async function cargar() {
     .map((c, k, todos) => ({ c, nombre: c.repo.split("/").pop(), _a: (k / todos.length) * Math.PI * 2 + Math.PI / 7 }));
   // Se reemplaza recién ahora y tablero() las ubica en el mismo paso: el dibujo nunca ve apps sin órbita
   sitios = nuevos;
+  resumen = resumir(sitios, codigo, bases, sensores);
+  planeta.actualizar(resumen);
   tablero();
   lista();
   listaCodigo();
@@ -359,7 +391,7 @@ function dibujar() {
   });
 
   // Núcleo J.A.R.V.I.S.
-  const alerta = sitios.some((s) => s.activo && s.estado === "alerta");
+  const alerta = resumen.alerta;
   const enEspera = sitios.length > 0 && sitios.every((s) => !s.estado);
   brillo(cx, cy, R * .42, alerta ? ROJO : CIAN, .22);
   arco(R * .30, t * .7, t * .7 + 4.4, CIAN2, .75, 2.2);
@@ -383,12 +415,19 @@ function dibujar() {
     }
     dibujarRayos(t);
   }
-  brillo(cx, cy, R * .17, BLANCO, .55);
+  // Fase 9A: el planeta holográfico en el núcleo (si el equipo no puede, queda el núcleo de siempre)
+  const rPlaneta = R * .30;
+  const conPlaneta = planeta.dibujarNucleo(g, cx, cy, rPlaneta);
+  if (canvas.dataset.nucleo !== (conPlaneta ? "planeta" : "clasico")) canvas.dataset.nucleo = conPlaneta ? "planeta" : "clasico";
   g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillStyle = rgba(BLANCO, .95); g.font = `600 ${Math.max(11, Math.round(R * .07))}px ${MONO}`;
-  g.fillText("J.A.R.V.I.S.", cx, cy - R * .01);
-  g.fillStyle = rgba(alerta ? ROJO : CIAN2, .9); g.font = `${Math.max(9, Math.round(R * .045))}px ${MONO}`;
-  g.fillText(alerta ? "MODO DEFENSA" : !sitios.length ? "SIN SISTEMAS" : enEspera ? "EN ESPERA" : "VIGILANDO", cx, cy + R * .09);
+  if (!conPlaneta) {
+    brillo(cx, cy, R * .17, BLANCO, .55);
+    g.fillStyle = rgba(BLANCO, .95); g.font = `600 ${Math.max(11, Math.round(R * .07))}px ${MONO}`;
+    g.fillText("J.A.R.V.I.S.", cx, cy - R * .01);
+  }
+  g.fillStyle = rgba(alerta ? ROJO : CIAN2, .9); g.font = `${conPlaneta ? "600 " : ""}${Math.max(9, Math.round(R * .045))}px ${MONO}`;
+  g.fillText(alerta ? "MODO DEFENSA" : !sitios.length ? "SIN SISTEMAS" : enEspera ? "EN ESPERA" : "VIGILANDO",
+    cx, conPlaneta ? cy + rPlaneta + Math.max(10, R * .05) : cy + R * .09);
 
   // Nodos de las apps
   pos.forEach((p) => {

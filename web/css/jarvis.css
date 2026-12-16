@@ -108,3 +108,20 @@ body {
 .gd-alerta.ambar { border: 1px solid rgba(252, 211, 77, .7); background: rgba(40, 28, 4, .82); color: #fde68a; box-shadow: 0 0 16px rgba(252, 211, 77, .25); }
 .gd-alerta-pie { opacity: .75; margin-top: 2px; }
 .gd-alerta-boton { margin-top: 6px; border: 1px solid currentColor; border-radius: 4px; padding: 2px 8px; }
+
+/* ---------------- Planeta holográfico (Fase 9A) ----------------
+   De fondo en el Chat, detrás del contenido. Fondo negro + "screen":
+   solo suma luz, nunca tapa el texto. */
+html[data-planeta="si"] #vistaApp { position: relative; z-index: 1; }
+#planeta { position: fixed; z-index: 0; pointer-events: none; mix-blend-mode: screen; width: 560px; height: 560px;
+  left: 50%; top: calc(100dvh - 120px); transform: translate(-50%, -50%); }
+#planeta .planeta-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .75; transition: opacity 1s; }
+#planeta.alerta .planeta-lienzo { opacity: .85; }
+.planeta-hud { position: absolute; left: 18%; top: 10%; font: 10px/1.6 ui-monospace, monospace; letter-spacing: .18em;
+  color: #67e8f9; opacity: .8; white-space: nowrap; transition: color 1s; }
+#planeta.alerta .planeta-hud { color: #fca5a5; }
+@media (min-width: 768px) {
+  #planeta { width: clamp(520px, 57vw, 820px); height: clamp(520px, 57vw, 820px); left: auto; right: calc(-1 * clamp(520px, 57vw, 820px) * .02);
+    top: calc(50% + 70px); transform: translateY(-50%); }
+  .planeta-hud { left: 56%; top: 11%; }
+}

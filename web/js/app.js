@@ -14,6 +14,7 @@ import { cargarActividad, cargarMemoria } from "./paneles.js";
 import { cargarConexiones, cargarHoy, conectarVoz, retornoDeGoogle, revisarAvisos } from "./organizacion.js";
 import * as cerebro from "./cerebro.js";
 import * as guardian from "./guardian.js";
+import * as planeta from "./planeta.js";
 import * as palabra from "./palabra.js";
 import * as escucha from "./escucha.js";
 import * as llamadas from "./llamadas.js";
@@ -79,6 +80,7 @@ let avisoLogin = "";
 async function enrutar() {
   // Fase 4D: sin red y con una sesión guardada, se entra a lo guardado (la sesión se valida al volver la señal)
   if (offline.sinRed() && haySesionGuardada()) return entrarSinConexion();
+  planeta.detener();
   const estado = await auth.estadoSesion();
   if (estado === "lista") return entrarApp();
   // Sin sesión válida no queda nada guardado en el equipo
@@ -223,6 +225,14 @@ async function entrarApp() {
   // Fase 4D: guarda Hoy para tenerlo sin señal, y ofrece mandar lo que quedó en cola
   cargarHoy().catch(() => {});
   ofrecerCola();
+  // Fase 9A: planeta holográfico de fondo (three.js se carga recién ahora, ya con la sesión adentro)
+  planeta.iniciar().then(actualizarPlaneta);
+}
+
+/** Estado del Guardián para el planeta del Chat (la misma cuenta que el chip «ALERTAS»). */
+function actualizarPlaneta() {
+  if (!planeta.activo() || modoSinConexion || offline.sinRed() || $("panelChat").hidden) return;
+  guardian.resumenVigia().then(planeta.actualizar).catch(() => { /* sin datos: queda como estaba */ });
 }
 
 // ---------------- Sin conexión (Fase 4D) ----------------
@@ -285,9 +295,9 @@ function anotarEnCola(texto) {
 
 // Revisa los avisos cada minuto mientras la app está a la vista
 conectarVoz((texto) => { if (!ocupado && !voz.hablando) voz.hablar(texto); });
-setInterval(() => { if (!document.hidden && !$("vistaApp").hidden) revisarAvisos(); }, 60_000);
+setInterval(() => { if (!document.hidden && !$("vistaApp").hidden) { revisarAvisos(); actualizarPlaneta(); } }, 60_000);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !$("vistaApp").hidden) { revisarAvisos(); programarAvisos(); }
+  if (!document.hidden && !$("vistaApp").hidden) { revisarAvisos(); programarAvisos(); actualizarPlaneta(); }
 });
 
 // ---------------- Pestañas ----------------
@@ -300,6 +310,8 @@ function mostrarPanel(id) {
   for (const p of ["panelChat", "panelHoy", "panelMemoria", "panelDocumentos", "panelActividad", "panelCerebro", "panelGuardian"]) $(p).hidden = p !== id;
   if (id === "panelCerebro") cerebro.abrir(); else cerebro.cerrar();
   if (id === "panelGuardian") guardian.abrir(); else guardian.cerrar();
+  planeta.mostrar(id === "panelChat");
+  if (id === "panelChat") actualizarPlaneta();
   if (id === "panelHoy") cargarHoy();
   if (id === "panelMemoria") cargarMemoria();
   if (id === "panelActividad") cargarActividad();
