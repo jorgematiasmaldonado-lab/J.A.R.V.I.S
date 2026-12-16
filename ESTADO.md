@@ -13,11 +13,12 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **98 %** · **Fase 8 — Internet y automatización.** Código listo: falta aprobar el backend y la web. Queda la Fase 7, Agentes.
 
 ## Último trabajo hecho
-- Jarvis ahora consulta Wikipedia, el dólar y lee las páginas que usted le pase. Todo gratis y sin claves.
-- Ninguna búsqueda sale con datos personales, y lo que vuelve de internet se trata como información, no como órdenes.
-- La búsqueda de Google dentro de Gemini no es gratis: por eso no se usa.
-- Revisión semanal de los 17 repositorios con Claude Code, los domingos a las 21:40, con aviso al celular.
-- Tarea programada para actualizar tar el 16 de diciembre. Los arreglos quedan en ramas aparte, nunca en main.
+- Maquetas de un planeta Tierra holográfico sobre la interfaz real de Jarvis.
+- En el Chat va de fondo, girando. Con una alerta del Guardián se pone rojo en toda la app.
+- En el Guardián hay dos opciones: el planeta en el centro del radar, o de fondo detrás del radar.
+- Tres videos de prueba, como grabados desde el celular. Están en docs/planeta.
+- Se descartó el rostro, tanto humano como robótico. Se usará three.js para el planeta.
+- No se cambió nada de la app: todo quedó como plan pendiente.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -137,6 +138,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Decidir los arreglos de librerías que marcó la revisión: jsPDF, xlsx y supabase-js sin SRI en varias apps.
 - [ ] Revisar y aprobar el plan de defensa ante intrusos (docs/PLAN-DEFENSA.md): registro encadenado y prueba de ataque automática.
 - [ ] Revisar y aprobar el plan de la opción B (docs/PLAN-OPCION-B.md): Jarvis le encarga consultas y arreglos a Claude Code.
+- [ ] Planeta holográfico: mirar los videos de docs/planeta y elegir la opción del Guardián, núcleo o fondo.
+- [ ] Planeta holográfico: aprobar el plan (docs/PLAN-PLANETA.md) para programarlo con three.js.
 
 ## Problemas conocidos
 - Sin conexión no hay conversación libre ni acciones: solo la hora, la fecha y lo guardado.
@@ -169,5 +172,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - El 16 de diciembre llega solo el arreglo de tar en una rama aparte.
 - Mirar Guardián para confirmar que se arregló el error 500 de las bases.
 - Decidir el plan de defensa ante intrusos y el de la opción B.
+- Elegir la opción del planeta en el Guardián y aprobar su plan.
 - Siguiente: planear la **Fase 7**, los agentes Analista y Respuesta.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
