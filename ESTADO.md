@@ -4,7 +4,7 @@
 > Lo actualiza Claude Code al final de cada sesión de trabajo (ver `CLAUDE.md`).
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 09/12/2026
+**Última actualización:** 16/12/2026
 
 ## Descripción
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
@@ -135,6 +135,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Primera revisión semanal de prueba: revisó 16 repositorios, pero sin permisos de GitHub.
 - [ ] En claude.ai, agregar los repositorios a las dos tareas programadas, para que puedan ver las alertas y dejar arreglos.
 - [ ] Decidir los arreglos de librerías que marcó la revisión: jsPDF, xlsx y supabase-js sin SRI en varias apps.
+- [ ] Revisar y aprobar el plan de defensa ante intrusos (docs/PLAN-DEFENSA.md): registro encadenado y prueba de ataque automática.
+- [ ] Revisar y aprobar el plan de la opción B (docs/PLAN-OPCION-B.md): Jarvis le encarga consultas y arreglos a Claude Code.
 
 ## Problemas conocidos
 - Sin conexión no hay conversación libre ni acciones: solo la hora, la fecha y lo guardado.
@@ -166,5 +168,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Decidir los arreglos de librerías que marcó la revisión.
 - El 16 de diciembre llega solo el arreglo de tar en una rama aparte.
 - Mirar Guardián para confirmar que se arregló el error 500 de las bases.
+- Decidir el plan de defensa ante intrusos y el de la opción B.
 - Siguiente: planear la **Fase 7**, los agentes Analista y Respuesta.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
