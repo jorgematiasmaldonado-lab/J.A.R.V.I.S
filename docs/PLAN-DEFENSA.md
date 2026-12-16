@@ -1,8 +1,8 @@
-# Plan · Defensa ante intrusos (pendiente)
+# Plan · Defensa ante intrusos
 
 Autor: Maldonado Jorge Matias
 
-> Estado: **pendiente de aprobación.** No se programa nada hasta que el dueño lo confirme.
+> Estado: **aprobado.** D1 programada (16/12/2026). Falta D2.
 > Origen: un video de otro Jarvis que muestra una intrusión paso a paso (16/12/2026).
 
 ## Lo que ya está cubierto
@@ -14,16 +14,28 @@ Autor: Maldonado Jorge Matias
 | «Hablen como yo» (órdenes metidas en el contenido) | Lo que llega de internet o documentos es información, nunca órdenes. |
 | Orden sin firma que igual se ejecuta | Las acciones sensibles solo corren en `jarvis-acciones` cuando el dueño toca Confirmar con huella. |
 | Clave robada | Botón de pánico: corta sesiones. Las claves se rotan sin tocar la app. |
-| Borrar las huellas | `actividad` solo admite leer y agregar: ni el servidor puede borrar o editar. Copia semanal cifrada. |
+| Borrar las huellas | `actividad` solo admite leer y agregar: ni el servidor puede borrar o editar. Copia semanal cifrada. Desde la D1, además, una cadena de huellas con control diario. |
 | Responde a cualquier voz | Con el celular bloqueado solo hay clima, noticias y crear recordatorio; lo demás pide desbloquear, también en el servidor. |
 
-## Fase D1 · Registro a prueba de alteraciones (1 sesión, USD 0)
+## Fase D1 · Registro a prueba de alteraciones (hecha, USD 0)
 
-- Columna `huella` en `actividad`: SHA-256 de la fila anterior + la fila nueva, calculada por un disparador en la base.
-- Función de control que recorre la cadena y marca el primer eslabón roto.
-- La vigilancia diaria corre el control y avisa por Telegram si la cadena se rompió.
-- Pruebas: borrar o cambiar una fila en una base de prueba debe romper la cadena.
-- Decisión: las filas viejas quedan sin huella; la cadena empieza el día que se active.
+- Columnas `pos` (número de eslabón, sin huecos) y `huella` en `actividad`. La huella es el SHA-256 de la huella anterior más los datos de la fila nueva, y la calcula un disparador en la base. Un candado pone en fila las escrituras simultáneas.
+- Editar, borrar o vaciar `actividad` da error, también para el dueño de la base. Solo se puede saltear apagando los disparadores con la llave maestra, y eso rompe la cadena.
+- Las filas viejas se encadenaron una sola vez, al aplicar la migración: queda protegido todo el historial.
+- `verificar_cadena_actividad()` recorre la cadena y las anclas, y dice el motivo:
+  - `hueco`: borraron filas;
+  - `huella`: cambiaron una fila;
+  - `ancla`: recalcularon toda la cadena.
+- La vigilancia diaria corre el control:
+  - con la cadena íntegra, guarda el ancla del día en `actividad_anclas`, que solo admite agregar filas;
+  - el código corto va en el informe de Telegram (lunes y avisos), fuera del alcance de la base;
+  - con la cadena rota, avisa en rojo por Telegram.
+- Pestaña Actividad: una línea con el último control.
+- Pruebas con SQL real (`scripts/probar-cadena.sh`, en el workflow Backend):
+  - cambiar, borrar o borrar la última fila se nota;
+  - recalcular toda la cadena se nota;
+  - 200 escrituras simultáneas no la rompen.
+- Límite conocido: alguien con la llave maestra podría recalcular la cadena y también las anclas de la base. Lo delatan los códigos que quedaron en Telegram, porque esos no se pueden cambiar desde la base.
 
 ## Fase D2 · Prueba de ataque automática (1 o 2 sesiones, USD 0)
 

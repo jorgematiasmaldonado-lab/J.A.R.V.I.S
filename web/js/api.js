@@ -280,6 +280,14 @@ export async function listarActividad(cantidad = 60) {
   return data ?? [];
 }
 
+/** Defensa D1: último control de la cadena del registro (lo escribe la vigilancia diaria). */
+export async function ultimoControlRegistro() {
+  const { data, error } = await sb.from("actividad")
+    .select("ok, creado, resultado").eq("herramienta", "registro").order("id", { ascending: false }).limit(1);
+  errorDb(error, "leer el control del registro");
+  return data?.[0] ?? null;
+}
+
 export async function accionesPendientes() {
   const { data, error } = await sb.from("acciones_pendientes")
     .select("id, tipo, resumen, detalle, vence").eq("estado", "pendiente").gt("vence", new Date().toISOString())

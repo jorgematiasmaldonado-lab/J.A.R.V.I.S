@@ -5,6 +5,8 @@
 // Una vez por día (08:00) el reloj revisa que cada pieza responda:
 // modelo, Telegram, Google, GitHub, ETAC, el propio reloj, la copia de
 // seguridad (y su copia en Drive) y los errores e intentos de acceso de las últimas 24 h.
+// Defensa D1: también recorre la cadena del registro de actividad y guarda
+// el ancla del día (el código va en el informe de Telegram).
 // Si algo falla, avisa por Telegram con qué pasa y cómo arreglarlo.
 // Si todo anda, solo escribe los lunes ("todo en orden").
 // Nada de lo que se revisa ni se envía contiene datos personales.
@@ -21,6 +23,19 @@ export interface Chequeo {
   ok: boolean;
   detalle: string;
   arreglo?: string;
+  /** Defensa D1: eslabón para guardar como ancla del día (solo si la cadena está íntegra). */
+  ancla?: { pos: number; huella: string };
+}
+
+/** Resultado de public.verificar_cadena_actividad() (Defensa D1). */
+export interface ControlCadena {
+  ok: boolean;
+  filas: number;
+  ultima_pos?: number;
+  ultima_huella?: string | null;
+  anclas?: number;
+  roto_pos?: number;
+  motivo?: "hueco" | "huella" | "ancla";
 }
 
 const DIA = 86_400_000;
@@ -86,19 +101,48 @@ export function chequeosActividad(errores: number, accesosDenegados: number): Ch
   ];
 }
 
+/** Código corto del registro para comparar a ojo: fila y los primeros 12 caracteres de la huella. */
+export function codigoRegistro(a: { pos: number; huella: string }): string {
+  return `fila ${a.pos} · ${a.huella.slice(0, 12)}`;
+}
+
+/** Defensa D1: ¿la cadena del registro de actividad sigue íntegra? */
+export function chequeoRegistro(r: ControlCadena): Chequeo {
+  const nombre = "Registro de actividad";
+  if (r.ok) {
+    const ancla = r.ultima_pos && r.ultima_huella && /^[0-9a-f]{64}$/.test(r.ultima_huella)
+      ? { pos: r.ultima_pos, huella: r.ultima_huella }
+      : undefined;
+    return { nombre, ok: true, detalle: `íntegro · ${r.filas} fila(s)${ancla ? ` · código ${codigoRegistro(ancla)}` : ""}`, ancla };
+  }
+  const n = r.roto_pos ?? "?";
+  const detalle = r.motivo === "hueco" ? `falta la fila ${n}: alguien borró filas del registro`
+    : r.motivo === "huella" ? `la fila ${n} fue modificada después de escrita`
+    : r.motivo === "ancla" ? `la cadena ya no coincide con el código guardado de la fila ${n}: alguien la recalculó`
+    : "la cadena está rota";
+  return {
+    nombre, ok: false, detalle,
+    arreglo: "No borre nada. Compare con los códigos del registro que le llegaron por Telegram y avísele a Claude Code. " +
+      "Si no fue usted, use el botón de pánico y cambie la contraseña de la base en Supabase.",
+  };
+}
+
 /**
  * Arma el mensaje para Telegram. Devuelve null si no hay que escribir
  * (todo bien y no es lunes).
  */
 export function armarInforme(chequeos: Chequeo[], op: { nombre: string; esLunes: boolean }): string | null {
   const malos = chequeos.filter((c) => !c.ok);
+  // Defensa D1: el código del registro queda en Telegram, fuera del alcance de la base
+  const ancla = chequeos.find((c) => c.ancla)?.ancla;
+  const pie = ancla ? `\n\n🔗 Código del registro: ${codigoRegistro(ancla)}` : "";
   if (!malos.length) {
     if (!op.esLunes) return null;
-    return `🛡️ Revisión semanal, ${op.nombre}: todo en orden.\n` + chequeos.map((c) => `✓ ${c.nombre}: ${c.detalle}`).join("\n");
+    return `🛡️ Revisión semanal, ${op.nombre}: todo en orden.\n` + chequeos.map((c) => `✓ ${c.nombre}: ${c.detalle}`).join("\n") + pie;
   }
   return `⚠️ ${op.nombre}, encontré ${malos.length} problema(s) en la revisión diaria:\n\n` +
     malos.map((c) => `✗ ${c.nombre}: ${c.detalle}.${c.arreglo ? `\n   → ${c.arreglo}` : ""}`).join("\n\n") +
-    `\n\nLo demás anda bien (${chequeos.length - malos.length} de ${chequeos.length}).`;
+    `\n\nLo demás anda bien (${chequeos.length - malos.length} de ${chequeos.length}).` + pie;
 }
 
 // ---------------------------------------------------------------------
@@ -145,7 +189,7 @@ async function chequeoTelegram(pausado: boolean): Promise<Chequeo> {
 export async function revisarSalud(userId: string, op: { googleConectado: boolean; etacConectado: boolean; telegramPausado: boolean }): Promise<Chequeo[]> {
   const db = admin();
   const hace24 = new Date(Date.now() - DIA).toISOString();
-  const [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, errores, denegados] = await Promise.all([
+  const [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, errores, denegados, registro] = await Promise.all([
     intentar("Modelo", chequeoModelo, "Revise GEMINI_API_KEY y LLM_MODELO en Supabase."),
     intentar("Telegram", () => chequeoTelegram(op.telegramPausado), "Revise TELEGRAM_BOT_TOKEN en Supabase."),
     op.googleConectado
@@ -176,6 +220,11 @@ export async function revisarSalud(userId: string, op: { googleConectado: boolea
     })),
     db.from("actividad").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("ok", false).neq("tipo", "acceso_denegado").gte("creado", hace24),
     db.from("actividad").select("id", { count: "exact", head: true }).eq("tipo", "acceso_denegado").gte("creado", hace24),
+    // Defensa D1: recorre toda la cadena del registro y las anclas
+    db.rpc("verificar_cadena_actividad").then(({ data, error }): Chequeo => error
+      ? { nombre: "Registro de actividad", ok: false, detalle: error.message.slice(0, 160),
+        arreglo: "Revise que se haya aplicado la migración de la Defensa D1 (workflow Backend)." }
+      : chequeoRegistro(data as ControlCadena)),
   ]);
-  return [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, ...chequeosActividad(errores.count ?? 0, denegados.count ?? 0)];
+  return [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, ...chequeosActividad(errores.count ?? 0, denegados.count ?? 0), registro];
 }

@@ -205,6 +205,7 @@ const NOMBRES_HERRAMIENTA = {
   olvidar_memoria: "olvidar", olvidar_memorias: "olvidar recuerdos", memoria_crear: "recuerdo agregado a mano",
   memoria_editar: "recuerdo editado", perfil_guardar: "perfil guardado",
   buscar_wikipedia: "Wikipedia", cotizacion_dolar: "dólar", leer_pagina: "leer página",
+  registro: "control del registro",
 };
 
 function resumenActividad(a) {
@@ -220,10 +221,36 @@ function resumenActividad(a) {
   if (a.tipo === "confirmacion") return r.estado === "confirmada" ? "confirmada" + (r.borrados != null ? ` · ${r.borrados} borrado(s)` : "") : r.estado ?? "";
   if (a.tipo === "propuesta") return p.resumen ?? "";
   if (a.tipo === "acceso_denegado") return p.motivo ?? "";
+  if (a.herramienta === "registro") return r.detalle ?? "";
   return r.error ?? "";
 }
 
+/**
+ * Defensa D1: una línea con el último control de la cadena del registro.
+ * Lo escribe la vigilancia diaria; si falló, se ve en rojo.
+ */
+async function mostrarCadena() {
+  const linea = $("actCadena");
+  try {
+    const c = await api.ultimoControlRegistro();
+    linea.hidden = false;
+    if (!c) {
+      linea.className = "text-xs mb-3 text-cyan-700";
+      linea.textContent = "🔗 Registro protegido con cadena de huellas · el primer control es mañana a las 8.";
+      return;
+    }
+    const cuando = fechaCorta(c.creado);
+    linea.className = "text-xs mb-3 " + (c.ok ? "text-green-300" : "text-red-300 font-bold");
+    linea.textContent = c.ok
+      ? `✓ Registro íntegro · ${c.resultado?.detalle?.replace(/^íntegro · /, "") ?? ""} · controlado ${cuando}`
+      : `⚠ Registro alterado: ${c.resultado?.detalle ?? "la cadena está rota"} · ${cuando}`;
+  } catch {
+    linea.hidden = true; // sin el dato, la lista se ve igual
+  }
+}
+
 export async function cargarActividad() {
+  mostrarCadena();
   const lista = $("actLista");
   lista.replaceChildren(el("p", "text-xs text-cyan-600", "Cargando…"));
   try {

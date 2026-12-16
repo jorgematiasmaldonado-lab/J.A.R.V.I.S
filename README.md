@@ -552,6 +552,16 @@ Ajustes → **Botón de pánico**: escribir `CERRAR` (y huella en el celular) �
 ### Vigilancia diaria (08:00)
 El reloj revisa: modelo (Gemini), Telegram, Google, GitHub (y cuánto falta para que venza el token), ETAC, fallas del propio reloj, antigüedad de la copia de seguridad, errores e intentos de acceso rechazados de las últimas 24 h. Si algo falla, avisa por Telegram con **qué pasa y cómo arreglarlo**. Si todo anda, solo escribe los lunes. El resultado se ve en Ajustes → Conexiones → *Salud del sistema*. No usa cupo de Gemini (solo consulta los datos del modelo).
 
+### Registro a prueba de alteraciones (Defensa D1)
+Cada fila de la tabla `actividad` lleva una **huella SHA-256** que mezcla sus datos con la huella de la fila anterior, como los eslabones de una cadena. Así funciona:
+- **La calcula la base** con un disparador. Las escrituras simultáneas se ponen en fila, para que la cadena no se bifurque.
+- **La tabla solo admite agregar filas.** Editar, borrar o vaciar la tabla da error, también para el dueño de la base.
+- **Control diario:** la vigilancia de las 08:00 recorre toda la cadena con `verificar_cadena_actividad()`. Si falta una fila o alguna cambió, avisa en rojo por Telegram con el número de fila.
+- **Anclas:** cada día se guarda la huella de la última fila en `actividad_anclas`. El código corto («fila N · 12 caracteres») va en el informe de Telegram de los lunes y en cualquier aviso. Así, si alguien con la llave maestra recalcula toda la cadena, las anclas viejas y los códigos que quedaron en Telegram dejan de coincidir.
+- **En la app:** la pestaña Actividad muestra arriba «✓ Registro íntegro · N filas», o en rojo si se rompió.
+- **Pruebas:** `bash scripts/probar-cadena.sh` la prueba con SQL real en un Postgres de prueba. Comprueba que borrar, cambiar o recalcular toda la cadena se note. En GitHub corre en el workflow Backend.
+- Por esta protección, borrar el usuario de Supabase también da error, porque se llevaría sus filas del registro.
+
 ### Copia de seguridad semanal cifrada
 Los domingos 03:23 el workflow **Copia de seguridad**:
 1. **Controla desde afuera** que la base y las funciones respondan y que la vigilancia diaria haya corrido. Si algo falla avisa por Telegram; si la base no responde, el workflow falla y **GitHub le manda un email**.

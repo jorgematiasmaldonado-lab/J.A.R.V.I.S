@@ -76,6 +76,7 @@ GitHub → **Actions → Backend → Run workflow**, y apruébelo. Crea todo y c
    psql "<conexión>" -v ON_ERROR_STOP=1 -c "set session_replication_role = replica" -f copia-abierta/datos-public.sql
    psql "<conexión>" -v ON_ERROR_STOP=1 -f copia-abierta/claves-vault.sql
    ```
+   El modo `replica` hace que la base no recalcule nada al cargar. Por eso la cadena del registro de actividad (Defensa D1) llega intacta, con sus huellas y sus anclas. Al otro día, la vigilancia la controla sola.
 4. **Borre la carpeta `copia-abierta/`**: tiene sus datos y sus claves sin cifrar.
 
 ### F. Volver a conectar lo de afuera

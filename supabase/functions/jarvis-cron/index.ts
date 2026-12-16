@@ -28,7 +28,7 @@ import { etacConfigurado, sincronizarNombresEtac } from "../_compartido/etac.ts"
 import { admin, registrarActividad } from "../_compartido/seguridad.ts";
 import { MAX_BYTES_COPIA, subirCopiaDrive } from "../_compartido/copia-drive.ts";
 import { compararSeguro, enviar } from "../_compartido/telegram.ts";
-import { armarInforme, revisarSalud } from "../_compartido/vigilancia.ts";
+import { armarInforme, codigoRegistro, revisarSalud } from "../_compartido/vigilancia.ts";
 import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
 import { barrer } from "../_compartido/guardian-barrido.ts";
 import { barrerCodigo } from "../_compartido/vigia-codigo.ts";
@@ -159,6 +159,18 @@ async function atender(req: Request): Promise<Response> {
           googleConectado: ajustes.google_conectado, etacConectado: ajustes.etac_conectado, telegramPausado: !!ajustes.telegram_pausado_chat,
         });
         await db.from("config_privada").update({ vigilancia_resultado: chequeos, vigilancia_hora: ahora.toISOString() }).eq("id", 1);
+        // Defensa D1: ancla del día (solo con la cadena íntegra) y resultado para la pestaña Actividad
+        const registro = chequeos.find((x) => x.nombre === "Registro de actividad");
+        if (registro?.ancla) {
+          const { error } = await db.from("actividad_anclas").insert({ user_id: userId, pos: registro.ancla.pos, huella: registro.ancla.huella });
+          if (error) registro.ancla = undefined; // sin ancla guardada, no se manda el código
+        }
+        if (registro) {
+          await registrarActividad(userId, {
+            tipo: "reloj", herramienta: "registro", canal: "reloj", ok: registro.ok,
+            resultado: { detalle: registro.detalle, ...(registro.ancla ? { codigo: codigoRegistro(registro.ancla) } : {}) },
+          });
+        }
         const malos = chequeos.filter((x) => !x.ok).length;
         const texto = armarInforme(chequeos, { nombre: ajustes.nombre_trato, esLunes: new Date(`${hoy}T12:00:00Z`).getUTCDay() === 1 });
         if (texto && ajustes.telegram_chat_id) await enviar(ajustes.telegram_chat_id, texto);

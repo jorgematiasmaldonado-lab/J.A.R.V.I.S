@@ -10,15 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase 9A — Planeta holográfico.** Código listo: falta aprobar la web y la app de Android. Quedan la defensa D1 y D2 y la Fase 7, Agentes.
+**98 %** · **Fase D1 — Registro a prueba de alteraciones.** Código listo: falta aprobar el backend en GitHub. Quedan la defensa D2 y la Fase 7, Agentes.
 
 ## Último trabajo hecho
-- Se programó el planeta holográfico con three.js, alojado en la app y verificado contra el paquete oficial.
-- En el Chat, el planeta gira de fondo y muestra cuántos sistemas están en línea.
-- En el Guardián, el planeta ocupa el centro del radar.
-- Con una alerta del Guardián se pone rojo y muestra el nombre de la app con problemas.
-- Cuida la batería: se pausa fuera del Chat o del Guardián y en el celular usa menos puntos. Sin 3D, la app queda igual.
-- Tres pruebas nuevas; las 33 pruebas de la web pasan.
+- Planeta holográfico publicado en la web y en la app de Android, versión 30.
+- Los 13 avisos de código venían de la clave pública del Panel JMM. El dueño limitó la clave en Google Cloud y cerró los avisos.
+- Defensa D1: cada fila del registro de actividad lleva una huella encadenada a la anterior.
+- Editar o borrar el registro da error. Si alguien lo altera igual, la vigilancia diaria avisa por Telegram con el número de fila.
+- Cada día se guarda un ancla, y los lunes el código del registro llega por Telegram.
+- Pruebas nuevas con SQL real, en el servidor y en la pestaña Actividad. Todas pasan.
 
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
@@ -139,13 +139,15 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] En claude.ai, agregar los repositorios a las dos tareas programadas, para que puedan ver las alertas y dejar arreglos.
 - [ ] Decidir los arreglos de librerías que marcó la revisión: jsPDF, xlsx y supabase-js sin SRI en varias apps.
 - [x] Aprobar el plan de defensa ante intrusos (docs/PLAN-DEFENSA.md).
-- [ ] Defensa D1: registro a prueba de alteraciones.
+- [x] Defensa D1: registro a prueba de alteraciones.
+- [ ] Aprobar el backend de la Defensa D1 en GitHub y mirar la pestaña Actividad al otro día.
 - [ ] Defensa D2: prueba de ataque automática.
 - [x] Decidir la opción B: queda como mejora futura, fuera del 100 %.
 - [x] Planeta holográfico: elegida la opción núcleo para el Guardián.
 - [x] Planeta holográfico: aprobar el plan (docs/PLAN-PLANETA.md) para programarlo con three.js.
 - [x] Programar el planeta holográfico en el Chat y en el Guardián.
-- [ ] Aprobar la web y la app de Android de la Fase 9A, y mirar el planeta en el celular.
+- [x] Aprobar la web y la app de Android de la Fase 9A.
+- [ ] Mirar el planeta en el celular y en la PC.
 - [ ] Plan detallado de la Fase 7, agentes Analista y Respuesta.
 - [x] Revisar los 3 pedidos de Dependabot de las acciones de GitHub: aplicados.
 
@@ -171,12 +173,14 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Los audios de Telegram todavía no se procesan, por privacidad.
 - El proyecto de Supabase está en Estados Unidos. Funciona igual, con un poco más de demora.
 - El planeta necesita 3D en el equipo. En equipos muy viejos no aparece, y la app sigue igual.
+- Registro de actividad: borrar el usuario de Supabase da error, porque se llevaría sus filas del registro. Es a propósito.
+- Una app nueva con el script del Panel JMM abre otro aviso de clave en GitHub. Hay que cerrarlo una vez, con «Won't fix».
 
 ## Próximos pasos
-- Aprobar la web y la app de Android de la Fase 9A y mirar el planeta en el celular.
+- Aprobar el backend de la Defensa D1 en GitHub.
+- Al otro día, después de las 8, mirar la pestaña Actividad: tiene que decir «Registro íntegro».
+- Mirar el planeta en el celular y en la PC.
 - Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.
-- Mirar Guardián para confirmar que se arregló el error 500 de las bases.
-- En claude.ai, agregar los repositorios a las tareas programadas.
-- Siguiente en el código: defensa D1, el registro que no se puede alterar.
-- Después: defensa D2, pruebas de ataque automáticas, y el plan de la Fase 7, Agentes.
+- Siguiente en el código: defensa D2, pruebas de ataque automáticas. Antes, el plan.
+- Después: el plan de la Fase 7, Agentes.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

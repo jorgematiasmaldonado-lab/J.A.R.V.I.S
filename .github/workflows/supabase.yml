@@ -29,7 +29,7 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ["supabase/**", "scripts/verificar-publicado.sh", ".github/workflows/supabase.yml"]
+    paths: ["supabase/**", "scripts/verificar-publicado.sh", "scripts/probar-cadena.sh", ".github/workflows/supabase.yml"]
   pull_request:
     paths: ["supabase/**"]
   workflow_dispatch:
@@ -59,6 +59,13 @@ jobs:
         run: npx --yes "$DENO" check supabase/functions/*/index.ts
       - name: Lint
         run: npx --yes "$DENO" lint supabase/functions
+      # Defensa D1: la cadena del registro, probada con SQL real en un Postgres de PRUEBA
+      # (el que ya trae el servidor de GitHub; se crea y se borra en cada corrida, sin datos reales)
+      - name: Pruebas de la cadena del registro (Postgres de prueba)
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres createuser --superuser "$USER"
+          bash scripts/probar-cadena.sh
 
   desplegar:
     needs: pruebas
