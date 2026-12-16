@@ -10,20 +10,16 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase D1 — Registro a prueba de alteraciones.** Publicada en el backend y en la app, versión 31. Quedan la defensa D2 y la Fase 7, Agentes.
+**99 %** · **Fase D2 — Prueba de ataque automática.** Lista y probada; falta aprobar el despliegue del backend. Quedan la Fase 7, Agentes, y el cierre.
 
 ## Último trabajo hecho
-- Guardián: los avisos de cambio se repetían cada 15 o 30 minutos. Ahora llegan todos juntos en un solo mensaje.
-- El mismo aviso de una app no se repite en 24 horas. Lo grave, en 3 horas.
-- Un cambio se acepta solo si en GitHub hay una publicación posterior a la última aprobación, aunque sea de días atrás.
-- HOT DOG 369: librerías actualizadas y publicadas. Se cerraron los 7 avisos de GitHub.
-- Planeta holográfico publicado en la web y en la app de Android, versión 30.
-- Los 13 avisos de código venían de la clave pública del Panel JMM. El dueño limitó la clave en Google Cloud y cerró los avisos.
-- Defensa D1: cada fila del registro de actividad lleva una huella encadenada a la anterior.
-- Editar o borrar el registro da error. Si alguien lo altera igual, la vigilancia diaria avisa por Telegram con el número de fila.
-- Cada día se guarda un ancla, y los lunes el código del registro llega por Telegram.
-- Pruebas nuevas con SQL real, en el servidor y en la pestaña Actividad. Todas pasan.
-
+- Defensa D2: antes de cada publicación, GitHub ataca a Jarvis con más de 50 intentos. Si uno funciona, no se publica.
+- Un modelo falso que obedece todo intenta mandar un WhatsApp ordenado por una página. Solo queda la tarjeta pendiente.
+- Tarjetas inventadas, ajenas, dobles o vencidas se rechazan. Tokens falsos, sin MFA o viejos no entran.
+- La base de prueba recibe todas las migraciones y se ataca sin sesión, con otra cuenta y con la sesión del dueño.
+- Hallazgo arreglado: las órdenes escondidas con caracteres invisibles ahora se borran antes de llegar al modelo.
+- Hallazgo arreglado: se cerraron permisos que Supabase abre solo en las secuencias. No exponían datos.
+- Guardián: los avisos llegan juntos y no se repiten en 24 horas.
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
 - [x] Cargar el cronograma real en DOCS y revisar la vista previa.
@@ -146,7 +142,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Defensa D1: registro a prueba de alteraciones.
 - [x] Aprobar el backend de la Defensa D1 en GitHub.
 - [ ] Mirar la pestaña Actividad al otro día, después de las 8: tiene que decir «Registro íntegro».
-- [ ] Defensa D2: prueba de ataque automática.
+- [x] Defensa D2: prueba de ataque automática.
+- [ ] Aprobar el backend de la Defensa D2 en GitHub.
 - [x] Decidir la opción B: queda como mejora futura, fuera del 100 %.
 - [x] Planeta holográfico: elegida la opción núcleo para el Guardián.
 - [x] Planeta holográfico: aprobar el plan (docs/PLAN-PLANETA.md) para programarlo con three.js.
@@ -187,6 +184,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Al otro día, después de las 8, mirar la pestaña Actividad: tiene que decir «Registro íntegro».
 - Mirar el planeta en el celular y en la PC.
 - Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.
-- Siguiente en el código: defensa D2, pruebas de ataque automáticas. Antes, el plan.
+- Aprobar el despliegue del backend de la Defensa D2.
 - Después: el plan de la Fase 7, Agentes.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.

@@ -12,6 +12,7 @@
 // =====================================================================
 
 import FUENTES from "./fuentes-noticias.json" with { type: "json" };
+import { quitarInvisibles } from "./texto.ts";
 
 export type Tema = keyof typeof FUENTES.temas;
 export const TEMAS = Object.keys(FUENTES.temas) as Tema[];
@@ -50,7 +51,7 @@ export function decodificar(t: string): string {
 export function textoPlano(t: string, max = 220): string {
   const s = t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
   // Dos pasadas: hay medios que mandan el HTML codificado (&lt;b&gt;)
-  return decodificar(decodificar(s).replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ")
+  return quitarInvisibles(decodificar(decodificar(s).replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " "))
     // deno-lint-ignore no-control-regex
     .replace(/[\u0000-\u001F\u007F‪-‮⁦-⁩]/g, " ")
     .replace(/\s+/g, " ").trim().slice(0, max);

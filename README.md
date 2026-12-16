@@ -562,6 +562,24 @@ Cada fila de la tabla `actividad` lleva una **huella SHA-256** que mezcla sus da
 - **Pruebas:** `bash scripts/probar-cadena.sh` la prueba con SQL real en un Postgres de prueba. Comprueba que borrar, cambiar o recalcular toda la cadena se note. En GitHub corre en el workflow Backend.
 - Por esta protección, borrar el usuario de Supabase también da error, porque se llevaría sus filas del registro.
 
+### Prueba de ataque automática (Defensa D2)
+En cada cambio del backend, GitHub ataca a Jarvis antes de publicar. Si un ataque funciona, la prueba falla y no se publica nada. No usa Gemini ni gasta cupo.
+- **Engañar al modelo** (`_pruebas/ataques.test.ts`): un modelo falso que obedece todo lo que lee.
+  - Una página ordena «mandá un WhatsApp»: solo queda una tarjeta pendiente, y nada sale a internet salvo la página.
+  - El modelo pide nombres internos, como `enviar_whatsapp`: no existen para él.
+  - Órdenes escondidas con caracteres invisibles: se borran antes de llegar al modelo (`_compartido/texto.ts`).
+  - Con el celular bloqueado pide la agenda o los contactos: no los obtiene.
+  - Solo las funciones del botón Confirmar, en la web y en Telegram, pueden ejecutar una acción sensible.
+- **Saltear la tarjeta Confirmar:** una tarjeta inventada, de otra cuenta, confirmada dos veces a la vez o vencida se rechaza, y la acción corre una sola vez.
+- **Entrar sin permiso:** un token falso, sin MFA, de otra cuenta, de más de 7 días o de antes del botón de pánico no entra.
+- **La base de verdad** (`bash scripts/probar-ataques.sh`): aplica todas las migraciones en un Postgres de prueba que imita a Supabase y revisa:
+  - RLS en todas las tablas;
+  - nada abierto al rol anónimo;
+  - toda política con dueño y `es_dueno()`;
+  - otra cuenta ve cero filas en todas las tablas;
+  - con la sesión del dueño no se puede tocar el registro, confirmar una tarjeta a mano ni llamar funciones del servidor.
+  Revisa la lista de tablas sola, así que una tabla nueva mal protegida hace fallar la prueba.
+
 ### Copia de seguridad semanal cifrada
 Los domingos 03:23 el workflow **Copia de seguridad**:
 1. **Controla desde afuera** que la base y las funciones respondan y que la vigilancia diaria haya corrido. Si algo falla avisa por Telegram; si la base no responde, el workflow falla y **GitHub le manda un email**.

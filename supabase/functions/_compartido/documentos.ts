@@ -17,6 +17,7 @@ import { type ProveedorEmbeddings, vectoresDe, vectorTexto } from "./llm/embeddi
 import { admin } from "./seguridad.ts";
 import { claves } from "./seudonimos.ts";
 import type { Seudonimizador } from "./seudonimizar.ts";
+import { quitarInvisibles } from "./texto.ts";
 
 export class ErrorDocumentos extends Error {}
 
@@ -38,7 +39,7 @@ export interface Fragmento { orden: number; pagina: number; texto: string }
 /** Limpia el texto de un fragmento: sin caracteres de control ni espacios de más. */
 export function limpiarFragmento(t: string): string {
   // deno-lint-ignore no-control-regex
-  return t.replace(/[\u0000-\u0008\u000B-\u001F\u007F‪-‮⁦-⁩]/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  return quitarInvisibles(t).replace(/[\u0000-\u0008\u000B-\u001F\u007F‪-‮⁦-⁩]/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 // ---------------------------------------------------------------------

@@ -29,7 +29,7 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ["supabase/**", "scripts/verificar-publicado.sh", "scripts/probar-cadena.sh", ".github/workflows/supabase.yml"]
+    paths: ["supabase/**", "scripts/verificar-publicado.sh", "scripts/probar-cadena.sh", "scripts/probar-ataques.sh", ".github/workflows/supabase.yml"]
   pull_request:
     paths: ["supabase/**"]
   workflow_dispatch:
@@ -66,6 +66,15 @@ jobs:
           sudo systemctl start postgresql.service
           sudo -u postgres createuser --superuser "$USER"
           bash scripts/probar-cadena.sh
+      # Defensa D2: TODAS las migraciones en el Postgres de prueba y una batería de ataques
+      # (sin sesión, con otra cuenta, sin MFA, después del pánico, con la sesión del dueño).
+      # pgvector es el paquete oficial del sistema para ese Postgres: solo se usa en la prueba.
+      - name: Prueba de ataque contra la base (Postgres de prueba)
+        run: |
+          V=$(pg_config --version | grep -oE '[0-9]+' | head -1)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-$V-pgvector"
+          bash scripts/probar-ataques.sh
 
   desplegar:
     needs: pruebas

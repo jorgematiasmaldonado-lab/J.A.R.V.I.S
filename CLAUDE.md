@@ -21,6 +21,9 @@ Autor del proyecto: **Maldonado Jorge Matias**.
 npx deno@2.9.6 test --allow-env --allow-net=127.0.0.1 --allow-read supabase/functions/_pruebas
 npx deno@2.9.6 check supabase/functions/*/index.ts
 npx deno@2.9.6 lint supabase/functions
+# Con un Postgres de prueba (variables PG*), nunca con la base real:
+bash scripts/probar-cadena.sh
+bash scripts/probar-ataques.sh
 ```
 
 ## Al terminar cada sesión de trabajo
