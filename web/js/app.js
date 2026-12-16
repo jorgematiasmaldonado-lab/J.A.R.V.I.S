@@ -201,6 +201,8 @@ async function entrarApp() {
   mostrarVista("vistaApp");
   setEstado("", "EN LÍNEA");
   limpiarChat();
+  // Primero la pestaña Chat: si el dueño toca otra mientras carga el historial, no se la cambia después
+  mostrarPanel("panelChat");
   try { ajustes = await api.leerAjustes(); } catch { /* se usan los valores por defecto */ }
   try {
     const historial = await api.cargarHistorial(30);
@@ -209,7 +211,6 @@ async function entrarApp() {
     agregarMsg("sistema", "No pude cargar la conversación anterior: " + err.message);
   }
   agregarMsg("jarvis", `${saludo()}, ${ajustes.nombre_trato}. Toque el reactor y hábleme.`);
-  mostrarPanel("panelChat");
   // Acciones sensibles que quedaron esperando confirmación (p. ej. desde otro dispositivo)
   try {
     for (const a of await api.accionesPendientes()) mostrarTarjeta(a);
