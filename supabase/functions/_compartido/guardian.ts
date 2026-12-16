@@ -62,6 +62,7 @@ export interface DatosSitio { nombre: string; categoria: CategoriaGuardian; url:
 const SIN_BARRIDO = {
   estado: null, ms: null, ultima_revision: null, detalle: null, huella: null, scripts: null,
   huella_buena: null, scripts_buenos: null, problema: null, problema_desde: null, seguidos: 0, avisado: null, aprobado: null,
+  aviso_tipo: null, aviso_en: null,
 };
 
 /** "dueño/repo", o también la dirección https://github.com/dueño/repo. Vacío = sin repositorio. */

@@ -12,8 +12,12 @@
 // barridos seguidos con el mismo problema (el cambio, al primero), un solo
 // aviso por problema y otro cuando se normaliza. Lo grave (caída, scripts,
 // redirección) a cualquier hora; lo leve (lentitud, cambio) de 8 a 22.
-// Un cambio coincidente con una publicación del dueño en GitHub (commit o
-// Pages en la última hora) se acepta solo, salvo que traiga scripts nuevos.
+// El mismo problema de la misma app no se vuelve a avisar dentro de la
+// espera (24 h lo leve, 3 h lo grave), aunque vaya y venga. Todos los
+// avisos de un barrido salen juntos, en un solo mensaje.
+// Un cambio se acepta solo si el repositorio tiene una publicación del dueño
+// (commit o Pages) posterior a la última versión aprobada, salvo que traiga
+// scripts nuevos.
 // Seguridad: cada dirección y cada redirección se vuelven a validar; las
 // redirecciones a otro dominio NO se siguen; 10 s y 2 MB como máximo.
 // =====================================================================
@@ -36,6 +40,8 @@ export type Problema = "caida" | "lento" | "cambio" | "scripts" | "redirige";
 const GRAVES = new Set<Problema>(["caida", "scripts", "redirige"]);
 /** Barridos seguidos que hacen falta para avisar. */
 const UMBRAL: Record<Problema, number> = { caida: 2, lento: 2, cambio: 1, scripts: 2, redirige: 2 };
+/** Tiempo en que no se repite el aviso del mismo problema en la misma app. */
+export const ESPERA_AVISO_MS = { leve: 24 * 3600e3, grave: 3 * 3600e3 };
 
 // ---------------------------------------------------------------------
 // Piezas puras (con pruebas)
@@ -103,6 +109,11 @@ export interface Fila {
   avisado: Problema | null;
   huella_buena: string | null;
   scripts_buenos: string[] | null;
+  /** Cuándo se aprobó la versión buena (ISO). */
+  aprobado?: string | null;
+  /** Último problema que se avisó de verdad por Telegram, y cuándo. */
+  aviso_tipo?: Problema | null;
+  aviso_en?: string | null;
 }
 
 export interface Evaluacion {
@@ -147,14 +158,49 @@ export function evaluar(f: Fila, r: Resultado, op: { publicoReciente: boolean; d
 
   let aviso: Evaluacion["aviso"] = null;
   if (problema && seguidos >= UMBRAL[problema] && f.avisado !== problema && (grave || op.dia)) {
-    aviso = { texto: textoAviso(f.nombre, problema, r, nuevos), grave };
     cambios.avisado = problema;
+    if (!yaAvisadoHace(f, problema, op.ahora)) {
+      aviso = { texto: textoAviso(f.nombre, problema, r, nuevos), grave };
+      Object.assign(cambios, { aviso_tipo: problema, aviso_en: op.ahora.toISOString() });
+    }
   } else if (!problema && f.avisado) {
     // Volvió a la normalidad: se avisa si lo que se había avisado era grave o si es de día
     if (GRAVES.has(f.avisado) || op.dia) aviso = { texto: `✅ ${f.nombre} volvió a la normalidad.`, grave: false };
     cambios.avisado = null;
   }
   return { cambios, aviso, autoAprobado };
+}
+
+/** ¿Ya se avisó este mismo problema de esta app dentro de la espera? */
+export function yaAvisadoHace(f: Pick<Fila, "aviso_tipo" | "aviso_en">, p: Problema, ahora: Date): boolean {
+  if (f.aviso_tipo !== p || !f.aviso_en) return false;
+  const pasado = ahora.getTime() - new Date(f.aviso_en).getTime();
+  return pasado >= 0 && pasado < (GRAVES.has(p) ? ESPERA_AVISO_MS.grave : ESPERA_AVISO_MS.leve);
+}
+
+/**
+ * ¿Hay una publicación posterior a la versión aprobada? Sin fecha de aprobación,
+ * vale la de la última hora. Fechas futuras o rotas no cuentan.
+ */
+export function publicadoDespues(fechas: (string | null | undefined)[], aprobado: string | null | undefined, ahora: Date): boolean {
+  const desde = aprobado ? new Date(aprobado).getTime() : ahora.getTime() - VENTANA_PUBLICACION_MS;
+  return fechas.some((f) => {
+    const t = f ? new Date(f).getTime() : NaN;
+    return Number.isFinite(t) && t > desde && t <= ahora.getTime() + 60e3;
+  });
+}
+
+/** Junta los avisos de un barrido en mensajes que entren en Telegram (máx. 3900 caracteres). */
+export function juntarAvisos(textos: string[], max = 3900): string[] {
+  const mensajes: string[] = [];
+  let actual = "";
+  for (const t of textos) {
+    const parte = t.slice(0, max);
+    if (actual && actual.length + 2 + parte.length > max) { mensajes.push(actual); actual = ""; }
+    actual = actual ? actual + "\n\n" + parte : parte;
+  }
+  if (actual) mensajes.push(actual);
+  return mensajes;
 }
 
 function detalle(p: Problema | null, r: Resultado, nuevos: string[], seguidos: number): string | null {
@@ -265,13 +311,12 @@ export async function visitar(url: string, pedir: typeof fetch = fetch): Promise
 // El barrido completo
 // ---------------------------------------------------------------------
 
-/** ¿Hubo un commit o una publicación de Pages en la última hora? (si no se puede saber: no) */
-async function publicoReciente(repo: string | null, ahora: Date): Promise<boolean> {
+/** ¿Hubo un commit o una publicación de Pages después de la versión aprobada? (si no se puede saber: no) */
+async function publicoReciente(repo: string | null, aprobado: string | null | undefined, ahora: Date): Promise<boolean> {
   if (!repo || !githubConfigurado()) return false;
-  const reciente = (f?: string) => !!f && ahora.getTime() - new Date(f).getTime() < VENTANA_PUBLICACION_MS;
   try {
     const [commits, pages] = await Promise.all([ultimosCommits(repo, 1), ultimaPublicacion(repo).catch(() => null)]);
-    return reciente(commits[0]?.fecha) || reciente(pages?.fecha);
+    return publicadoDespues([commits[0]?.fecha, pages?.fecha], aprobado, ahora);
   } catch {
     return false;
   }
@@ -287,31 +332,47 @@ export async function barrer(
   const hora = utcALocal(ahora, op.zona).hora;
   const dia = hora >= "08:00" && hora < "22:00";
   const { data, error } = await db.from("vigia_sitios")
-    .select("id, nombre, url, repo, estado, problema, seguidos, avisado, huella_buena, scripts_buenos")
+    .select("id, nombre, url, repo, estado, problema, seguidos, avisado, huella_buena, scripts_buenos, aprobado, aviso_tipo, aviso_en")
     .eq("user_id", userId).eq("activo", true).order("id").limit(50);
   if (error) throw new Error("leer apps vigiladas: " + error.message);
   const filas = (data ?? []) as Fila[];
   const resumen: ResumenBarrido = { revisadas: filas.length, ok: 0, avisos: 0, alertas: 0, enviados: 0, aprobadas_solas: 0 };
 
+  const pendientes: { f: Fila; texto: string }[] = [];
   const una = async (f: Fila) => {
     const r = await visitar(f.url, op.pedir);
     const cambio = r.ok && !!f.huella_buena && r.huella !== f.huella_buena;
-    const ev = evaluar(f, r, { publicoReciente: cambio ? await publicoReciente(f.repo, ahora) : false, dia, ahora });
+    const ev = evaluar(f, r, { publicoReciente: cambio ? await publicoReciente(f.repo, f.aprobado, ahora) : false, dia, ahora });
     // Condición sobre la fila leída: si el dueño la editó o aprobó mientras tanto, no se pisa
     const { error: e } = await db.from("vigia_sitios").update(ev.cambios).eq("id", f.id).eq("user_id", userId).eq("url", f.url);
     if (e) throw new Error("guardar barrido: " + e.message);
     const estado = ev.cambios.estado;
     if (estado === "ok") resumen.ok++; else if (estado === "alerta") resumen.alertas++; else resumen.avisos++;
     if (ev.autoAprobado) resumen.aprobadas_solas++;
-    if (ev.aviso && op.chatId) {
-      try { await enviar(op.chatId, ev.aviso.texto); resumen.enviados++; } catch (x) {
-        // Si no salió, se vuelve a intentar en el próximo barrido
-        console.error("guardián: aviso no enviado:", (x as Error).message);
-        await db.from("vigia_sitios").update({ avisado: f.avisado }).eq("id", f.id);
-      }
-    }
+    if (ev.aviso && op.chatId) pendientes.push({ f, texto: ev.aviso.texto });
   };
   for (let i = 0; i < filas.length; i += EN_PARALELO) await Promise.all(filas.slice(i, i + EN_PARALELO).map(una));
+
+  // Todos los avisos del barrido en un solo mensaje (Telegram frena las ráfagas)
+  if (pendientes.length && op.chatId) {
+    const mensajes = juntarAvisos(pendientes.map((p) => p.texto));
+    let salieron = 0;
+    for (const m of mensajes) {
+      try { await enviar(op.chatId, m); salieron++; } catch (x) {
+        console.error("guardián: aviso no enviado:", (x as Error).message);
+        break;
+      }
+    }
+    if (salieron === mensajes.length) resumen.enviados = pendientes.length;
+    else {
+      // Si no salió todo, se deja como estaba y se vuelve a intentar en el próximo barrido
+      // (puede repetirse alguno que ya llegó; es preferible a perder un aviso)
+      for (const { f } of pendientes) {
+        await db.from("vigia_sitios").update({ avisado: f.avisado ?? null, aviso_tipo: f.aviso_tipo ?? null, aviso_en: f.aviso_en ?? null })
+          .eq("id", f.id).eq("user_id", userId);
+      }
+    }
+  }
 
   // Sin nombres ni direcciones en la auditoría: solo cantidades
   await registrarActividad(userId, {

@@ -3,7 +3,7 @@
 // Autor: Maldonado Jorge Matias
 // =====================================================================
 import { assert, assertEquals } from "jsr:@std/assert@1.0.13";
-import { evaluar, type Fila, huellaDe, ipPrivada, mismoSitio, type Resultado, scriptsExternos, visitar } from "../_compartido/guardian-barrido.ts";
+import { evaluar, type Fila, huellaDe, ipPrivada, juntarAvisos, mismoSitio, publicadoDespues, type Resultado, scriptsExternos, visitar } from "../_compartido/guardian-barrido.ts";
 import { normalizarRepo } from "../_compartido/guardian.ts";
 import { informeGuardian } from "../_compartido/herramientas/guardian.ts";
 
@@ -162,4 +162,50 @@ Deno.test("guardián: el repositorio se guarda con el nombre exacto de GitHub", 
   } finally {
     Deno.env.delete("GITHUB_TOKEN");
   }
+});
+
+// ---------------------------------------------------------------------
+// Avisos sin repetición (arreglo de los avisos repetidos)
+// ---------------------------------------------------------------------
+Deno.test("guardián: el mismo cambio no se vuelve a avisar dentro de las 24 horas, aunque se haya borrado la marca", () => {
+  const hace2h = new Date(AHORA.getTime() - 2 * 3600e3).toISOString();
+  const e = evaluar(fila({ avisado: null, aviso_tipo: "cambio", aviso_en: hace2h }), sano({ huella: OTRA }), de);
+  assertEquals(e.aviso, null);
+  assertEquals(e.cambios.avisado, "cambio"); // queda marcado como avisado, sin mandar nada
+  assertEquals(e.cambios.aviso_en, undefined); // la hora del último aviso real no se toca
+
+  const hace25h = new Date(AHORA.getTime() - 25 * 3600e3).toISOString();
+  const otraVez = evaluar(fila({ aviso_tipo: "cambio", aviso_en: hace25h }), sano({ huella: OTRA }), de);
+  assert(otraVez.aviso?.texto.includes("cambió"));
+  assertEquals(otraVez.cambios.aviso_tipo, "cambio");
+  assertEquals(otraVez.cambios.aviso_en, AHORA.toISOString());
+});
+
+Deno.test("guardián: lo grave espera 3 horas y un problema distinto avisa enseguida", () => {
+  const hace1h = new Date(AHORA.getTime() - 3600e3).toISOString();
+  const caidaOtraVez = evaluar(fila({ problema: "caida", seguidos: 1, aviso_tipo: "caida", aviso_en: hace1h }), caida, de);
+  assertEquals(caidaOtraVez.aviso, null);
+  const hace4h = new Date(AHORA.getTime() - 4 * 3600e3).toISOString();
+  assert(evaluar(fila({ problema: "caida", seguidos: 1, aviso_tipo: "caida", aviso_en: hace4h }), caida, de).aviso?.grave);
+  // Avisado un cambio hace un rato: una caída sí se avisa
+  assert(evaluar(fila({ problema: "caida", seguidos: 1, aviso_tipo: "cambio", aviso_en: hace1h }), caida, de).aviso?.grave);
+});
+
+Deno.test("guardián: se acepta solo lo publicado después de la versión aprobada", () => {
+  const aprobado = "2026-12-07T10:00:00Z";
+  assert(publicadoDespues(["2026-12-08T03:19:00Z"], aprobado, AHORA)); // publicado después, aunque no en la última hora: vale
+  assert(!publicadoDespues(["2026-12-06T10:00:00Z"], aprobado, AHORA)); // anterior a la aprobación: no
+  assert(!publicadoDespues([null, undefined, "roto"], aprobado, AHORA));
+  assert(!publicadoDespues(["2027-01-01T00:00:00Z"], aprobado, AHORA)); // fecha futura: no
+  // Sin fecha de aprobación: solo la última hora
+  assert(publicadoDespues([new Date(AHORA.getTime() - 30 * 60e3).toISOString()], null, AHORA));
+  assert(!publicadoDespues([new Date(AHORA.getTime() - 3 * 3600e3).toISOString()], null, AHORA));
+});
+
+Deno.test("guardián: los avisos de un barrido salen juntos en un mensaje", () => {
+  assertEquals(juntarAvisos(["uno", "dos", "tres"]), ["uno\n\ndos\n\ntres"]);
+  assertEquals(juntarAvisos([]), []);
+  const largos = juntarAvisos(["a".repeat(3000), "b".repeat(3000)]);
+  assertEquals(largos.length, 2); // no entran juntos: dos mensajes
+  assert(largos.every((m) => m.length <= 3900));
 });

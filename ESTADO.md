@@ -13,6 +13,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **98 %** · **Fase D1 — Registro a prueba de alteraciones.** Publicada en el backend y en la app, versión 31. Quedan la defensa D2 y la Fase 7, Agentes.
 
 ## Último trabajo hecho
+- Guardián: los avisos de cambio se repetían cada 15 o 30 minutos. Ahora llegan todos juntos en un solo mensaje.
+- El mismo aviso de una app no se repite en 24 horas. Lo grave, en 3 horas.
+- Un cambio se acepta solo si en GitHub hay una publicación posterior a la última aprobación, aunque sea de días atrás.
+- HOT DOG 369: librerías actualizadas y publicadas. Se cerraron los 7 avisos de GitHub.
 - Planeta holográfico publicado en la web y en la app de Android, versión 30.
 - Los 13 avisos de código venían de la clave pública del Panel JMM. El dueño limitó la clave en Google Cloud y cerró los avisos.
 - Defensa D1: cada fila del registro de actividad lleva una huella encadenada a la anterior.
@@ -178,6 +182,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Una app nueva con el script del Panel JMM abre otro aviso de clave en GitHub. Hay que cerrarlo una vez, con «Won't fix».
 
 ## Próximos pasos
+- Aprobar el despliegue del backend con el arreglo del Guardián.
+- En Guardián, cargar el repositorio de cada app y aprobar la versión de las que avisan cambio.
 - Al otro día, después de las 8, mirar la pestaña Actividad: tiene que decir «Registro íntegro».
 - Mirar el planeta en el celular y en la PC.
 - Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.

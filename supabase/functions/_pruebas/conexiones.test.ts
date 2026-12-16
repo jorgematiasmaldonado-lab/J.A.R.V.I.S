@@ -57,6 +57,35 @@ Deno.test("Telegram: texto plano, recortado y con botones; el token nunca aparec
   }
 });
 
+Deno.test("Telegram: si pide frenar (429), espera lo indicado y reintenta una vez", async () => {
+  const original = globalThis.fetch;
+  Deno.env.set("TELEGRAM_BOT_TOKEN", "TOKEN-DE-PRUEBA");
+  let llamadas = 0;
+  globalThis.fetch = (() => {
+    llamadas++;
+    return Promise.resolve(llamadas === 1
+      ? new Response(JSON.stringify({ ok: false, error_code: 429, description: "Too Many Requests", parameters: { retry_after: 0 } }), { status: 429 })
+      : new Response(JSON.stringify({ ok: true, result: { message_id: 8 } })));
+  }) as typeof fetch;
+  try {
+    assertEquals(await enviar(42, "hola"), 8);
+    assertEquals(llamadas, 2);
+    // Si pide esperar demasiado, no se queda colgado: falla y el barrido reintenta después
+    llamadas = 0;
+    globalThis.fetch = (() => {
+      llamadas++;
+      return Promise.resolve(new Response(JSON.stringify({ ok: false, error_code: 429, parameters: { retry_after: 60 } }), { status: 429 }));
+    }) as typeof fetch;
+    let fallo = false;
+    try { await enviar(42, "hola"); } catch { fallo = true; }
+    assert(fallo);
+    assertEquals(llamadas, 1);
+  } finally {
+    globalThis.fetch = original;
+    Deno.env.delete("TELEGRAM_BOT_TOKEN");
+  }
+});
+
 Deno.test("Google: URL de autorización con PKCE, permiso mínimo y acceso permanente", async () => {
   const { verificador, desafio } = await pkce();
   assert(verificador.length >= 43 && /^[A-Za-z0-9_-]+$/.test(verificador));

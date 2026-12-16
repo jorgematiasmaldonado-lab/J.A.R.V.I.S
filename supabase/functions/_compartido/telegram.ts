@@ -24,14 +24,25 @@ export function telegramConfigurado(): boolean {
   return !!Deno.env.get("TELEGRAM_BOT_TOKEN");
 }
 
-async function llamar(metodo: string, cuerpo: Record<string, unknown>): Promise<Record<string, unknown>> {
+/** Espera máxima que se acepta cuando Telegram pide frenar (código 429). */
+export const ESPERA_MAXIMA_TELEGRAM_S = 5;
+
+async function llamar(metodo: string, cuerpo: Record<string, unknown>, reintento = true): Promise<Record<string, unknown>> {
   const r = await fetch(`${api()}/bot${token()}/${metodo}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cuerpo),
     signal: AbortSignal.timeout(15_000),
   });
-  const j = await r.json().catch(() => ({})) as { ok?: boolean; result?: Record<string, unknown>; description?: string };
+  const j = await r.json().catch(() => ({})) as {
+    ok?: boolean; result?: Record<string, unknown>; description?: string; error_code?: number; parameters?: { retry_after?: number };
+  };
+  // Demasiados mensajes juntos: se espera lo que pide Telegram (si es poco) y se intenta una sola vez más
+  const espera = j.parameters?.retry_after;
+  if (!j.ok && reintento && (j.error_code === 429 || r.status === 429) && typeof espera === "number" && espera <= ESPERA_MAXIMA_TELEGRAM_S) {
+    await new Promise((listo) => setTimeout(listo, Math.max(espera, 0) * 1000));
+    return await llamar(metodo, cuerpo, false);
+  }
   // Nunca se incluye la URL (tiene el token) en los errores
   if (!j.ok) throw new ErrorTelegram(`Telegram rechazó ${metodo}: ${j.description ?? r.status}`);
   return j.result ?? {};
