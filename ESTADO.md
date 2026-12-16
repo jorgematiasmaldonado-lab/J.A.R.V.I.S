@@ -10,7 +10,7 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**98 %** · **Fase D1 — Registro a prueba de alteraciones.** Código listo: falta aprobar el backend en GitHub. Quedan la defensa D2 y la Fase 7, Agentes.
+**98 %** · **Fase D1 — Registro a prueba de alteraciones.** Publicada en el backend y en la app, versión 31. Quedan la defensa D2 y la Fase 7, Agentes.
 
 ## Último trabajo hecho
 - Planeta holográfico publicado en la web y en la app de Android, versión 30.
@@ -140,7 +140,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Decidir los arreglos de librerías que marcó la revisión: jsPDF, xlsx y supabase-js sin SRI en varias apps.
 - [x] Aprobar el plan de defensa ante intrusos (docs/PLAN-DEFENSA.md).
 - [x] Defensa D1: registro a prueba de alteraciones.
-- [ ] Aprobar el backend de la Defensa D1 en GitHub y mirar la pestaña Actividad al otro día.
+- [x] Aprobar el backend de la Defensa D1 en GitHub.
+- [ ] Mirar la pestaña Actividad al otro día, después de las 8: tiene que decir «Registro íntegro».
 - [ ] Defensa D2: prueba de ataque automática.
 - [x] Decidir la opción B: queda como mejora futura, fuera del 100 %.
 - [x] Planeta holográfico: elegida la opción núcleo para el Guardián.
@@ -177,7 +178,6 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Una app nueva con el script del Panel JMM abre otro aviso de clave en GitHub. Hay que cerrarlo una vez, con «Won't fix».
 
 ## Próximos pasos
-- Aprobar el backend de la Defensa D1 en GitHub.
 - Al otro día, después de las 8, mirar la pestaña Actividad: tiene que decir «Registro íntegro».
 - Mirar el planeta en el celular y en la PC.
 - Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.
