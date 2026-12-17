@@ -4,13 +4,13 @@
 > Lo actualiza Claude Code al final de cada sesión de trabajo (ver `CLAUDE.md`).
 
 **Autor:** Maldonado Jorge Matias
-**Última actualización:** 16/12/2026
+**Última actualización:** 17/12/2026
 
 ## Descripción
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase D2 — Prueba de ataque automática.** Lista y probada; falta aprobar el despliegue del backend. Quedan la Fase 7, Agentes, y el cierre.
+**99 %** · **Fase D2 — Prueba de ataque automática.** Publicada en el backend. Quedan la Fase 7, Agentes, y el cierre.
 
 ## Último trabajo hecho
 - Defensa D2: antes de cada publicación, GitHub ataca a Jarvis con más de 50 intentos. Si uno funciona, no se publica.
@@ -143,7 +143,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Aprobar el backend de la Defensa D1 en GitHub.
 - [ ] Mirar la pestaña Actividad al otro día, después de las 8: tiene que decir «Registro íntegro».
 - [x] Defensa D2: prueba de ataque automática.
-- [ ] Aprobar el backend de la Defensa D2 en GitHub.
+- [x] Aprobar el backend de la Defensa D2 en GitHub.
 - [x] Decidir la opción B: queda como mejora futura, fuera del 100 %.
 - [x] Planeta holográfico: elegida la opción núcleo para el Guardián.
 - [x] Planeta holográfico: aprobar el plan (docs/PLAN-PLANETA.md) para programarlo con three.js.
@@ -184,6 +184,5 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Al otro día, después de las 8, mirar la pestaña Actividad: tiene que decir «Registro íntegro».
 - Mirar el planeta en el celular y en la PC.
 - Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.
-- Aprobar el despliegue del backend de la Defensa D2.
 - Después: el plan de la Fase 7, Agentes.
 - Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
