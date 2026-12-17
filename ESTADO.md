@@ -13,11 +13,11 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **99 %** · **Fase 7 — Agentes Analista y Respuesta.** Publicada. Queda el cierre.
 
 ## Último trabajo hecho
-- Fase 7 publicada: el Analista arma incidentes con gravedad y explicación, y la Respuesta propone medidas con Confirmar.
-- Guardián: ahora recuerda las últimas 5 versiones aprobadas. Si una página alterna entre dos copias, ya no vuelve a avisar.
-- Guardián: el aviso de cambio dice qué parte de la página cambió, para saber si es algo suyo o no.
-- Guardián: un barrido que empezó antes de su aprobación ya no la pisa.
-- Desde afuera, las cinco apps que avisaban se ven siempre iguales: el detalle del aviso va a mostrar la causa.
+- Se encontró la causa de los avisos amarillos: cinco apps estaban cargadas con la página del repositorio en GitHub.
+- GitHub cambia esa página varias veces por día, por eso el Guardián avisaba «cambió» sin parar.
+- Ahora el servidor cambia solo una dirección de repositorio por la de la app publicada, y completa el repositorio.
+- Las cinco apps ya cargadas se corrigen solas al publicar el backend.
+- El aviso de cambio muestra qué parte cambió: así se encontró la causa.
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
 - [x] Cargar el cronograma real en DOCS y revisar la vista previa.
@@ -151,7 +151,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Plan detallado de la Fase 7, agentes Analista y Respuesta.
 - [x] Programar la Fase 7: Analista, Respuesta y panel en el Guardián.
 - [x] Aprobar el backend de la Fase 7 en GitHub.
-- [ ] Aprobar el backend del arreglo de versiones del Guardián y volver a aprobar las cinco apps una vez.
+- [x] Aprobar el backend del arreglo de versiones del Guardián.
+- [ ] Aprobar el backend que corrige la dirección de las cinco apps.
+- [ ] Cerrar como «Won't fix» el aviso de clave del Panel JMM en HOT DOG 369.
 - [ ] Preguntarle a Jarvis «¿qué está pasando?» y mirar la franja Analista en el Guardián.
 - [x] Revisar los 3 pedidos de Dependabot de las acciones de GitHub: aplicados.
 
@@ -182,8 +184,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Una app nueva con el script del Panel JMM abre otro aviso de clave en GitHub. Hay que cerrarlo una vez, con «Won't fix».
 
 ## Próximos pasos
-- Aprobar el backend del arreglo del Guardián.
-- Aprobar una vez más la versión de las cinco apps que avisan.
-- Si alguna vuelve a avisar, leer el detalle del aviso y pasárselo a Claude Code.
+- Aprobar el backend con la corrección de direcciones.
+- Mirar el Guardián: las cinco apps tienen que pasar a verde en el primer barrido.
+- Revisar los avisos de código de SR Gestoría que marcó el Analista.
 - Preguntarle a Jarvis «¿qué está pasando?» para probar al Analista.
 - Después, el cierre: simulacro de restauración, ficha técnica y ESTADO al 100 %.

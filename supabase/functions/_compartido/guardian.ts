@@ -90,10 +90,28 @@ export async function repoCanonico(repo: string | null, leer = datosRepo): Promi
   }
 }
 
+/**
+ * Si se pegó la dirección del REPOSITORIO (github.com/dueño/repo), la cambia
+ * por la de la app publicada en GitHub Pages (dueño.github.io/repo/).
+ * Vigilar github.com no sirve: GitHub cambia su propia página varias veces por día.
+ * Devuelve también el repositorio, para aprobar solo los cambios que publique el dueño.
+ */
+export function direccionPublicada(url: string): { url: string; repo: string | null } {
+  const u = new URL(url);
+  if (u.hostname !== "github.com" && u.hostname !== "www.github.com") return { url, repo: null };
+  const [dueno, repo] = u.pathname.split("/").filter(Boolean);
+  if (!dueno || !repo || !REPO_VALIDO.test(`${dueno}/${repo}`)) {
+    throw new ErrorGuardian("url_invalida", "esa es una página de GitHub: ponga la dirección donde está publicada la app (por ejemplo, usuario.github.io/mi-app/)");
+  }
+  const nombre = repo.replace(/\.git$/i, "");
+  return { url: `https://${dueno.toLowerCase()}.github.io/${nombre}/`, repo: `${dueno}/${nombre}` };
+}
+
 /** Crea (sin id) o edita (con id) una app vigilada. Devuelve su id. */
 export async function guardarSitio(userId: string, datos: DatosSitio, id?: number): Promise<number> {
-  const url = normalizarUrl(datos.url);
-  const repo = await repoCanonico(normalizarRepo(datos.repo));
+  const publicada = direccionPublicada(normalizarUrl(datos.url));
+  const url = publicada.url;
+  const repo = await repoCanonico(normalizarRepo(datos.repo) ?? publicada.repo);
   const fila = {
     nombre: datos.nombre.trim(), categoria: datos.categoria, url, activo: datos.activo ?? true, repo,
     ...(datos.registro_abierto === undefined ? {} : { registro_abierto: datos.registro_abierto }),

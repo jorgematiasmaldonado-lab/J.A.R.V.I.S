@@ -23,3 +23,11 @@ Deno.test("guardián: rechaza lo que podría apuntar a la red interna", () => {
     assertThrows(() => normalizarUrl(malo), ErrorGuardian, undefined, malo);
   }
 });
+
+Deno.test("guardián: la dirección del repositorio se cambia por la de la app publicada", async () => {
+  const { direccionPublicada } = await import("../_compartido/guardian.ts");
+  assertEquals(direccionPublicada("https://github.com/Dueno-Lab/Mi-App"), { url: "https://dueno-lab.github.io/Mi-App/", repo: "Dueno-Lab/Mi-App" });
+  assertEquals(direccionPublicada("https://github.com/dueno/app.git/tree/main"), { url: "https://dueno.github.io/app/", repo: "dueno/app" });
+  assertEquals(direccionPublicada("https://dueno.github.io/app/"), { url: "https://dueno.github.io/app/", repo: null });
+  assertThrows(() => direccionPublicada("https://github.com/dueno"), ErrorGuardian);
+});
