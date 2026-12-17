@@ -696,6 +696,12 @@ Dónde se ve: en la pestaña **Guardián**, la franja «🧠 ANALISTA» sobre la
 
 Costo: USD 0 (Gemini gratuito con tope diario). No crea issues en GitHub: el token sigue siendo de solo lectura.
 
+**Los agentes en pantalla** (`web/js/agentes.js`): Vigía (ojo, celeste), Analista (red de nodos, violeta) y Respuesta (escudo, dorado).
+- **Guardián:** fila arriba del radar en el celular, columna a la izquierda en pantallas anchas. El haz del Analista va a la app del incidente más grave, que queda con un anillo violeta. El de Respuesta es punteado mientras haya medidas esperando su Confirmar.
+- Al tocar un agente (o con su botón para lectores de pantalla) se abre su ficha: apps vigiladas y último barrido, incidentes y gravedad, o medidas listas. *Ver incidentes* abre la franja del Analista. La ficha no propone ni ejecuta nada.
+- **Cerebro:** fila de agentes sobre el núcleo, con su estado en la consola. Las consultas `estado_guardian`, `estado_codigo` y `estado_bases` pasan por el Vigía; `estado_incidentes` por el Analista; `proponer_medida` por Respuesta.
+- Los datos salen de lo que la app ya lee con RLS (apps vigiladas e incidentes abiertos). Sin librerías nuevas.
+
 ## Internet y automatización (Fase 8)
 
 **Jarvis con más internet, gratis y sin claves:**

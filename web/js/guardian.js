@@ -17,6 +17,8 @@
 //   7:    incidentes del Analista (señales juntas, gravedad, explicación y
 //         pasos) con las medidas del catálogo: cada botón solo arma la
 //         tarjeta Confirmar en el Chat. Nada se ejecuta desde acá.
+//   Agentes: Vigía, Analista y Respuesta arriba del radar (agentes.js), con
+//         haces hacia la app del incidente y una ficha al tocarlos.
 // Los nombres y direcciones solo se leen de la base del dueño (RLS) y se
 // muestran con textContent o en el canvas: nunca como HTML.
 // =====================================================================
@@ -24,6 +26,7 @@
 import * as api from "./api.js";
 import { $, el } from "./ui.js";
 import * as planeta from "./planeta.js";
+import { estadoAgentes, emblema, rotulo, haz, marcaIncidente } from "./agentes.js";
 
 // ---------------- Colores y utilidades ----------------
 const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", ROJO = "248,113,113", ORO = "251,191,36";
@@ -50,6 +53,7 @@ let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
 let sitios = [], codigo = [], repos = [], bases = [], sensores = [], incidentes = [];
 let resumen = { sistemas: 0, enLinea: 0, alerta: false, app: null };
+let agentes = estadoAgentes(), posAgentes = [], fichaAbierta = null, BANDA = 0;
 const reloj = () => performance.now() / 1000;
 
 // ---------------- Rayos ----------------
@@ -223,6 +227,8 @@ async function cargar() {
   listaCodigo();
   listaBases();
   panelIncidentes();
+  agentes = estadoAgentes(sitios, incidentes);
+  if (fichaAbierta) fichaAgente(fichaAbierta);
 }
 
 /** Ubica cada app en una órbita, repartidas para que no se encimen. */
@@ -451,6 +457,8 @@ function dibujar() {
     }
   });
 
+  hacesAgentes(t, pos);
+
   // Núcleo J.A.R.V.I.S.
   const alerta = resumen.alerta;
   const enEspera = sitios.length > 0 && sitios.every((s) => !s.estado);
@@ -533,6 +541,76 @@ function dibujar() {
   });
 
   dibujarRepos(t);
+  dibujarAgentes(t, pos);
+}
+
+// ---------------- Agentes (Vigía, Analista, Respuesta) ----------------
+/** En el celular, fila arriba del radar; en pantallas anchas, columna a la izquierda. */
+function ubicarAgentes() {
+  if (BANDA) {
+    const sep = Math.min(W * .3, 125);
+    posAgentes = agentes.map((a, i) => ({ a, x: cx + (i - 1) * sep, y: i === 1 ? 30 : 38 }));
+  } else {
+    posAgentes = agentes.map((a, i) => ({ a, x: Math.max(52, cx - R * 1.45), y: cy + (i - 1) * 84 }));
+  }
+}
+const appDe = (pos, id) => (id == null ? null : pos.find((p) => p.s.id === id) ?? null);
+function hacesAgentes(t, pos) {
+  ubicarAgentes();
+  const quieto = reducido, nucleo = { x: cx, y: cy - R * .3 };
+  for (const i of incidentes) { const p = appDe(pos, i.sitio_id); if (p) marcaIncidente(g, p.x, p.y, t); }
+  for (const { a, x, y } of posAgentes) {
+    const destino = appDe(pos, a.sitio) ?? nucleo, sale = BANDA ? { x, y: y + 15 } : { x: x + 15, y };
+    const curva = a.id === "vigia" ? -30 : a.id === "analista" ? -50 : 40;
+    haz(g, sale.x, sale.y, destino.x, destino.y, a.c, t, {
+      punteado: a.id === "respuesta", vel: a.id === "respuesta" ? .35 : .5, curva,
+      alfa: a.act > .3 ? .45 : .14, quieto: quieto || a.act <= .3,
+    });
+  }
+}
+function dibujarAgentes(t) {
+  if (BANDA) rotulo(g, "AGENTES", cx, 8, 8.5, "221,214,254", .6, 700, 4);
+  for (const { a, x, y } of posAgentes) {
+    emblema(g, x, y, 14, a, t, fichaAbierta === a.id ? 1 : a.act);
+    rotulo(g, a.nombre, x, y + 27, 9.5, "224,247,255", .95, 700, 2.2);
+    rotulo(g, a.est, x, y + 39, 7.5, a.c2, .85, 500, 1);
+  }
+}
+function fichaAgente(id) {
+  const a = agentes.find((x) => x.id === id), caja = $("gdAgente");
+  if (!a) return;
+  fichaAbierta = id;
+  caja.style.setProperty("--c", a.c);
+  const cab = el("div", "gd-agente-cab");
+  const ico = document.createElement("canvas");
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  ico.width = ico.height = 34 * dpr; ico.style.width = ico.style.height = "34px"; ico.setAttribute("aria-hidden", "true");
+  const gi = ico.getContext("2d"); gi.scale(dpr, dpr); emblema(gi, 17, 17, 11, a, 0, 1);
+  const tit = el("div", "flex-1 min-w-0");
+  tit.append(el("b", "", a.nombre), el("div", "gd-agente-que", a.que));
+  const cerrarF = el("button", "gd-agente-x", "✕");
+  cerrarF.setAttribute("aria-label", "Cerrar la ficha");
+  cerrarF.onclick = () => { caja.hidden = true; fichaAbierta = null; };
+  cab.append(ico, tit, cerrarF);
+  const cuerpo = el("ul", "gd-agente-datos");
+  for (const l of a.ficha) cuerpo.append(el("li", "", l));
+  caja.replaceChildren(cab, cuerpo);
+  if (a.id !== "vigia" && incidentes.length) {
+    const ver = el("button", "gd-agente-ver", "VER INCIDENTES ›");
+    ver.onclick = () => {
+      caja.hidden = true; fichaAbierta = null;
+      if ($("gdIncLista").hidden) $("gdIncBoton").click();
+      $("gdIncidentes").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    caja.append(ver);
+  }
+  caja.hidden = false;
+}
+function tocarLienzo(ev) {
+  const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const p = posAgentes.find((q) => Math.hypot(q.x - x, q.y - y) < 28);
+  if (p) fichaAgente(p.a.id);
+  else if (fichaAbierta) { $("gdAgente").hidden = true; fichaAbierta = null; }
 }
 
 /** Repositorios sin app (Fase 6B): rombos chicos en una órbita intermedia, con el estado del código. */
@@ -587,9 +665,11 @@ function ajustarTamano() {
   const dpr = Math.min(devicePixelRatio || 1, 3);
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   const vertical = H > W;
-  cx = W / 2; cy = H / 2;
+  // En el celular se reserva una franja arriba para los agentes
+  BANDA = vertical ? 84 : 0;
+  cx = W / 2; cy = (H + BANDA) / 2;
   // Las etiquetas necesitan ~40 px fuera de la órbita mayor
-  R = Math.max(40, Math.min(vertical ? W * .44 : W * .40, (H - 90) * .5));
+  R = Math.max(40, Math.min(vertical ? W * .44 : W * .40, (H - 90 - BANDA) * .5));
   crearFondo(dpr);
 }
 
@@ -850,6 +930,7 @@ export function abrir() {
 export function cerrar() {
   if (!$("gdAdmin").hidden) mostrarAdmin(false);
   $("gdAlerta").hidden = true;
+  $("gdAgente").hidden = true; fichaAbierta = null;
   corriendo = false;
   cancelAnimationFrame(rafId); clearTimeout(rafId);
   clearInterval(temporizador);
@@ -864,3 +945,6 @@ export function pantallaCompleta() {
 
 new ResizeObserver(() => { if (corriendo) ajustarTamano(); }).observe($("guardianLienzo"));
 $("btnGuardianCompleta").onclick = pantallaCompleta;
+$("canvasGuardian").addEventListener("click", tocarLienzo);
+// Lectores de pantalla y teclado: un botón invisible por agente
+document.querySelectorAll("#gdAgentesBotones [data-agente]").forEach((b) => { b.onclick = () => fichaAgente(b.dataset.agente); });

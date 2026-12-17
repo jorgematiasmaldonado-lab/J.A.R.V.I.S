@@ -13,6 +13,7 @@ const ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest", "css/jarvis.css",
   "js/app.js", "js/api.js", "js/auth.js", "js/config.js", "js/supa.js", "js/ui.js", "js/voz.js", "js/paneles.js", "js/organizacion.js", "js/cerebro.js",
   "js/guardian.js",
+  "js/agentes.js",
   "js/planeta.js", // three.js y el mapa del planeta se guardan solos la primera vez que se usan
   "js/palabra.js",
   "js/escucha.js",

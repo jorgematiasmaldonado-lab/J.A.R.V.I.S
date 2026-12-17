@@ -97,6 +97,27 @@ test("Cerebro: se abre, dibuja (con rayos de sinapsis) y no da errores", async (
   } finally { await j.cerrar(); }
 });
 
+test("Cerebro: los agentes muestran su estado real y atienden las consultas del Guardián", async () => {
+  const sitios = [{ id: 1, nombre: "Ventas", categoria: "ventas", url: "https://demo.github.io/", activo: true, estado: "ok", ultima_revision: new Date().toISOString() }];
+  const incidentes = [{ id: 2, nombre: "Ventas", sitio_id: 1, tipos: ["cambio", "scripts"], gravedad: 90, medidas: ["silenciar_app"], creado: new Date().toISOString() }];
+  const j = await abrir({ viewport: { width: 412, height: 915 }, rest: { "/rest/v1/vigia_sitios": () => sitios, "/rest/v1/incidentes": () => incidentes } });
+  const p = j.pagina;
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('[data-panel="panelCerebro"]');
+    await p.waitForFunction(() => /analista · 1 incidente · 90/.test(document.querySelector("#consolaCerebro").textContent));
+    const consola = await p.textContent("#consolaCerebro");
+    assert.match(consola, /vigía · vigilando · 1 app/);
+    assert.match(consola, /respuesta · 1 medida lista/);
+    // Una consulta que usa proponer_medida pasa por el agente Respuesta (solo el nombre de la función)
+    await p.evaluate(async () => (await import("./js/cerebro.js")).traza({ tipo: "herramienta", nombre: "proponer_medida" }));
+    await p.waitForFunction(() => /proponer_medida\(\)/.test(document.querySelector("#consolaCerebro").textContent));
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
+
 test("onda de voz: aparece solo mientras Jarvis habla; Acerca de muestra el logo y el contacto", async () => {
   const j = await abrir();
   try {

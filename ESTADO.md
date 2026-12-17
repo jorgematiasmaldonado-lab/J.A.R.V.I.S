@@ -13,11 +13,13 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 **99 %** · **Fase 7 — Agentes Analista y Respuesta.** Publicada. Queda el cierre.
 
 ## Último trabajo hecho
-- Se encontró la causa de los avisos amarillos: cinco apps estaban cargadas con la página del repositorio en GitHub.
-- GitHub cambia esa página varias veces por día, por eso el Guardián avisaba «cambió» sin parar.
-- Ahora el servidor cambia solo una dirección de repositorio por la de la app publicada, y completa el repositorio.
-- Las cinco apps ya cargadas se corrigen solas al publicar el backend.
-- El aviso de cambio muestra qué parte cambió: así se encontró la causa.
+- Los tres agentes ya se ven en pantalla: Vigía, Analista y Respuesta.
+- En el Guardián están arriba del radar. El Analista apunta a la app con problemas.
+- Al tocar un agente se abre su ficha con datos reales. No ejecuta nada.
+- En el Cerebro aparecen sobre el núcleo y escriben su estado en la consola.
+- SR Gestoría: se corrigieron los avisos de seguridad del código y la rama ya está en main.
+- La Caja de SR Gestoría ya no guarda el email ni el CUIL en el celular.
+
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
 - [x] Cargar el cronograma real en DOCS y revisar la vista previa.
@@ -155,6 +157,9 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Aprobar el backend que corrige la dirección de las cinco apps.
 - [ ] Cerrar como «Won't fix» el aviso de clave del Panel JMM en HOT DOG 369.
 - [ ] Preguntarle a Jarvis «¿qué está pasando?» y mirar la franja Analista en el Guardián.
+- [x] Corregir los avisos de código de SR Gestoría y unir la rama a main.
+- [x] Dibujar los agentes en el Cerebro y en el Guardián.
+- [ ] Aprobar el despliegue de la web con los agentes.
 - [x] Revisar los 3 pedidos de Dependabot de las acciones de GitHub: aplicados.
 
 ## Problemas conocidos
@@ -184,8 +189,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Una app nueva con el script del Panel JMM abre otro aviso de clave en GitHub. Hay que cerrarlo una vez, con «Won't fix».
 
 ## Próximos pasos
-- Aprobar el backend con la corrección de direcciones.
-- Mirar el Guardián: las cinco apps tienen que pasar a verde en el primer barrido.
-- Revisar los avisos de código de SR Gestoría que marcó el Analista.
-- Preguntarle a Jarvis «¿qué está pasando?» para probar al Analista.
+- Aprobar el despliegue de la app web con los agentes.
+- Aprobar el backend con la corrección de direcciones, si todavía no se aprobó.
+- Mirar el Guardián: las apps tienen que pasar a verde y los incidentes de SR Gestoría cerrarse solos.
+- Preguntarle a Jarvis «¿qué está pasando?» y mirar al Analista en el Cerebro.
 - Después, el cierre: simulacro de restauración, ficha técnica y ESTADO al 100 %.

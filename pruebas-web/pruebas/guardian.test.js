@@ -374,3 +374,61 @@ test("guardián: incidentes del Analista con pasos, medida que solo arma la tarj
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
+
+test("guardián: los tres agentes con estado real, ficha sin HTML y toque en el radar", async () => {
+  const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
+  const lista = [
+    { id: 1, nombre: "Ventas", categoria: "ventas", url: "https://demo-ventas.github.io/", repo: null, activo: true, estado: "ok", ms: 200, ultima_revision: hace(4), detalle: null, huella: "a" },
+    { id: 2, nombre: "Stock", categoria: "stock", url: "https://demo-stock.github.io/", repo: null, activo: true, estado: "aviso", problema: "cambio", ms: 210, ultima_revision: hace(4), detalle: "cambió", huella: "b" },
+  ];
+  const incidentes = [{ id: 7, nombre: "<img src=x onerror=alert(1)>", sitio_id: 2, tipos: ["cambio", "codigo_grave"], gravedad: 85,
+    explicacion: "Cambió y tiene código riesgoso.", explicada_con_ia: false, pasos: [], medidas: ["silenciar_app", "aprobar_version"], creado: hace(30) }];
+  const j = await abrir({ rest: { "/rest/v1/vigia_sitios": () => lista, "/rest/v1/incidentes": () => incidentes } });
+  const p = j.pagina;
+  try {
+    await p.setViewportSize({ width: 412, height: 915 });
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForSelector("#gdIncidentes:not([hidden])");
+
+    // Analista: ficha por el botón accesible, con los datos reales y el nombre como texto
+    await p.focus('#gdAgentesBotones [data-agente="analista"]'); await p.keyboard.press("Enter");
+    await p.waitForSelector("#gdAgente:not([hidden])");
+    const ficha = await p.textContent("#gdAgente");
+    assert.match(ficha, /ANALISTA/);
+    assert.match(ficha, /abiertos: 1 · gravedad máx\. 85\/100/);
+    assert.match(ficha, /<img src=x/, "el nombre se muestra como texto");
+    assert.equal(await p.locator("#panelGuardian img").count(), 0);
+    // "Ver incidentes" abre la lista del Analista
+    await p.click("#gdAgente >> text=VER INCIDENTES");
+    await p.waitForSelector("#gdIncLista:not([hidden])");
+    assert.ok(await p.isHidden("#gdAgente"));
+
+    // Respuesta: cuenta las medidas, sin ejecutar nada
+    await p.focus('#gdAgentesBotones [data-agente="respuesta"]'); await p.keyboard.press("Enter");
+    assert.match(await p.textContent("#gdAgente"), /medidas listas: 2/);
+    assert.ok(!j.registro.acciones.some((a) => a.accion === "incidente_medida" || a.accion === "confirmar"), "abrir la ficha no propone ni ejecuta");
+
+    // Vigía: tocar su emblema en el radar abre su ficha (fila de arriba en el celular)
+    await p.click("#gdAgente .gd-agente-x");
+    const caja = await p.locator("#canvasGuardian").boundingBox();
+    const sep = Math.min(caja.width * .3, 125);
+    await p.mouse.click(caja.x + caja.width / 2 - sep, caja.y + 38);
+    await p.waitForSelector("#gdAgente:not([hidden])");
+    assert.match(await p.textContent("#gdAgente"), /apps vigiladas: 2[\s\S]*con aviso ahora: 1/);
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});
+
+test("agentes: el módulo está en la caché y resume sin incidentes", async () => {
+  assert.match(fs.readFileSync(`${__dirname}/../../web/sw.js`, "utf8"), /"js\/agentes\.js"/);
+  const { estadoAgentes } = await import("../../web/js/agentes.js");
+  const [v, a, r] = estadoAgentes([{ activo: true, estado: "ok" }, { activo: false }], []);
+  assert.equal(v.est, "VIGILANDO · 1 APP");
+  assert.equal(a.est, "SIN INCIDENTES");
+  assert.equal(r.est, "EN ESPERA");
+  assert.equal(a.sitio, null);
+  assert.deepEqual(estadoAgentes().map((x) => x.est), ["SIN APPS", "SIN INCIDENTES", "EN ESPERA"]);
+});

@@ -13,11 +13,15 @@
 //   - Sinapsis: rayos entre neuronas vecinas (azules, dorados y rojos);
 //     más seguidos cuanto más trabaja Jarvis, y en ráfaga cuando un dato
 //     llega al núcleo.
+//   - Agentes: Vigía, Analista y Respuesta (agentes.js) en una fila sobre
+//     el núcleo, con su estado real (apps vigiladas, incidentes, medidas)
+//     y paquetes hacia el núcleo cuando trabajan.
 // No escribe nada en la base: solo consultas de lectura.
 // =====================================================================
 
 import * as api from "./api.js";
 import { $, el } from "./ui.js";
+import { estadoAgentes, emblema, rotulo } from "./agentes.js";
 
 // ---------------- Colores y utilidades ----------------
 const CIAN = "34,211,238", CIAN2 = "103,232,249", BLANCO = "224,247,255", AMBAR = "252,211,77", VIOLETA = "167,139,250";
@@ -45,7 +49,9 @@ const HERRAMIENTA_DE = {
   crear_proyecto: "PROYECTOS", listar_proyectos: "PROYECTOS", estado_proyecto: "PROYECTOS", anotar_para_claude: "TAREAS",
   noticias: "NOTICIAS", consultar_licencias: "DOCS", buscar_en_documentos: "DOCS",
   buscar_en_drive: "DOCS", leer_archivo_drive: "DOCS", buscar_contacto: "CONTACTOS", consultar_personal_etac: "DOCS",
-  estado_guardian: "PROYECTOS",
+  // Las consultas del Guardián las atienden los agentes
+  estado_guardian: "VIGIA", estado_codigo: "VIGIA", estado_bases: "VIGIA",
+  estado_incidentes: "ANALISTA", proponer_medida: "RESPUESTA",
   buscar_wikipedia: "NOTICIAS", cotizacion_dolar: "NOTICIAS", leer_pagina: "NOTICIAS",
 };
 // Servicio externo que consulta cada función (las demás trabajan solo con la base)
@@ -113,8 +119,13 @@ function disenar() {
     servicios[n] = vertical ? { x: W * (.1 + .2 * i), y: H * .765 } : { x: W - nw / 2 - 14, y: H * (.17 + .165 * i) };
   });
   const rx = vertical ? W * .37 : Math.min(W * .32, R * 3.7);
+  // Agentes: fila debajo de los canales (celular) o arriba al centro (pantalla ancha)
+  const agentes = {};
+  ["VIGIA", "ANALISTA", "RESPUESTA"].forEach((n, i) => {
+    agentes[n] = vertical ? { x: W * (.155 + .345 * i), y: nh + 30 } : { x: cx + (i - 1) * Math.min(260, W * .2), y: 44 };
+  });
   L = {
-    vertical, cx, cy, R, nw, nh, canales, servicios, rx, ry: R * (vertical ? 1.85 : 1.3), escudo: R * 1.28,
+    vertical, cx, cy, R, nw, nh, canales, servicios, agentes, rx, ry: R * (vertical ? 1.85 : 1.3), escudo: R * 1.28,
     nwH: vertical ? cl(W * .21, 70, 104) : cl(W * .085, 88, 124),
     nwS: cl(W * .192, 62, 120), // ancho de los servicios en el celular (cinco en una fila)
     fuente: vertical ? 10.5 : 12.5,
@@ -162,6 +173,7 @@ function posicion(nombre, otro, t) {
   }
   if (L.canales[nombre]) return L.canales[nombre];
   if (L.servicios[nombre]) return L.servicios[nombre];
+  if (L.agentes[nombre]) return L.agentes[nombre];
   const i = HERRAMIENTAS.indexOf(nombre);
   if (i >= 0) return posHerramienta(i, t);
   return { x: L.cx, y: L.cy };
@@ -386,6 +398,42 @@ async function cargarTablero() {
       $("cbTelegram").className = c.telegram ? "text-cyan-300" : "text-slate-500";
     }
   } catch { /* el tablero es opcional */ }
+}
+
+// ---------------- Agentes ----------------
+let agentes = estadoAgentes(), resumenAgentes = "", proximoLatido = 0;
+const CLAVE_AGENTE = { vigia: "VIGIA", analista: "ANALISTA", respuesta: "RESPUESTA" };
+async function cargarAgentes() {
+  try {
+    const [sitios, incidentes] = await Promise.all([api.listarSitiosVigilados(), api.listarIncidentes().catch(() => [])]);
+    agentes = estadoAgentes(sitios, incidentes);
+    const nuevo = agentes.map((a) => a.est).join("|");
+    if (nuevo !== resumenAgentes) {
+      resumenAgentes = nuevo;
+      for (const a of agentes) consola(`> ${a.nombre.toLowerCase()} · ${a.est.toLowerCase()}`);
+    }
+  } catch { /* los agentes son un extra: el Cerebro se ve igual */ }
+}
+/** De vez en cuando, un agente que tiene trabajo le manda un paquete al núcleo. */
+function latidoAgentes(t) {
+  if (reducido || t < proximoLatido) return;
+  proximoLatido = t + 5 + Math.random() * 4;
+  const con = agentes.filter((a) => a.act > .3);
+  if (!con.length || t < cursor) return;
+  const a = con[Math.floor(Math.random() * con.length)];
+  paquete(CLAVE_AGENTE[a.id], "NUCLEO", a.c, .9);
+}
+function dibujarAgentes(t, tg) {
+  for (const a of agentes) {
+    const n = CLAVE_AGENTE[a.id], p = L.agentes[n], act = Math.max(a.act, activo(n, t));
+    // enlace punteado al escudo
+    const e = posicion("ESCUDO", n, t);
+    linea(p.x, p.y + 14, e.x, e.y, a.c, act > .3 ? .28 : .08, 1, [3, 6], -tg * 18);
+    emblema(g, p.x, p.y, L.vertical ? 13 : 15, a, tg, act);
+    // En el celular, nombre y estado debajo (arriba están los canales)
+    rotulo(g, a.nombre, p.x, p.y + (L.vertical ? 22 : -28), L.fuente * .82, BLANCO, .95, 700, 2.2);
+    rotulo(g, a.est, p.x, p.y + (L.vertical ? 33 : 28), L.fuente * .7, a.c2, .85, 500, 1);
+  }
 }
 
 // ---------------- Dibujo (estilo HUD holográfico: líneas finas y nítidas) ----------------
@@ -790,6 +838,10 @@ function dibujar() {
   CANALES.forEach(([n, s]) => nodo(L.canales[n].x, L.canales[n].y, n, L.vertical ? "" : (conectado[n] ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t)));
   SERVICIOS.forEach(([n, s]) => nodo(L.servicios[n].x, L.servicios[n].y, L.vertical ? (CORTO[n] ?? n) : n, L.vertical ? "" : (conectado[n] ? s : "SIN CONECTAR"), conectado[n] ? 1 : .4, activo(n, t), L.vertical ? L.nwS : L.nw));
 
+  // Agentes
+  latidoAgentes(t);
+  dibujarAgentes(t, tg);
+
   // Lecturas del HUD (solo en pantallas anchas, donde hay lugar)
   if (!L.vertical) {
     const hora = new Date().toLocaleTimeString("es-AR", { hour12: false });
@@ -873,8 +925,9 @@ export async function abrir() {
   }
   cargarTablero();
   cargarMapa();
+  cargarAgentes();
   clearInterval(temporizadorTablero);
-  temporizadorTablero = setInterval(() => { if (!document.hidden) cargarTablero(); }, 30_000);
+  temporizadorTablero = setInterval(() => { if (!document.hidden) { cargarTablero(); cargarAgentes(); } }, 30_000);
 }
 
 export function cerrar() {

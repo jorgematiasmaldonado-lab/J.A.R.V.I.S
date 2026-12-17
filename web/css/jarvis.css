@@ -121,6 +121,16 @@ body {
 .gd-inc-botones button { border: 1px solid currentColor; border-radius: 4px; padding: 2px 8px; }
 .gd-inc-botones button:disabled { opacity: .5; }
 .gd-inc-pie { opacity: .7; font-size: 10px; }
+/* Ficha de un agente (Vigía, Analista, Respuesta) al tocarlo en el radar */
+.gd-agente { --c: 167, 139, 250; position: absolute; left: 12px; right: 12px; top: 92px; max-width: 24rem; margin: 0 auto; z-index: 5;
+  padding: 9px 12px; border: 1px solid rgba(var(--c), .8); border-radius: 10px; background: rgba(10, 8, 30, .94);
+  box-shadow: 0 0 18px rgba(var(--c), .3); color: #e0f7ff; font-size: 11px; }
+.gd-agente-cab { display: flex; align-items: center; gap: 8px; }
+.gd-agente-cab b { display: block; letter-spacing: .2em; font-size: 11.5px; }
+.gd-agente-que { color: rgba(var(--c), 1); opacity: .9; font-size: 10px; }
+.gd-agente-x { color: rgba(var(--c), 1); padding: 2px 6px; }
+.gd-agente-datos { margin: 6px 0 0; padding: 0; list-style: none; line-height: 1.55; opacity: .88; }
+.gd-agente-ver { margin-top: 6px; border: 1px solid rgba(var(--c), .9); color: rgba(var(--c), 1); border-radius: 4px; padding: 2px 8px; letter-spacing: .12em; font-size: 10px; }
 
 /* ---------------- Planeta holográfico (Fase 9A) ----------------
    De fondo en el Chat, detrás del contenido. Fondo negro + "screen":
