@@ -10,15 +10,14 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase 7 — Agentes Analista y Respuesta.** Código listo y probado. Falta aprobar el backend; después queda el cierre.
+**99 %** · **Fase 7 — Agentes Analista y Respuesta.** Publicada. Queda el cierre.
 
 ## Último trabajo hecho
-- Fase 7A: el Analista junta las señales de todos los vigías por app y arma incidentes con gravedad de 0 a 100.
-- Explica cada incidente en dos o tres frases. Usa Gemini gratuito hasta 10 veces por día, sin nombres; si no, usa reglas.
-- Por Telegram avisa solo si se juntan dos señales en la misma app o si la gravedad llega a 90.
-- Fase 7B: cada incidente trae pasos fijos y hasta tres medidas: cerrar sesiones, aprobar versión o silenciar la app 24 horas.
-- Las medidas solo arman la tarjeta Confirmar. Dos pruebas de ataque nuevas comprueban que el texto de un incidente no ejecuta nada.
-- Nueva franja «Analista» en la pestaña Guardián, y la línea «Incidentes» en la revisión de las 8.
+- Fase 7 publicada: el Analista arma incidentes con gravedad y explicación, y la Respuesta propone medidas con Confirmar.
+- Guardián: ahora recuerda las últimas 5 versiones aprobadas. Si una página alterna entre dos copias, ya no vuelve a avisar.
+- Guardián: el aviso de cambio dice qué parte de la página cambió, para saber si es algo suyo o no.
+- Guardián: un barrido que empezó antes de su aprobación ya no la pisa.
+- Desde afuera, las cinco apps que avisaban se ven siempre iguales: el detalle del aviso va a mostrar la causa.
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
 - [x] Cargar el cronograma real en DOCS y revisar la vista previa.
@@ -151,7 +150,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [ ] Mirar el planeta en el celular y en la PC.
 - [x] Plan detallado de la Fase 7, agentes Analista y Respuesta.
 - [x] Programar la Fase 7: Analista, Respuesta y panel en el Guardián.
-- [ ] Aprobar el backend de la Fase 7 en GitHub.
+- [x] Aprobar el backend de la Fase 7 en GitHub.
+- [ ] Aprobar el backend del arreglo de versiones del Guardián y volver a aprobar las cinco apps una vez.
 - [ ] Preguntarle a Jarvis «¿qué está pasando?» y mirar la franja Analista en el Guardián.
 - [x] Revisar los 3 pedidos de Dependabot de las acciones de GitHub: aplicados.
 
@@ -182,8 +182,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Una app nueva con el script del Panel JMM abre otro aviso de clave en GitHub. Hay que cerrarlo una vez, con «Won't fix».
 
 ## Próximos pasos
-- Aprobar el despliegue del backend de la Fase 7 en GitHub.
-- En Guardián, cargar el repositorio de cada app y aprobar la versión de las que avisan cambio.
+- Aprobar el backend del arreglo del Guardián.
+- Aprobar una vez más la versión de las cinco apps que avisan.
+- Si alguna vuelve a avisar, leer el detalle del aviso y pasárselo a Claude Code.
 - Preguntarle a Jarvis «¿qué está pasando?» para probar al Analista.
-- Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.
 - Después, el cierre: simulacro de restauración, ficha técnica y ESTADO al 100 %.

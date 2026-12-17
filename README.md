@@ -623,6 +623,8 @@ Pestaña **GUARDIÁN**: Jarvis en el centro y sus apps girando en órbitas, con 
 - **Por voz:** "Jarvis, ¿cómo están mis apps?" (herramienta `estado_guardian`). Gemini ve solo las categorías.
 - No revisa el vencimiento de los certificados: GitHub Pages los renueva solo.
 
+**Versiones aprobadas:** el Guardián recuerda las últimas 5 versiones que usted aprobó; si la página alterna entre copias, aprobar cada una una vez alcanza. Cuando avisa un cambio, el detalle dice qué parte cambió (por ejemplo, «1 parte(s) distinta(s); la primera: «<p>Precio 120…»»). Para eso guarda huellas cortas de cada trozo de la versión aprobada, nunca la página entera.
+
 ## Vigía del código (Fase 6B)
 Cada **hora** Jarvis lee los avisos de seguridad que GitHub ya calcula en sus repositorios. No instala nada en ellos ni propone arreglos: avisa, y usted decide con Claude Code.
 - **Librerías con fallas conocidas** (Dependabot), en todos los repositorios.

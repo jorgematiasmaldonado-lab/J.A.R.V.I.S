@@ -3,7 +3,7 @@
 // Autor: Maldonado Jorge Matias
 // =====================================================================
 import { assert, assertEquals } from "jsr:@std/assert@1.0.13";
-import { evaluar, type Fila, huellaDe, ipPrivada, juntarAvisos, mismoSitio, publicadoDespues, type Resultado, scriptsExternos, visitar } from "../_compartido/guardian-barrido.ts";
+import { esAprobada, evaluar, type Fila, huellaDe, ipPrivada, juntarAvisos, mismoSitio, muestraCambio, partesDe, publicadoDespues, type Resultado, scriptsExternos, sumarAprobada, visitar } from "../_compartido/guardian-barrido.ts";
 import { normalizarRepo } from "../_compartido/guardian.ts";
 import { informeGuardian } from "../_compartido/herramientas/guardian.ts";
 
@@ -208,4 +208,32 @@ Deno.test("guardián: los avisos de un barrido salen juntos en un mensaje", () =
   const largos = juntarAvisos(["a".repeat(3000), "b".repeat(3000)]);
   assertEquals(largos.length, 2); // no entran juntos: dos mensajes
   assert(largos.every((m) => m.length <= 3900));
+});
+
+Deno.test("barrido: recuerda varias versiones aprobadas (si la página alterna, no vuelve a avisar)", () => {
+  const A = "c".repeat(64);
+  const f = fila({ huella_buena: BUENA, huellas_buenas: [BUENA, A] });
+  assertEquals(esAprobada(f, A), true);
+  assertEquals(esAprobada(f, OTRA), false);
+  assertEquals(evaluar(f, sano({ huella: A }), de).cambios.problema, null);
+  assertEquals(evaluar(f, sano({ huella: OTRA }), de).cambios.problema, "cambio");
+  // La lista: la nueva primero, sin repetir, máximo 5
+  assertEquals(sumarAprobada([A, BUENA], BUENA), [BUENA, A]);
+  assertEquals(sumarAprobada(["1", "2", "3", "4", "5"], "6"), ["6", "1", "2", "3", "4"]);
+  assertEquals(sumarAprobada(null, null), []);
+  // Primera visita: guarda la versión y sus trozos
+  const primera = evaluar(fila({ huella_buena: null }), sano({ huella: A, html: "<p>hola</p>" }), de).cambios;
+  assertEquals(primera.huellas_buenas, [A]);
+  assert(Array.isArray(primera.partes_buenas) && (primera.partes_buenas as string[]).length === 2);
+});
+
+Deno.test("barrido: el aviso de cambio dice qué parte cambió", () => {
+  const antes = "<html><body><h1>Caja</h1><p>Precio 100</p></body></html>";
+  const buenas = partesDe(antes);
+  assertEquals(muestraCambio(antes, null), null);
+  assertEquals(muestraCambio(antes, buenas), "mismas partes, en otro orden");
+  const m = muestraCambio(antes.replace("Precio 100", "Precio 120"), buenas)!;
+  assert(m.startsWith("1 parte(s) distinta(s)") && m.includes("<p>Precio 120"), m);
+  assertEquals(muestraCambio("<html><body><h1>Caja</h1></body></html>", buenas), "se quitaron 2 parte(s), sin partes nuevas");
+  assert(muestraCambio("<p>" + "x".repeat(500) + "</p>", buenas)!.length < 220, "la muestra es corta");
 });

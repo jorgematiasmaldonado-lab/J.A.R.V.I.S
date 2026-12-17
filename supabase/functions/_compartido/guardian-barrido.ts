@@ -74,6 +74,45 @@ export async function huellaDe(html: string): Promise<string> {
   return await sha256Hex(html.replace(/\s+/g, " ").trim());
 }
 
+/** Versiones aprobadas que se recuerdan (por si la página alterna entre copias). */
+export const MAX_HUELLAS_BUENAS = 5;
+const MAX_TROZOS = 20_000;
+
+/** Trozos de la página: se corta antes de cada etiqueta. */
+export function trozosDe(html: string): string[] {
+  return html.replace(/\s+/g, " ").trim().split(/(?=<)/).slice(0, MAX_TROZOS);
+}
+/** Huella corta (FNV-1a de 32 bits): solo para comparar trozos, no es de seguridad. */
+export function huellaCorta(t: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+/** Huellas cortas distintas de los trozos de la página (para guardar). */
+export function partesDe(html: string): string[] {
+  return [...new Set(trozosDe(html).map(huellaCorta))].slice(0, MAX_TROZOS);
+}
+/** Qué cambió respecto de la versión aprobada, en una frase corta. Sin datos de la aprobada: null. */
+export function muestraCambio(html: string, partesBuenas: string[] | null | undefined): string | null {
+  if (!partesBuenas?.length) return null;
+  const buenas = new Set(partesBuenas);
+  const trozos = trozosDe(html);
+  const nuevos = trozos.filter((t) => !buenas.has(huellaCorta(t)));
+  if (nuevos.length) return `${nuevos.length} parte(s) distinta(s); la primera: «${nuevos[0].trim().slice(0, 140)}»`;
+  const ahora = new Set(trozos.map(huellaCorta));
+  const quitadas = partesBuenas.filter((p) => !ahora.has(p)).length;
+  return quitadas ? `se quitaron ${quitadas} parte(s), sin partes nuevas` : "mismas partes, en otro orden";
+}
+/** ¿Esa huella es una de las versiones aprobadas? */
+export function esAprobada(f: Pick<Fila, "huella_buena" | "huellas_buenas">, huella: string | null): boolean {
+  return !!huella && (huella === f.huella_buena || (f.huellas_buenas ?? []).includes(huella));
+}
+/** Suma una versión aprobada al principio de la lista (sin repetir, máx. 5). */
+export function sumarAprobada(lista: string[] | null | undefined, huella: string | null | undefined): string[] {
+  const l = lista ?? [];
+  return huella ? [huella, ...l.filter((h) => h !== huella)].slice(0, MAX_HUELLAS_BUENAS) : l.slice(0, MAX_HUELLAS_BUENAS);
+}
+
 /** ¿Es una IP de red privada, local o reservada? (bloquea apuntar adentro por DNS) */
 export function ipPrivada(ip: string): boolean {
   const v4 = ip.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
@@ -96,6 +135,8 @@ export interface Resultado {
   /** Dominio ajeno al que manda la página, si redirige afuera. */
   redirige: string | null;
   error: string | null;
+  /** El HTML leído (no se guarda): para saber qué parte cambió. */
+  html?: string;
 }
 
 export interface Fila {
@@ -109,6 +150,10 @@ export interface Fila {
   avisado: Problema | null;
   huella_buena: string | null;
   scripts_buenos: string[] | null;
+  /** Últimas versiones aprobadas (la primera es la más nueva). */
+  huellas_buenas?: string[] | null;
+  /** Huella de la última visita. */
+  huella?: string | null;
   /** Cuándo se aprobó la versión buena (ISO). */
   aprobado?: string | null;
   /** Último problema que se avisó de verdad por Telegram, y cuándo. */
@@ -134,7 +179,10 @@ export function evaluar(f: Fila, r: Resultado, op: { publicoReciente: boolean; d
   // Primera visita sana: esa es la versión buena
   if (r.ok && !r.redirige && r.huella && !huellaBuena) {
     huellaBuena = r.huella; scriptsBuenos = r.scripts;
-    Object.assign(cambios, { huella_buena: huellaBuena, scripts_buenos: scriptsBuenos, aprobado: op.ahora.toISOString() });
+    Object.assign(cambios, {
+      huella_buena: huellaBuena, scripts_buenos: scriptsBuenos, aprobado: op.ahora.toISOString(),
+      huellas_buenas: sumarAprobada([], r.huella), ...(r.html ? { partes_buenas: partesDe(r.html) } : {}),
+    });
   }
   const nuevos = r.scripts.filter((s) => !scriptsBuenos.includes(s));
 
@@ -142,10 +190,14 @@ export function evaluar(f: Fila, r: Resultado, op: { publicoReciente: boolean; d
   if (r.redirige) problema = "redirige";
   else if (!r.ok) problema = "caida";
   else if (nuevos.length) problema = "scripts";
-  else if (r.huella !== huellaBuena) {
+  else if (r.huella !== huellaBuena && !esAprobada(f, r.huella)) {
     if (op.publicoReciente) {
       autoAprobado = true;
-      Object.assign(cambios, { huella_buena: r.huella, scripts_buenos: r.scripts, aprobado: op.ahora.toISOString() });
+      Object.assign(cambios, {
+        huella_buena: r.huella, scripts_buenos: r.scripts, aprobado: op.ahora.toISOString(),
+        huellas_buenas: sumarAprobada(sumarAprobada(f.huellas_buenas, f.huella_buena), r.huella),
+        ...(r.html ? { partes_buenas: partesDe(r.html), partes_vistas: null } : {}),
+      });
     } else problema = "cambio";
   }
   if (!problema && r.ms >= LENTO_MS) problema = "lento";
@@ -300,7 +352,7 @@ export async function visitar(url: string, pedir: typeof fetch = fetch): Promise
         return { ok: false, http: r.status, ms: ms(), huella: null, scripts: [], redirige: null, error: `HTTP ${r.status}` };
       }
       const html = await leerLimitado(r);
-      return { ok: true, http: r.status, ms: ms(), huella: await huellaDe(html), scripts: scriptsExternos(html, actual), redirige: null, error: null };
+      return { ok: true, http: r.status, ms: ms(), huella: await huellaDe(html), scripts: scriptsExternos(html, actual), redirige: null, error: null, html };
     }
     return { ok: false, http: null, ms: ms(), huella: null, scripts: [], redirige: null, error: "demasiadas redirecciones" };
   } catch (e) {
@@ -334,7 +386,7 @@ export async function barrer(
   const hora = utcALocal(ahora, op.zona).hora;
   const dia = hora >= "08:00" && hora < "22:00";
   const { data, error } = await db.from("vigia_sitios")
-    .select("id, nombre, url, repo, estado, problema, seguidos, avisado, huella_buena, scripts_buenos, aprobado, aviso_tipo, aviso_en, silenciado_hasta")
+    .select("id, nombre, url, repo, estado, problema, seguidos, avisado, huella, huella_buena, huellas_buenas, scripts_buenos, aprobado, aviso_tipo, aviso_en, silenciado_hasta")
     .eq("user_id", userId).eq("activo", true).order("id").limit(50);
   if (error) throw new Error("leer apps vigiladas: " + error.message);
   const filas = (data ?? []) as Fila[];
@@ -343,10 +395,20 @@ export async function barrer(
   const pendientes: { f: Fila; texto: string }[] = [];
   const una = async (f: Fila) => {
     const r = await visitar(f.url, op.pedir);
-    const cambio = r.ok && !!f.huella_buena && r.huella !== f.huella_buena;
+    const cambio = r.ok && !!f.huella_buena && !esAprobada(f, r.huella);
     const ev = evaluar(f, r, { publicoReciente: cambio ? await publicoReciente(f.repo, f.aprobado, ahora) : false, dia, ahora });
+    // Qué parte cambió: se compara con los trozos de la versión aprobada y se guardan los de esta,
+    // por si el dueño la aprueba
+    if (ev.cambios.problema === "cambio" && r.html) {
+      const { data: g } = await db.from("vigia_sitios").select("partes_buenas").eq("id", f.id).eq("user_id", userId).maybeSingle();
+      const m = muestraCambio(r.html, g?.partes_buenas as string[] | null);
+      if (m) ev.cambios.detalle = `la página cambió sin una publicación suya · ${m}`.slice(0, 300);
+      if (r.huella !== f.huella) ev.cambios.partes_vistas = partesDe(r.html);
+    }
     // Condición sobre la fila leída: si el dueño la editó o aprobó mientras tanto, no se pisa
-    const { error: e } = await db.from("vigia_sitios").update(ev.cambios).eq("id", f.id).eq("user_id", userId).eq("url", f.url);
+    let q = db.from("vigia_sitios").update(ev.cambios).eq("id", f.id).eq("user_id", userId).eq("url", f.url);
+    q = f.aprobado ? q.eq("aprobado", f.aprobado) : q.is("aprobado", null);
+    const { error: e } = await q;
     if (e) throw new Error("guardar barrido: " + e.message);
     const estado = ev.cambios.estado;
     if (estado === "ok") resumen.ok++; else if (estado === "alerta") resumen.alertas++; else resumen.avisos++;

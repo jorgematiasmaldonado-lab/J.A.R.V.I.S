@@ -10,6 +10,7 @@
 
 import { datosRepo, ErrorGitHub, githubConfigurado, REPO_VALIDO } from "./github.ts";
 import { admin } from "./seguridad.ts";
+import { partesDe, sumarAprobada, visitar } from "./guardian-barrido.ts";
 
 export const CATEGORIAS_GUARDIAN = ["gestion", "ventas", "stock", "tesoreria", "flota", "personal", "app", "web", "otra"] as const;
 export type CategoriaGuardian = typeof CATEGORIAS_GUARDIAN[number];
@@ -62,7 +63,7 @@ export interface DatosSitio { nombre: string; categoria: CategoriaGuardian; url:
 const SIN_BARRIDO = {
   estado: null, ms: null, ultima_revision: null, detalle: null, huella: null, scripts: null,
   huella_buena: null, scripts_buenos: null, problema: null, problema_desde: null, seguidos: 0, avisado: null, aprobado: null,
-  aviso_tipo: null, aviso_en: null,
+  aviso_tipo: null, aviso_en: null, huellas_buenas: [], partes_buenas: null, partes_vistas: null,
 };
 
 /** "dueño/repo", o también la dirección https://github.com/dueño/repo. Vacío = sin repositorio. */
@@ -126,11 +127,21 @@ export async function borrarSitio(userId: string, id: number): Promise<boolean> 
 /** "Aprobar esta versión": lo que se ve ahora pasa a ser la versión buena. */
 export async function aprobarSitio(userId: string, id: number): Promise<boolean> {
   const db = admin();
-  const { data: f } = await db.from("vigia_sitios").select("huella, scripts, problema").eq("id", id).eq("user_id", userId).maybeSingle();
+  const { data: f } = await db.from("vigia_sitios")
+    .select("url, huella, scripts, problema, huella_buena, huellas_buenas, partes_vistas").eq("id", id).eq("user_id", userId).maybeSingle();
   if (!f) throw new ErrorGuardian("no_existe", "esa app ya no existe");
   if (!f.huella) return false; // todavía no hay una visita sana para aprobar
+  // Los trozos de la versión aprobada (para mostrar qué cambia la próxima vez).
+  // Si no se guardaron en el barrido, se lee la página ahora y se usan solo si es la misma versión.
+  let partes = (f.partes_vistas as string[] | null) ?? null;
+  if (!partes?.length) {
+    const r = await visitar(f.url).catch(() => null);
+    partes = r?.html && r.huella === f.huella ? partesDe(r.html) : null;
+  }
   const { error } = await db.from("vigia_sitios").update({
     huella_buena: f.huella, scripts_buenos: f.scripts ?? [], aprobado: new Date().toISOString(),
+    huellas_buenas: sumarAprobada(sumarAprobada(f.huellas_buenas, f.huella_buena), f.huella),
+    partes_vistas: null, ...(partes?.length ? { partes_buenas: partes } : {}),
     ...(["cambio", "scripts"].includes(f.problema) ? { problema: null, problema_desde: null, seguidos: 0, estado: "ok", detalle: null, avisado: null } : {}),
   }).eq("id", id).eq("user_id", userId);
   if (error) throw new Error("aprobar sitio: " + error.message);
