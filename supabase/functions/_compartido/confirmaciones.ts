@@ -13,6 +13,9 @@
 import { admin, registrarActividad } from "./seguridad.ts";
 import { borrarMemorias, motivoProhibido } from "./memoria.ts";
 import { enlaceWhatsapp } from "./whatsapp.ts";
+import { aprobarSitio } from "./guardian.ts";
+import { ejecutarPanico } from "./panico.ts";
+import { HORAS_SILENCIO, validarMedida } from "./respuesta.ts";
 
 export interface Propuesta {
   tipo: string;
@@ -55,6 +58,21 @@ const EJECUTORES: Record<string, Ejecutor> = {
     const numero = String(datos.numero ?? ""), mensaje = String(datos.mensaje ?? "");
     if (!mensaje.trim() || mensaje.length > 1000 || motivoProhibido(mensaje)) throw new Error("mensaje de WhatsApp inválido");
     return Promise.resolve({ abrir: enlaceWhatsapp(numero, mensaje) });
+  },
+  // Fase 7B: medidas del catálogo cerrado del agente de Respuesta. Se vuelve
+  // a validar contra la base: el incidente sigue abierto y la medida le corresponde.
+  medida_incidente: async (datos, userId) => {
+    const { inc, medida } = await validarMedida(userId, datos.incidente, datos.medida);
+    if (medida === "cerrar_sesiones") {
+      const r = await ejecutarPanico(userId, "web");
+      return { medida, sesion_cerrada: true, confirmaciones: r.confirmaciones };
+    }
+    if (inc.sitio_id == null) throw new Error("ese incidente no es de una app");
+    if (medida === "aprobar_version") return { medida, aprobada: await aprobarSitio(userId, inc.sitio_id) };
+    const hasta = new Date(Date.now() + HORAS_SILENCIO * 3_600_000).toISOString();
+    const { error } = await admin().from("vigia_sitios").update({ silenciado_hasta: hasta }).eq("id", inc.sitio_id).eq("user_id", userId);
+    if (error) throw new Error("silenciar app: " + error.message);
+    return { medida, silenciada_hasta: hasta };
   },
 };
 

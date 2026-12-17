@@ -109,6 +109,19 @@ body {
 .gd-alerta-pie { opacity: .75; margin-top: 2px; }
 .gd-alerta-boton { margin-top: 6px; border: 1px solid currentColor; border-radius: 4px; padding: 2px 8px; }
 
+/* Incidentes del Analista (Fase 7): una franja que se despliega sobre la consola */
+.gd-incidentes { border: 1px solid rgba(248, 113, 113, .55); border-radius: 8px; background: rgba(40, 4, 10, .6); color: #fecaca; font-size: 11px; }
+.gd-incidentes.leve { border-color: rgba(252, 211, 77, .5); background: rgba(40, 28, 4, .55); color: #fde68a; }
+.gd-inc-cabeza { width: 100%; text-align: left; padding: 6px 10px; letter-spacing: .12em; font-weight: 700; }
+.gd-inc-lista { max-height: 42vh; overflow-y: auto; padding: 0 10px 8px; }
+.gd-inc { border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 7px; margin-top: 7px; line-height: 1.45; }
+.gd-inc b { color: #fff; letter-spacing: .08em; }
+.gd-inc ol { list-style: decimal; padding-left: 18px; margin: 4px 0; opacity: .9; }
+.gd-inc-botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.gd-inc-botones button { border: 1px solid currentColor; border-radius: 4px; padding: 2px 8px; }
+.gd-inc-botones button:disabled { opacity: .5; }
+.gd-inc-pie { opacity: .7; font-size: 10px; }
+
 /* ---------------- Planeta holográfico (Fase 9A) ----------------
    De fondo en el Chat, detrás del contenido. Fondo negro + "screen":
    solo suma luz, nunca tapa el texto. */

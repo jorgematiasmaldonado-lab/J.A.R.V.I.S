@@ -309,6 +309,10 @@
       <button id="btnGuardianCompleta" class="absolute top-2 right-8 border border-cyan-800 rounded px-2 py-1 text-xs text-cyan-300 bg-slate-950/60" aria-label="Pantalla completa">⛶</button>
     </div>
     <div id="gdPie" class="px-4 pb-3 space-y-2 min-h-0" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))">
+      <section id="gdIncidentes" class="gd-incidentes" aria-label="Incidentes del Analista" hidden>
+        <button id="gdIncBoton" class="gd-inc-cabeza" aria-expanded="false" aria-controls="gdIncLista"></button>
+        <div id="gdIncLista" class="gd-inc-lista" hidden></div>
+      </section>
       <div id="consolaGuardian" class="max-h-[6.6rem] overflow-hidden bg-slate-950/70 border border-cyan-900 rounded-lg px-3 py-2 text-[11px] leading-4 text-cyan-300" aria-live="polite"></div>
       <div class="flex gap-2">
         <button id="btnGuardianApps" class="flex-1 border border-cyan-800 rounded-lg py-1.5 text-xs text-cyan-300 tracking-widest" aria-expanded="false" aria-controls="gdAdmin">＋ APPS VIGILADAS</button>

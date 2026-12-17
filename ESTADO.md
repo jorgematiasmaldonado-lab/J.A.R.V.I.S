@@ -10,16 +10,15 @@
 Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supabase (Edge Functions + Gemini) y varios canales (web/PWA y Telegram; luego app Android), con seguridad, memoria y seudonimización de datos personales.
 
 ## Avance
-**99 %** · **Fase D2 — Prueba de ataque automática.** Publicada en el backend. Quedan la Fase 7, Agentes, y el cierre.
+**99 %** · **Fase 7 — Agentes Analista y Respuesta.** Código listo y probado. Falta aprobar el backend; después queda el cierre.
 
 ## Último trabajo hecho
-- Defensa D2: antes de cada publicación, GitHub ataca a Jarvis con más de 50 intentos. Si uno funciona, no se publica.
-- Un modelo falso que obedece todo intenta mandar un WhatsApp ordenado por una página. Solo queda la tarjeta pendiente.
-- Tarjetas inventadas, ajenas, dobles o vencidas se rechazan. Tokens falsos, sin MFA o viejos no entran.
-- La base de prueba recibe todas las migraciones y se ataca sin sesión, con otra cuenta y con la sesión del dueño.
-- Hallazgo arreglado: las órdenes escondidas con caracteres invisibles ahora se borran antes de llegar al modelo.
-- Hallazgo arreglado: se cerraron permisos que Supabase abre solo en las secuencias. No exponían datos.
-- Guardián: los avisos llegan juntos y no se repiten en 24 horas.
+- Fase 7A: el Analista junta las señales de todos los vigías por app y arma incidentes con gravedad de 0 a 100.
+- Explica cada incidente en dos o tres frases. Usa Gemini gratuito hasta 10 veces por día, sin nombres; si no, usa reglas.
+- Por Telegram avisa solo si se juntan dos señales en la misma app o si la gravedad llega a 90.
+- Fase 7B: cada incidente trae pasos fijos y hasta tres medidas: cerrar sesiones, aprobar versión o silenciar la app 24 horas.
+- Las medidas solo arman la tarjeta Confirmar. Dos pruebas de ataque nuevas comprueban que el texto de un incidente no ejecuta nada.
+- Nueva franja «Analista» en la pestaña Guardián, y la línea «Incidentes» en la revisión de las 8.
 ## Pendientes
 - [x] Aprobar el despliegue de la Fase 3B.
 - [x] Cargar el cronograma real en DOCS y revisar la vista previa.
@@ -150,7 +149,10 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - [x] Programar el planeta holográfico en el Chat y en el Guardián.
 - [x] Aprobar la web y la app de Android de la Fase 9A.
 - [ ] Mirar el planeta en el celular y en la PC.
-- [ ] Plan detallado de la Fase 7, agentes Analista y Respuesta.
+- [x] Plan detallado de la Fase 7, agentes Analista y Respuesta.
+- [x] Programar la Fase 7: Analista, Respuesta y panel en el Guardián.
+- [ ] Aprobar el backend de la Fase 7 en GitHub.
+- [ ] Preguntarle a Jarvis «¿qué está pasando?» y mirar la franja Analista en el Guardián.
 - [x] Revisar los 3 pedidos de Dependabot de las acciones de GitHub: aplicados.
 
 ## Problemas conocidos
@@ -162,6 +164,7 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Llamadas: si suena muy fuerte el timbre, puede costarle entender «atender». Conviene hablar cerca del celular o del auto.
 - Vigía de las bases: las apps con Supabase daban error 500 en todas las tablas. Ya se cambió la prueba; falta confirmar que se arregló.
 - Llamadas: para atender con la voz hace falta la escucha permanente encendida. Sin ella, solo anuncia.
+- Analista: un incidente descartado vuelve solo si empeora. Si no empeora, se cierra solo cuando desaparecen las señales.
 - Guardián: si una app usa contenido que cambia en cada visita, va a marcar cambios seguidos. En ese caso conviene ponerla en pausa y avisarle a Claude Code.
 - Las copias de GitHub duran 90 días. Las de Drive no se borran solas: conviene limpiarlas a mano una vez por año.
 - No se pudo confirmar qué cuenta como actividad para que Supabase gratuito no pause el proyecto. Si se pausa, se reactiva desde el panel.
@@ -179,10 +182,8 @@ Asistente personal con IA (voz y texto) al estilo de Jarvis: un cerebro en Supab
 - Una app nueva con el script del Panel JMM abre otro aviso de clave en GitHub. Hay que cerrarlo una vez, con «Won't fix».
 
 ## Próximos pasos
-- Aprobar el despliegue del backend con el arreglo del Guardián.
+- Aprobar el despliegue del backend de la Fase 7 en GitHub.
 - En Guardián, cargar el repositorio de cada app y aprobar la versión de las que avisan cambio.
-- Al otro día, después de las 8, mirar la pestaña Actividad: tiene que decir «Registro íntegro».
-- Mirar el planeta en el celular y en la PC.
+- Preguntarle a Jarvis «¿qué está pasando?» para probar al Analista.
 - Probar las tres funciones de la Fase 8: dólar, Wikipedia y resumen de una página.
-- Después: el plan de la Fase 7, Agentes.
-- Cerrar la Fase 5 con el simulacro de restauración, cuando tenga una hora libre.
+- Después, el cierre: simulacro de restauración, ficha técnica y ESTADO al 100 %.

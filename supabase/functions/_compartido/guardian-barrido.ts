@@ -114,6 +114,8 @@ export interface Fila {
   /** Último problema que se avisó de verdad por Telegram, y cuándo. */
   aviso_tipo?: Problema | null;
   aviso_en?: string | null;
+  /** Fase 7B: el dueño silenció los avisos de esta app hasta esta hora (con Confirmar). */
+  silenciado_hasta?: string | null;
 }
 
 export interface Evaluacion {
@@ -332,7 +334,7 @@ export async function barrer(
   const hora = utcALocal(ahora, op.zona).hora;
   const dia = hora >= "08:00" && hora < "22:00";
   const { data, error } = await db.from("vigia_sitios")
-    .select("id, nombre, url, repo, estado, problema, seguidos, avisado, huella_buena, scripts_buenos, aprobado, aviso_tipo, aviso_en")
+    .select("id, nombre, url, repo, estado, problema, seguidos, avisado, huella_buena, scripts_buenos, aprobado, aviso_tipo, aviso_en, silenciado_hasta")
     .eq("user_id", userId).eq("activo", true).order("id").limit(50);
   if (error) throw new Error("leer apps vigiladas: " + error.message);
   const filas = (data ?? []) as Fila[];
@@ -349,7 +351,9 @@ export async function barrer(
     const estado = ev.cambios.estado;
     if (estado === "ok") resumen.ok++; else if (estado === "alerta") resumen.alertas++; else resumen.avisos++;
     if (ev.autoAprobado) resumen.aprobadas_solas++;
-    if (ev.aviso && op.chatId) pendientes.push({ f, texto: ev.aviso.texto });
+    // Silenciada por el dueño (Fase 7B): se sigue revisando y anotando, pero no se manda el aviso
+    const silenciada = !!f.silenciado_hasta && new Date(f.silenciado_hasta) > ahora;
+    if (ev.aviso && op.chatId && !silenciada) pendientes.push({ f, texto: ev.aviso.texto });
   };
   for (let i = 0; i < filas.length; i += EN_PARALELO) await Promise.all(filas.slice(i, i + EN_PARALELO).map(una));
 

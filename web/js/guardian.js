@@ -14,6 +14,9 @@
 //   6B:   vigía del código: un punto sobre cada app con repositorio (rojo:
 //         clave expuesta o falla crítica; ámbar: otros avisos) y la lista de
 //         todos los repositorios con sus cantidades. La clave nunca llega acá.
+//   7:    incidentes del Analista (señales juntas, gravedad, explicación y
+//         pasos) con las medidas del catálogo: cada botón solo arma la
+//         tarjeta Confirmar en el Chat. Nada se ejecuta desde acá.
 // Los nombres y direcciones solo se leen de la base del dueño (RLS) y se
 // muestran con textContent o en el canvas: nunca como HTML.
 // =====================================================================
@@ -45,7 +48,7 @@ const colorDe = (s) => !s.activo ? GRIS : s.estado === "alerta" ? ROJO : s.estad
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas = null, g = null, W = 0, H = 0, cx = 0, cy = 0, R = 0, fondo = null;
 let corriendo = false, rafId = 0, temporizador = 0;
-let sitios = [], codigo = [], repos = [], bases = [], sensores = [];
+let sitios = [], codigo = [], repos = [], bases = [], sensores = [], incidentes = [];
 let resumen = { sistemas: 0, enLinea: 0, alerta: false, app: null };
 const reloj = () => performance.now() / 1000;
 
@@ -201,6 +204,7 @@ async function cargar() {
   // El vigía de las bases también es un extra
   try { bases = await api.listarBasesVigiladas(); } catch { bases = []; }
   try { sensores = await api.listarSensores(); } catch { sensores = []; }
+  try { incidentes = await api.listarIncidentes(); } catch { incidentes = []; }
   for (const s of nuevos) {
     s._codigo = s.repo ? repoDeApp(s.repo) : null;
     s._base = bases.find((b) => b.sitio_id === s.id) ?? null;
@@ -218,6 +222,7 @@ async function cargar() {
   lista();
   listaCodigo();
   listaBases();
+  panelIncidentes();
 }
 
 /** Ubica cada app en una órbita, repartidas para que no se encimen. */
@@ -307,6 +312,62 @@ function botonAprobar(s, clases) {
   };
   return b;
 }
+
+// ---------------- Incidentes del Analista (Fase 7) ----------------
+const MEDIDA_BOTON = { cerrar_sesiones: "⏻ Cerrar sesiones", aprobar_version: "✓ Aprobar versión", silenciar_app: "🔕 Silenciar 24 h" };
+
+function panelIncidentes() {
+  const caja = $("gdIncidentes");
+  caja.hidden = !incidentes.length || !$("gdAdmin").hidden;
+  if (!incidentes.length) { $("gdIncLista").hidden = true; return; }
+  const peor = incidentes[0].gravedad;
+  caja.classList.toggle("leve", peor < 70);
+  const abierta = !$("gdIncLista").hidden;
+  $("gdIncBoton").textContent = `🧠 ANALISTA · ${incidentes.length} ${incidentes.length === 1 ? "INCIDENTE" : "INCIDENTES"} · ${peor}/100 ${abierta ? "▾" : "▸"}`;
+  $("gdIncLista").replaceChildren(...incidentes.map(filaIncidente));
+}
+
+function filaIncidente(i) {
+  const d = el("div", "gd-inc");
+  d.append(el("b", "", `${i.nombre.toUpperCase()} · ${i.gravedad}/100`), el("div", "", i.explicacion ?? ""));
+  if (i.pasos?.length) {
+    const ol = el("ol");
+    for (const p of i.pasos) ol.append(el("li", "", p));
+    d.append(ol);
+  }
+  const botones = el("div", "gd-inc-botones");
+  for (const m of i.medidas ?? []) {
+    if (!MEDIDA_BOTON[m]) continue;
+    const b = el("button", "", MEDIDA_BOTON[m]);
+    b.setAttribute("aria-label", `${MEDIDA_BOTON[m]} · ${i.nombre}`);
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const { accion } = await api.proponerMedida(i.id, m);
+        // La tarjeta Confirmar se muestra en el Chat (con la huella en el celular)
+        window.dispatchEvent(new CustomEvent("jarvis:tarjeta", { detail: accion }));
+      } catch (e) { consola([["r", `✗ ${e.message}`]]); } finally { b.disabled = false; }
+    };
+    botones.append(b);
+  }
+  const descartar = el("button", "", "Descartar");
+  descartar.setAttribute("aria-label", `Descartar el incidente de ${i.nombre}`);
+  descartar.onclick = async () => {
+    if (!confirm(`¿Dar por visto el incidente de "${i.nombre}"? Vuelve solo si empeora.`)) return;
+    descartar.disabled = true;
+    try { await api.descartarIncidente(i.id); await cargar(); } catch (e) { consola([["r", `✗ ${e.message}`]]); descartar.disabled = false; }
+  };
+  botones.append(descartar);
+  const desde = new Date(i.creado).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  d.append(botones, el("div", "gd-inc-pie", `Desde ${desde}${i.explicada_con_ia ? " · explicado con IA" : ""}`));
+  return d;
+}
+$("gdIncBoton").onclick = () => {
+  const l = $("gdIncLista");
+  l.hidden = !l.hidden;
+  $("gdIncBoton").setAttribute("aria-expanded", String(!l.hidden));
+  panelIncidentes();
+};
 
 function consola(lineas) {
   $("consolaGuardian").replaceChildren(...lineas.map(([clase, texto]) => el("div", clase, texto)));
@@ -745,6 +806,7 @@ function mostrarAdmin(si) {
   $("gdAdmin").hidden = !si;
   $("guardianLienzo").hidden = si;
   $("consolaGuardian").hidden = si;
+  $("gdIncidentes").hidden = si || !incidentes.length;
   $("gdPie").classList.toggle("flex-1", si);
   $("gdPie").classList.toggle("overflow-y-auto", si);
   $("btnGuardianApps").textContent = si ? "← VOLVER AL RADAR" : "＋ APPS VIGILADAS";

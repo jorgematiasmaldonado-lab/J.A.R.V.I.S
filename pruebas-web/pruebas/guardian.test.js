@@ -318,3 +318,59 @@ test("guardián: sensor de la base (Fase 6C-2) genera el SQL, muestra el estado 
     assert.deepEqual(j.errores, []);
   } finally { await j.cerrar(); }
 });
+
+test("guardián: incidentes del Analista con pasos, medida que solo arma la tarjeta y descartar (Fase 7)", async () => {
+  const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
+  const lista = [
+    { id: 1, nombre: "Ventas", categoria: "ventas", url: "https://demo-ventas.github.io/", repo: null, activo: true, estado: "alerta", problema: "scripts", ms: 200, ultima_revision: hace(3), detalle: "script nuevo", huella: "a", registro_abierto: false },
+  ];
+  let incidentes = [{
+    id: 3, nombre: "<img src=x onerror=alert(1)>", sitio_id: 1, tipos: ["scripts", "cambio"], gravedad: 100,
+    explicacion: "La página cambió y además carga un script de un sitio nuevo.", explicada_con_ia: true,
+    pasos: ["Abra la página y fíjese si el script nuevo lo agregó usted.", "Apruebe la versión solo si el cambio es suyo."],
+    medidas: ["aprobar_version", "silenciar_app"], creado: hace(30),
+  }];
+  const accion = { id: "22222222-2222-2222-2222-222222222222", tipo: "medida_incidente", resumen: "Silenciar 24 horas los avisos de esta app: Ventas", detalle: ["Incidente 3."], vence: new Date(Date.now() + 9e5).toISOString() };
+  const j = await abrir({
+    rest: { "/rest/v1/vigia_sitios": () => lista, "/rest/v1/incidentes": () => incidentes },
+    acciones: (c) => {
+      if (c.accion === "incidente_medida") return { accion };
+      if (c.accion === "incidente_descartar") { incidentes = []; return { ok: true }; }
+      if (c.accion === "confirmar") return { estado: "confirmada", resultado: { medida: "silenciar_app", silenciada_hasta: new Date(Date.now() + 864e5).toISOString() } };
+      return {};
+    },
+  });
+  const p = j.pagina;
+  p.on("dialog", (d) => d.accept());
+  try {
+    await conSesion(p);
+    await p.goto(j.url);
+    await p.waitForSelector("#vistaApp:not([hidden])");
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForSelector("#gdIncidentes:not([hidden])");
+    assert.match(await p.textContent("#gdIncBoton"), /1 INCIDENTE · 100\/100/);
+    await p.click("#gdIncBoton");
+    await p.waitForSelector("#gdIncLista:not([hidden])");
+    assert.match(await p.textContent("#gdIncLista"), /Abra la página y fíjese/);
+    assert.match(await p.textContent("#gdIncLista"), /explicado con IA/);
+    assert.equal(await p.locator("#panelGuardian img").count(), 0, "el nombre nunca se interpreta como HTML");
+
+    // La medida solo pide la tarjeta: se abre el Chat con Confirmar y no se ejecuta nada todavía
+    await p.click("#gdIncLista >> text=Silenciar 24 h");
+    await p.waitForSelector("#panelChat:not([hidden])");
+    await p.waitForSelector(`[data-accion="${accion.id}"]`);
+    assert.deepEqual(j.registro.acciones.find((a) => a.accion === "incidente_medida"), { accion: "incidente_medida", id: 3, medida: "silenciar_app" });
+    assert.ok(!j.registro.acciones.some((a) => a.accion === "confirmar"), "la medida corrió sin tocar Confirmar");
+    await p.click(`[data-accion="${accion.id}"] button:has-text("Confirmar")`);
+    await p.waitForFunction((id) => document.querySelector(`[data-accion="${id}"]`).textContent.includes("no le llegan avisos"), accion.id);
+
+    // Descartar: vuelve al Guardián y el panel desaparece
+    await p.click('.pestana[data-panel="panelGuardian"]');
+    await p.waitForSelector("#gdIncidentes:not([hidden])");
+    if (await p.isHidden("#gdIncLista")) await p.click("#gdIncBoton");
+    await p.click("#gdIncLista >> text=Descartar");
+    await p.waitForSelector("#gdIncidentes", { state: "hidden" });
+    assert.ok(j.registro.acciones.some((a) => a.accion === "incidente_descartar" && a.id === 3));
+    assert.deepEqual(j.errores, []);
+  } finally { await j.cerrar(); }
+});

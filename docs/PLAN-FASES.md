@@ -21,7 +21,7 @@
 | 7 | **Fase 6C · Vigía de las bases** ✅ código listo (prueba desde afuera + sensor) | Tablas abiertas en Supabase y Firebase de sus apps | 2 sesiones |
 | 8 | **Fase 4D · Sin conexión** ✅ código listo | Que Jarvis siga útil sin internet | 1 sesión |
 | 8b | **Fase 8 · Internet y automatización** ✅ código listo | Wikipedia, dólar, leer páginas y revisión semanal de repositorios | 1 sesión |
-| 9 | **Fase 7 · Agentes** (visión) | Analista y Respuesta, coordinados por Jarvis | a definir |
+| 9 | **Fase 7 · Agentes** ✅ código listo | Analista (incidentes con gravedad y explicación) y Respuesta (pasos y medidas con Confirmar) | 1 sesión |
 
 El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo demás.
 
@@ -235,11 +235,19 @@ El orden se puede cambiar. Se puso primero la seguridad porque protege todo lo d
 
 ---
 
-## Fase 7 · Agentes de ciberseguridad (visión)
+## Fase 7 · Agentes de ciberseguridad ✅ código listo
 
 Cuando las Fases 6A, 6B y 6C estén andando, el Vigía se convierte en el primero de un equipo:
 - **VIGÍA:** detecta. Es lo que arman las Fases 6.
 - **ANALISTA:** junta las señales y le explica la amenaza en palabras simples, con datos seudonimizados.
 - **RESPUESTA:** le propone medidas concretas, siempre con *Confirmar*.
 
-Se planifica en detalle al llegar, porque depende de cómo funcionen las Fases 6 en la práctica.
+Decisiones del dueño (17/12/2026):
+1. El Analista escribe por Telegram solo si en una misma app se juntan 2 o más tipos de señal, o si la gravedad llega a 90. Los vigías mantienen sus avisos.
+2. Las explicaciones las hace Gemini gratuito, seudonimizado, con un tope de 10 por día. Sin cupo, las arman las reglas.
+3. No se crean issues en GitHub: el token sigue siendo de solo lectura.
+
+Cómo quedó:
+- **7A · Analista** (`_compartido/analista.ts`, tabla `incidentes`): corre en `jarvis-cron` después de cada barrido del Guardián; herramienta `estado_incidentes`; línea «Incidentes» en la revisión diaria.
+- **7B · Respuesta** (`_compartido/respuesta.ts`): manuales fijos por tipo y catálogo cerrado de medidas (cerrar sesiones, aprobar versión, silenciar 24 h). Las ejecuta solo el ejecutor `medida_incidente` de `confirmaciones.ts` al tocar Confirmar. Herramienta sensible `proponer_medida`.
+- Pruebas: `analista.test.ts` y los ataques A5 y B5 (`ataques.test.ts`); la tabla nueva pasa por `probar-ataques.sh`.

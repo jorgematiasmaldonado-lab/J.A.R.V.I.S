@@ -340,6 +340,23 @@ function mostrarTarjeta(accion) {
         ? { texto: "Se abrió WhatsApp con el mensaje escrito. Envíelo usted desde ahí." + aviso }
         : { texto: "Toque el enlace para abrir WhatsApp con el mensaje escrito." + aviso, enlace: url };
     }
+    // Fase 7B: medidas de un incidente
+    if (r.resultado?.sesion_cerrada) {
+      offline.borrarTodo();
+      voz.activarManosLibres(false);
+      voz.callar();
+      avisoLogin = "Listo: se cerraron todas las sesiones de Jarvis y Telegram quedó en pausa. Vuelva a entrar con su código.";
+      await auth.cerrarSesion(false).catch(() => {});
+      await enrutar();
+      return "Sesiones cerradas.";
+    }
+    if (r.resultado?.silenciada_hasta) {
+      const hasta = new Date(r.resultado.silenciada_hasta).toLocaleString("es-AR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+      return `Hecho: no le llegan avisos de esa app hasta el ${hasta}. El Guardián la sigue revisando.`;
+    }
+    if (r.resultado?.aprobada != null) {
+      return r.resultado.aprobada ? "Hecho: la versión actual quedó como la buena." : "Todavía no hay una visita sana para aprobar: pruebe después del próximo barrido.";
+    }
     if (r.resultado?.borrados != null) {
       const n = r.resultado.borrados;
       voz.hablar(n ? `Listo, ${ajustes.nombre_trato}. Ya lo olvidé.` : "No quedaba nada para borrar.");
@@ -348,6 +365,14 @@ function mostrarTarjeta(accion) {
     return "Hecho." + aviso;
   });
 }
+
+// Fase 7B: el Guardián pide mostrar la tarjeta de una medida → se ve en el Chat
+window.addEventListener("jarvis:tarjeta", (e) => {
+  if (!e.detail?.id) return;
+  mostrarPanel("panelChat");
+  mostrarTarjeta(e.detail);
+  bajarChat();
+});
 
 // ---------------- Ubicación del dispositivo (opcional) ----------------
 function actualizarUbicacion() {

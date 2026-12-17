@@ -272,6 +272,17 @@ export const guardarSitioVigilado = (d) => llamarAcciones({ accion: "guardian_gu
 export const borrarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_borrar", id });
 export const aprobarSitioVigilado = (id) => llamarAcciones({ accion: "guardian_aprobar", id });
 export const revisarGuardianAhora = () => llamarAcciones({ accion: "guardian_revisar" });
+/** Incidentes abiertos del Analista (Fase 7). Solo lectura: los escribe el servidor. */
+export async function listarIncidentes() {
+  const { data, error } = await sb.from("incidentes")
+    .select("id, nombre, sitio_id, tipos, gravedad, explicacion, explicada_con_ia, pasos, medidas, creado")
+    .eq("estado", "abierto").order("gravedad", { ascending: false }).limit(10);
+  errorDb(error, "leer los incidentes");
+  return data ?? [];
+}
+export const descartarIncidente = (id) => llamarAcciones({ accion: "incidente_descartar", id });
+/** Arma la tarjeta Confirmar de una medida (Fase 7B). NO la ejecuta: devuelve { accion }. */
+export const proponerMedida = (id, medida) => llamarAcciones({ accion: "incidente_medida", id, medida });
 
 export async function listarActividad(cantidad = 60) {
   const { data, error } = await sb.from("actividad")

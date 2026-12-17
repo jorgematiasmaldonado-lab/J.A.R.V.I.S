@@ -24,11 +24,14 @@
 //   guardian_guardar { id?, nombre, categoria, url, activo?, repo? } · guardian_borrar { id }   apps vigiladas (Fase 6A)
 //   guardian_aprobar { id }   la versión actual pasa a ser la buena · guardian_revisar {}   barrido ya (Fase 6A-2)
 //   guardian_sensor { id }   genera la contraseña del sensor y devuelve el SQL para pegar en esa app (Fase 6C-2)
+//   incidente_descartar { id }   el dueño lo da por visto (vuelve solo si empeora) (Fase 7A)
+//   incidente_medida { id, medida }   arma la tarjeta Confirmar de una medida del catálogo; NO la ejecuta (Fase 7B)
 // Misma seguridad que jarvis-chat: CORS, JWT, email, MFA (aal2), dueño,
 // límites y validación estricta. Todo queda en `actividad`.
 // =====================================================================
 
-import { ErrorConfirmacion, resolver } from "../_compartido/confirmaciones.ts";
+import { ErrorConfirmacion, proponer, resolver } from "../_compartido/confirmaciones.ts";
+import { armarPropuestaMedida, ErrorMedida, MEDIDAS } from "../_compartido/respuesta.ts";
 import { aleatorio, Calendario, ErrorGoogle, permisosGoogle, sha256Hex } from "../_compartido/google.ts";
 import { AJUSTES_POR_DEFECTO, type Ajustes, COLUMNAS_AJUSTES } from "../_compartido/herramientas/tipos.ts";
 import { generarResumen } from "../_compartido/resumen.ts";
@@ -232,6 +235,12 @@ const ESQUEMAS: Record<string, Esquema> = {
   guardian_revisar: { type: "object", properties: { accion: { type: "string" } }, required: ["accion"] },
   guardian_borrar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
   guardian_sensor: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
+  incidente_descartar: { type: "object", properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 } }, required: ["accion", "id"] },
+  incidente_medida: {
+    type: "object",
+    properties: { accion: { type: "string" }, id: { type: "integer", minimum: 1 }, medida: { type: "string", enum: Object.keys(MEDIDAS) } },
+    required: ["accion", "id", "medida"],
+  },
 };
 
 /** Fechas reales y en orden; guardia en mayúsculas; nombre sin datos prohibidos. */
@@ -495,6 +504,23 @@ async function atender(req: Request): Promise<Response> {
         const { data: aj } = await db.from("ajustes").select("telegram_chat_id, zona_horaria").eq("user_id", userId).maybeSingle();
         const r = await barrer(userId, { chatId: aj?.telegram_chat_id ?? null, zona: aj?.zona_horaria ?? AJUSTES_POR_DEFECTO.zona_horaria, ahora });
         return respuestaJson(req, 200, r);
+      }
+      case "incidente_descartar": {
+        const { data } = await admin().from("incidentes").update({ estado: "descartado", actualizado: new Date().toISOString() })
+          .eq("id", p.id as number).eq("user_id", userId).eq("estado", "abierto").select("id");
+        const ok = !!data?.length;
+        await registrarActividad(userId, { tipo: "agente", herramienta: "incidente_descartar", canal: "web", ok, parametros: { id: p.id } });
+        return respuestaJson(req, ok ? 200 : 404, ok ? { ok } : { error: "no_existe", mensaje: "ese incidente ya no está abierto" });
+      }
+      case "incidente_medida": {
+        // Solo PROPONE: la medida corre recién cuando el dueño toca Confirmar (acción "confirmar")
+        try {
+          const accionPendiente = await proponer(userId, await armarPropuestaMedida(userId, p.id, p.medida), "web");
+          return respuestaJson(req, 200, { accion: accionPendiente });
+        } catch (e) {
+          if (!(e instanceof ErrorMedida)) throw e;
+          return respuestaJson(req, 409, { error: "medida_invalida", mensaje: e.message });
+        }
       }
       case "guardian_borrar": {
         const ok = await borrarSitio(userId, p.id as number);

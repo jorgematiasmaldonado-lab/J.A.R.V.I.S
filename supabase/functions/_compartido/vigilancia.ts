@@ -127,6 +127,17 @@ export function chequeoRegistro(r: ControlCadena): Chequeo {
   };
 }
 
+/** Fase 7A: incidentes abiertos del Analista (los leves no cuentan como problema). */
+export function chequeoIncidentes(abiertos: { nombre: string; gravedad: number }[]): Chequeo {
+  const nombre = "Incidentes";
+  if (!abiertos.length) return { nombre, ok: true, detalle: "ninguno abierto" };
+  const peor = abiertos.reduce((a, b) => (b.gravedad > a.gravedad ? b : a));
+  const detalle = `${abiertos.length} abierto(s), el más grave: ${peor.nombre} (${peor.gravedad}/100)`;
+  return peor.gravedad >= 70
+    ? { nombre, ok: false, detalle, arreglo: "Abra la pestaña Guardián: ahí están la explicación y los pasos sugeridos." }
+    : { nombre, ok: true, detalle };
+}
+
 /**
  * Arma el mensaje para Telegram. Devuelve null si no hay que escribir
  * (todo bien y no es lunes).
@@ -189,7 +200,7 @@ async function chequeoTelegram(pausado: boolean): Promise<Chequeo> {
 export async function revisarSalud(userId: string, op: { googleConectado: boolean; etacConectado: boolean; telegramPausado: boolean }): Promise<Chequeo[]> {
   const db = admin();
   const hace24 = new Date(Date.now() - DIA).toISOString();
-  const [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, errores, denegados, registro] = await Promise.all([
+  const [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, errores, denegados, registro, incidentes] = await Promise.all([
     intentar("Modelo", chequeoModelo, "Revise GEMINI_API_KEY y LLM_MODELO en Supabase."),
     intentar("Telegram", () => chequeoTelegram(op.telegramPausado), "Revise TELEGRAM_BOT_TOKEN en Supabase."),
     op.googleConectado
@@ -225,6 +236,10 @@ export async function revisarSalud(userId: string, op: { googleConectado: boolea
       ? { nombre: "Registro de actividad", ok: false, detalle: error.message.slice(0, 160),
         arreglo: "Revise que se haya aplicado la migración de la Defensa D1 (workflow Backend)." }
       : chequeoRegistro(data as ControlCadena)),
+    db.from("incidentes").select("nombre, gravedad").eq("user_id", userId).eq("estado", "abierto").limit(50)
+      .then(({ data, error }): Chequeo => error
+        ? { nombre: "Incidentes", ok: true, detalle: "sin datos del Analista" }
+        : chequeoIncidentes((data ?? []) as { nombre: string; gravedad: number }[])),
   ]);
-  return [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, ...chequeosActividad(errores.count ?? 0, denegados.count ?? 0), registro];
+  return [modelo, telegram, google, github, etac, reloj, copia, copiaDrive, ...chequeosActividad(errores.count ?? 0, denegados.count ?? 0), registro, incidentes];
 }

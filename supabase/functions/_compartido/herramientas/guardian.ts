@@ -10,7 +10,7 @@
 import { admin } from "../seguridad.ts";
 import type { Herramienta } from "./tipos.ts";
 
-const CATEGORIA: Record<string, string> = {
+export const CATEGORIA: Record<string, string> = {
   gestion: "GESTIÓN", ventas: "VENTAS", stock: "STOCK", tesoreria: "TESORERÍA", flota: "FLOTA",
   personal: "PERSONAL", app: "APP", web: "WEB", otra: "OTRA",
 };

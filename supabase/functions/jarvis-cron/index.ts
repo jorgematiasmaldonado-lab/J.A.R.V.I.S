@@ -11,6 +11,8 @@
 //   7. Guardián: barrido de las apps vigiladas cada 15 min (Fase 6A-2).
 //   8. Vigía del código: avisos de seguridad de GitHub cada hora (Fase 6B).
 //   9. Vigía de las bases: prueba desde afuera cada hora (Fase 6C).
+//  10. Analista: después de cada barrido del Guardián, junta las señales en
+//      incidentes y los explica (Fase 7A).
 // Además, con el encabezado x-jarvis-tarea: copia_drive, recibe la copia de
 // seguridad YA CIFRADA desde el workflow y la sube al Drive (Fase 5).
 // Autenticación: encabezado x-jarvis-reloj con un secreto generado dentro
@@ -33,6 +35,7 @@ import { hoyLocal, utcALocal } from "../_compartido/tiempo.ts";
 import { barrer } from "../_compartido/guardian-barrido.ts";
 import { barrerCodigo } from "../_compartido/vigia-codigo.ts";
 import { barrerBases } from "../_compartido/vigia-bases.ts";
+import { analizar } from "../_compartido/analista.ts";
 
 const SYNC_CADA_MINUTOS = 14;
 const GUARDIAN_CADA_MINUTOS = 15;
@@ -234,6 +237,15 @@ async function atender(req: Request): Promise<Response> {
         informe.vigia_bases = { error: (e as Error).message };
         await registrarActividad(userId, { tipo: "vigia_bases", herramienta: "revision", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
       }
+    }
+  }
+  // 10) Analista: después de cada barrido del Guardián (cada 15 minutos), con lo último de todos los vigías
+  if (informe.guardian && !("error" in (informe.guardian as Record<string, unknown>))) {
+    try {
+      informe.analista = await analizar(userId, { chatId: ajustes.telegram_chat_id ?? null, zona: h.zona, ahora });
+    } catch (e) {
+      informe.analista = { error: (e as Error).message };
+      await registrarActividad(userId, { tipo: "agente", herramienta: "analista", canal: "reloj", ok: false, resultado: { error: (e as Error).message } });
     }
   }
   return json(200, informe);

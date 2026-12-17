@@ -3,7 +3,7 @@
 // Autor: Maldonado Jorge Matias
 // =====================================================================
 import { assert, assertEquals } from "jsr:@std/assert@1.0.13";
-import { armarInforme, type Chequeo, chequeoCopia, chequeoGithub, chequeoRegistro, chequeosActividad } from "../_compartido/vigilancia.ts";
+import { armarInforme, type Chequeo, chequeoCopia, chequeoGithub, chequeoIncidentes, chequeoRegistro, chequeosActividad } from "../_compartido/vigilancia.ts";
 
 const ahora = new Date("2026-12-07T11:00:00Z");
 
@@ -87,4 +87,14 @@ Deno.test("vigilancia D1: el informe de Telegram lleva el código del registro",
   const roto = armarInforme([chequeoRegistro({ ok: false, filas: 3, roto_pos: 4, motivo: "hueco" })], { nombre: "señor", esLunes: false })!;
   assert(roto.includes("✗ Registro de actividad: falta la fila 4"));
   assert(!roto.includes("🔗"));
+});
+
+Deno.test("Vigilancia: incidentes del Analista (los leves no son problema)", () => {
+  assertEquals(chequeoIncidentes([]).ok, true);
+  const leve = chequeoIncidentes([{ nombre: "Caja", gravedad: 40 }]);
+  assertEquals(leve.ok, true);
+  const grave = chequeoIncidentes([{ nombre: "Caja", gravedad: 40 }, { nombre: "Ventas", gravedad: 85 }]);
+  assertEquals(grave.ok, false);
+  assert(grave.detalle.includes("2 abierto(s)") && grave.detalle.includes("Ventas (85/100)"));
+  assert(grave.arreglo?.includes("Guardián"));
 });

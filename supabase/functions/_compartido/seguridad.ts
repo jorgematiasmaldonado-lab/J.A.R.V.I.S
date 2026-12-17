@@ -186,7 +186,7 @@ export function sesionVigente(claims: Record<string, unknown>, desde: string | n
 // Límites de uso
 // ---------------------------------------------------------------------
 export async function consumirCupo(
-  userId: string, tipo: "peticion" | "accion" | "llm" | "emb", maxMinuto: number, maxDia: number, zona: string, cantidad = 1,
+  userId: string, tipo: "peticion" | "accion" | "llm" | "emb" | "analista", maxMinuto: number, maxDia: number, zona: string, cantidad = 1,
 ): Promise<{ permitido: boolean; minuto: number; dia: number }> {
   const { data, error } = await admin().rpc("consumir_cupo", {
     p_user: userId, p_tipo: tipo, p_max_minuto: maxMinuto, p_max_dia: maxDia, p_zona: zona, p_cantidad: cantidad,

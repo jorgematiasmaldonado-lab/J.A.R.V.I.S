@@ -677,6 +677,23 @@ Una función chiquita que se instala **dentro** de la base de Supabase de cada a
 Para quitarlo: en el SQL Editor de esa app, `drop function public.sensor_jarvis(text); drop table public.jarvis_sensor_llave;`.
 Si toca **Sensor: SQL nuevo**, la contraseña cambia y hay que volver a pegar el SQL.
 
+## Agentes: Analista y Respuesta (Fase 7)
+
+Los vigías (Guardián, código, bases y sensores) avisan cada uno por su lado. El **Analista** los mira juntos después de cada barrido (cada 15 minutos):
+- Junta las señales por app (o por repositorio, o el propio Jarvis) y arma un **incidente** con gravedad de 0 a 100: la señal más grave, más 10 por cada tipo distinto de más.
+- Desde gravedad 50 lo explica en 2 o 3 frases. Usa Gemini gratuito, como máximo 10 veces por día, y solo le pasa los tipos de señal y la gravedad: el nombre de la app va como `[APP_1]`. Si no hay cupo o Gemini falla, la explicación la arman las reglas.
+- Por **Telegram** escribe solo cuando hay **dos o más tipos de señal juntos** en la misma app, o gravedad **90 o más**; una vez por nivel de gravedad. Los avisos sueltos siguen siendo los de cada vigía.
+- Cuando las señales desaparecen dos barridos seguidos, el incidente se cierra solo (y avisa ✅ si había avisado).
+- En la revisión diaria de las 08:00 aparece la línea «Incidentes»: falla si hay uno abierto de gravedad 70 o más.
+
+El agente de **Respuesta** suma a cada incidente:
+- **Pasos** fijos por tipo de señal (manuales escritos en `respuesta.ts`, no por la IA).
+- **Medidas** de un catálogo cerrado: *cerrar todas las sesiones* (registro alterado o accesos rechazados), *aprobar la versión* (cambio o script nuevo) y *silenciar 24 h los avisos de la app*. Cada botón solo arma la tarjeta **Confirmar** en el Chat; recién al confirmar (con la huella en el celular) corre el ejecutor, que vuelve a validar contra la base que el incidente siga abierto y que la medida le corresponda.
+
+Dónde se ve: en la pestaña **Guardián**, la franja «🧠 ANALISTA» sobre la consola (explicación, pasos, medidas y *Descartar*: vuelve solo si empeora). Por voz: *«¿qué está pasando?»* usa `estado_incidentes` (al modelo le llega la categoría de la app, nunca el nombre). *«Silenciá esa app»* usa `proponer_medida`, que solo propone del catálogo. Las pruebas de ataque A5 y B5 comprueban que el texto de un incidente no puede ejecutar nada ni llegar al modelo.
+
+Costo: USD 0 (Gemini gratuito con tope diario). No crea issues en GitHub: el token sigue siendo de solo lectura.
+
 ## Internet y automatización (Fase 8)
 
 **Jarvis con más internet, gratis y sin claves:**
